@@ -23,10 +23,11 @@ useEffect(() => {
       .select('*')
       .order('created_at', { ascending: false });
 
-    if (error) {
-      console.error('Supabase error:', error);
-      return;
-    }
+   if (error) {
+  console.error('Supabase error:', error);
+  setLoadError(error.message);
+  return;
+}
 
     if (data) {
       setSeries(data.map((item: any) => ({
