@@ -34,7 +34,6 @@ console.log('SUPABASE ERROR:', error);
   console.log('Получено записей:', data.length);
   console.log('Данные:', data);
 
-  setLoadError('Получено записей: ' + data.length);
 
   setSeries(data.map((item: any) => ({
     id: item.id,
