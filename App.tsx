@@ -55,7 +55,14 @@ console.log('SUPABASE ERROR:', error);
  const tg=window.Telegram?.WebApp;
  try { tg?.ready(); tg?.expand(); } catch {}
  const user=tg?.initDataUnsafe?.user;
- const shown=useMemo(()=>series.filter(s=>(tab!=='Favorites'||favorites.includes(s.id))&&(genre==='All'||s.genre===genre)&&s.title.toLowerCase().includes(query.toLowerCase())),[tab,genre,query,favorites]);
+ const shown=useMemo(
+  () => series.filter(s =>
+    (tab !== 'Favorites' || favorites.includes(s.id)) &&
+    (genre === 'All' || s.genre === genre) &&
+    s.title.toLowerCase().includes(query.toLowerCase())
+  ),
+  [series, tab, genre, query, favorites]
+);
  const toggleFav=(id:string)=>setFavorites(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id]);
  const open=(s:Series)=>{setSelected(s);setEpisode(1)};
  return <div className="app">
