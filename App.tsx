@@ -31,18 +31,23 @@ console.log('SUPABASE ERROR:', error);
 }
 
     if (data) {
-      setSeries(data.map((item: any) => ({
-        id: item.id,
-        title: item.title,
-        genre: item.language || 'Drama',
-        episodes: item.episodes_count || 1,
-        minutes: '1–3 min',
-        rating: 'New',
-        description: item.description || '',
-        poster: item.poster_url || '',
-        premium: false
-      })));
-    }
+  console.log('Получено записей:', data.length);
+  console.log('Данные:', data);
+
+  setLoadError('Получено записей: ' + data.length);
+
+  setSeries(data.map((item: any) => ({
+    id: item.id,
+    title: item.title,
+    genre: item.language || 'Drama',
+    episodes: item.episodes_count || 1,
+    minutes: '1–3 min',
+    rating: 'New',
+    description: item.description || '',
+    poster: item.poster_url || '',
+    premium: false
+  })));
+}
   };
 
   loadSeries();
