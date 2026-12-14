@@ -15,6 +15,7 @@ export default function App(){
 [favorites,setFavorites]=useState<string[]>([]),
 [episode,setEpisode]=useState(1),
 [series,setSeries]=useState<Series[]>([]);
+const [loadError,setLoadError]=useState('');
 useEffect(() => {
   const loadSeries = async () => {
     const { data, error } = await supabase
