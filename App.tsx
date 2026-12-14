@@ -19,9 +19,11 @@ const [loadError,setLoadError]=useState('');
 useEffect(() => {
   const loadSeries = async () => {
     const { data, error } = await supabase
-     .from('series')
-     .select('*');
+  .from('series')
+  .select('*');
 
+console.log('SUPABASE DATA:', data);
+console.log('SUPABASE ERROR:', error);
    if (error) {
   console.error('Supabase error:', error);
   setLoadError(error.message);
