@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
 import { Home, Compass, Bookmark, User, Search, Play, ChevronLeft, Crown, Clock3, X, Globe2 } from 'lucide-react';
 
