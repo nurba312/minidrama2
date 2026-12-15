@@ -17,6 +17,7 @@ export default function App(){
 [series,setSeries]=useState<Series[]>([]);
 const [loadError,setLoadError]=useState('');
 const [videoUrl,setVideoUrl]=useState('');
+const [subtitleUrl,setSubtitleUrl]=useState('');
 useEffect(() => {
   const loadSeries = async () => {
     const { data, error } = await supabase
@@ -69,7 +70,7 @@ const loadEpisode = async (seriesId:string, episodeNumber:number) => {
 
   const { data, error } = await supabase
     .from('episodes')
-    .select('video_url')
+    .select('video_url, subtitle_url')
     .eq('series_id', seriesId)
     .eq('episode_number', episodeNumber)
     .single();
@@ -89,7 +90,7 @@ const loadEpisode = async (seriesId:string, episodeNumber:number) => {
 
   const { data, error } = await supabase
     .from('episodes')
-    .select('video_url')
+    .select('video_url, subtitle_url')
     .eq('series_id', s.id)
     .eq('episode_number', 1)
     .single();
