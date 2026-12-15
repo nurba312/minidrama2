@@ -64,7 +64,25 @@ console.log('SUPABASE ERROR:', error);
   [series, tab, genre, query, favorites]
 );
  const toggleFav=(id:string)=>setFavorites(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id]);
- const open=(s:Series)=>{setSelected(s);setEpisode(1)};
+ const open=async (s:Series)=>{
+  setSelected(s);
+  setEpisode(1);
+  setVideoUrl('');
+
+  const { data, error } = await supabase
+    .from('episodes')
+    .select('video_url')
+    .eq('series_id', s.id)
+    .eq('episode_number', 1)
+    .single();
+
+  if (error) {
+    console.error('Episode loading error:', error);
+    return;
+  }
+
+  setVideoUrl(data.video_url || '');
+};
  return <div className="app">
   <header><div className="brand"><div className="brand-mark">M</div><div><b>MINIDRAMA</b><small>SHORT STORIES. BIG EMOTIONS.</small></div></div><button className="icon-btn" aria-label="Language"><Globe2 size={19}/></button></header>
   {tab==='Profile'?<section className="profile"><div className="avatar">{(user?.first_name||'G')[0]}</div><h2>{user?.first_name||'Guest viewer'}</h2><p>{user?.username?'@'+user.username:'Your personal drama space'}</p><div className="premium-card"><Crown/><div><b>MiniDrama Premium</b><span>Unlock every episode and enjoy uninterrupted stories.</span></div><button onClick={()=>alert('Payments will be connected in the next development stage.')}>Explore</button></div><p className="muted">Language · English</p><p className="muted">Watched episodes and account settings will appear here.</p></section>
