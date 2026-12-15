@@ -16,6 +16,7 @@ export default function App(){
 [episode,setEpisode]=useState(1),
 [series,setSeries]=useState<Series[]>([]);
 const [loadError,setLoadError]=useState('');
+const [videoUrl,setVideoUrl]=useState('');
 useEffect(() => {
   const loadSeries = async () => {
     const { data, error } = await supabase
