@@ -522,3 +522,12 @@ nav button.nav-active {
     max-width: 520px;
   }
 }
+.video-player {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000000;
+  border-radius: 12px;
+  display: block;
+  margin: 16px 0;
+  object-fit: contain;
+}
