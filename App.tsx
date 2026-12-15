@@ -81,6 +81,7 @@ const loadEpisode = async (seriesId:string, episodeNumber:number) => {
   }
 
   setVideoUrl(data.video_url || '');
+  setSubtitleUrl(data.subtitle_url || '');
   setEpisode(episodeNumber);
 };
  const open=async (s:Series)=>{
