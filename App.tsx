@@ -102,6 +102,7 @@ const loadEpisode = async (seriesId:string, episodeNumber:number) => {
   }
 
   setVideoUrl(data.video_url || '');
+  setSubtitleUrl(data.subtitle_url || '');
 };
  return <div className="app">
   <header><div className="brand"><div className="brand-mark">M</div><div><b>MINIDRAMA</b><small>SHORT STORIES. BIG EMOTIONS.</small></div></div><button className="icon-btn" aria-label="Language"><Globe2 size={19}/></button></header>
