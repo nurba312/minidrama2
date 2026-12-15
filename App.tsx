@@ -93,12 +93,14 @@ console.log('SUPABASE ERROR:', error);
     <div className="grid">{shown.map(s=><article className="series" key={s.id} onClick={()=>open(s)}><div className="poster"><img src={s.poster}/>{s.premium&&<span className="premium-tag"><Crown size={11}/> PREMIUM</span>}<button className="save" onClick={e=>{e.stopPropagation();toggleFav(s.id)}}><Bookmark size={16} fill={favorites.includes(s.id)?'currentColor':'none'}/></button><span className="ep-count">{s.episodes} episodes</span></div><div className="series-meta"><b>{s.title}</b><span>{s.genre} · {s.minutes} · ★ {s.rating}</span></div></article>)}</div>
    </section></>}
   <nav>{[{name:'Home',icon:Home},{name:'Discover',icon:Compass},{name:'Favorites',icon:Bookmark},{name:'Profile',icon:User}].map(({name,icon:Icon})=><button key={name} className={tab===name?'nav-active':''} onClick={()=>{setTab(name==='Discover'?'Home':name);setGenre('All')}}><Icon size={20}/><span>{name}</span></button>)}</nav>
-  {selected&&<div className="modal" onClick={()=>setSelected(null)}><div className="sheet" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setSelected(null)}><X/></button><img className="detail-poster" src={selected.poster}/><div className="detail-body"><span className="eyebrow">{selected.genre.toUpperCase()} · {selected.episodes} EPISODES</span><h2>{selected.title}</h2><p>{selected.description}</p><div className="episode-row"><div><b>Episode {episode}</b><small><Clock3 size={12}/> {selected.minutes}</small></div><span>{selected.premium?'Premium series':'Free preview'}</span></div> <video
+  {selected&&<div className="modal" onClick={()=>setSelected(null)}><div className="sheet" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setSelected(null)}><X/></button><img className="detail-poster" src={selected.poster}/><div className="detail-body"><span className="eyebrow">{selected.genre.toUpperCase()} · {selected.episodes} EPISODES</span><h2>{selected.title}</h2><p>{selected.description}</p><div className="episode-row"><div><b>Episode {episode}</b><small><Clock3 size={12}/> {selected.minutes}</small></div><span>{selected.premium?'Premium series':'Free preview'}</span></div> 
+  <video
   className="video-player"
-  src="https://fcclarwfsrcmniycnilx.supabase.co/storage/v1/object/public/minidrama-content/IMG_2451%20(video-converter.com).mp4"
+  src={videoUrl}
   controls
   playsInline
   preload="metadata"
+/>
 /><button className="primary wide" onClick={()=>{if(selected.premium)alert('Premium checkout will be enabled with Telegram Stars.');else alert('Demo episode selected. Add your licensed video URL to enable playback.')}}><Play size={16} fill="currentColor"/> {selected.premium?'Unlock episode':'Play episode'}</button><div className="episode-list">{Array.from({length:selected.episodes},(_,i)=><button className={episode===i+1?'ep-active':''} key={i} onClick={()=>setEpisode(i+1)}>EP {i+1}</button>)}</div></div></div></div>}
  </div>
 }
