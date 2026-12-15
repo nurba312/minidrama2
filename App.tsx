@@ -64,6 +64,24 @@ console.log('SUPABASE ERROR:', error);
   [series, tab, genre, query, favorites]
 );
  const toggleFav=(id:string)=>setFavorites(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id]);
+const loadEpisode = async (seriesId:string, episodeNumber:number) => {
+  setVideoUrl('');
+
+  const { data, error } = await supabase
+    .from('episodes')
+    .select('video_url')
+    .eq('series_id', seriesId)
+    .eq('episode_number', episodeNumber)
+    .single();
+
+  if (error) {
+    console.error('Episode loading error:', error);
+    return;
+  }
+
+  setVideoUrl(data.video_url || '');
+  setEpisode(episodeNumber);
+};
  const open=async (s:Series)=>{
   setSelected(s);
   setEpisode(1);
