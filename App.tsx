@@ -22,6 +22,7 @@ type Series = {
   ageRating: string;
 };
 
+export default function App(){
 const [genres, setGenres] = useState<string[]>([
   'All',
   'Romance',
@@ -30,7 +31,6 @@ const [genres, setGenres] = useState<string[]>([
   'Comedy',
   'Fantasy'
 ]);
-export default function App(){
  const [tab,setTab]=useState('Home'),
 [query,setQuery]=useState(''),
 [genre,setGenre]=useState('All'),
