@@ -142,7 +142,13 @@ const loadEpisode = async (seriesId:string, episodeNumber:number) => {
 </span></div></article>)}</div>
    </section></>}
   <nav>{[{name:'Home',icon:Home},{name:'Discover',icon:Compass},{name:'Favorites',icon:Bookmark},{name:'Profile',icon:User}].map(({name,icon:Icon})=><button key={name} className={tab===name?'nav-active':''} onClick={()=>{setTab(name==='Discover'?'Home':name);setGenre('All')}}><Icon size={20}/><span>{name}</span></button>)}</nav>
-  {selected&&<div className="modal" onClick={()=>setSelected(null)}><div className="sheet" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setSelected(null)}><X/></button><img className="detail-poster" src={selected.poster}/><div className="detail-body"><span className="eyebrow">{selected.genre.toUpperCase()} · {selected.episodes} EPISODES</span><h2>{selected.title}</h2><p>{selected.description}</p><div className="episode-row"><div><b>Episode {episode}</b><small><Clock3 size={12}/> {selected.minutes}</small></div><span>{selected.premium?'Premium series':'Free preview'}</span></div>
+  {selected&&<div className="modal" onClick={()=>setSelected(null)}><div className="sheet" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setSelected(null)}><X/></button><img className="detail-poster" src={selected.poster}/><div className="detail-body"><span className="eyebrow">{selected.genre.toUpperCase()} · {selected.episodes} EPISODES</span><h2>{selected.title}</h2><p>{selected.description}</p>
+<div className="series-info">
+  <span>Audio: {selected.audioLanguage}</span>
+  <span>Subtitles: {selected.subtitleLanguage}</span>
+  {selected.ageRating && <span>{selected.ageRating}</span>}
+  {selected.status && <span>{selected.status}</span>}
+</div><div className="episode-row"><div><b>Episode {episode}</b><small><Clock3 size={12}/> {selected.minutes}</small></div><span>{selected.premium?'Premium series':'Free preview'}</span></div>
 <video
   className="video-player"
   src={videoUrl}
