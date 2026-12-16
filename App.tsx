@@ -22,6 +22,16 @@ declare global {
   }
 }
 
+const API_URL = 'https://minidrama2-1yfr.vercel.app';
+
+type TelegramUser = {
+  id: number;
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+  language_code?: string;
+};
+
 type Series = {
   id: string;
   title: string;
@@ -54,16 +64,61 @@ export default function App() {
   const [videoUrl, setVideoUrl] = useState('');
   const [subtitleUrl, setSubtitleUrl] = useState('');
 
-  // Telegram Mini App initialization
-  useEffect(() => {
-    const tg = window.Telegram?.WebApp;
+  // Verified Telegram account
+  const [telegramUser, setTelegramUser] =
+    useState<TelegramUser | null>(null);
 
-    try {
-      tg?.ready();
-      tg?.expand();
-    } catch (error) {
-      console.error('Telegram initialization error:', error);
-    }
+  const [authStatus, setAuthStatus] = useState<
+    'checking' | 'verified' | 'guest' | 'error'
+  >('checking');
+
+  // Telegram initialization and server-side verification
+  useEffect(() => {
+    const initializeTelegram = async () => {
+      const tg = window.Telegram?.WebApp;
+
+      try {
+        tg?.ready();
+        tg?.expand();
+
+        const initData = tg?.initData;
+
+        if (!initData) {
+          setAuthStatus('guest');
+          return;
+        }
+
+        const response = await fetch(`${API_URL}/me`, {
+          method: 'GET',
+          headers: {
+            Authorization: `tma ${initData}`
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error(
+            `Telegram verification failed: ${response.status}`
+          );
+        }
+
+        const result = await response.json();
+
+        if (!result.ok || !result.user?.id) {
+          throw new Error('Invalid server response');
+        }
+
+        setTelegramUser(result.user);
+        setAuthStatus('verified');
+
+        console.log('Telegram user verified');
+      } catch (error) {
+        console.error('Telegram authentication error:', error);
+        setTelegramUser(null);
+        setAuthStatus('error');
+      }
+    };
+
+    initializeTelegram();
   }, []);
 
   // Load series
@@ -91,12 +146,16 @@ export default function App() {
             genre: item.genre || 'Drama',
             episodes: item.episodes_count || 1,
             minutes: '1–3 min',
-            rating: item.rating != null ? String(item.rating) : 'New',
+            rating:
+              item.rating != null
+                ? String(item.rating)
+                : 'New',
             description: item.description || '',
             poster: item.poster_url || '',
             premium: item.is_premium ?? false,
             audioLanguage: item.audio_language || 'Russian',
-            subtitleLanguage: item.subtitle_language || 'English',
+            subtitleLanguage:
+              item.subtitle_language || 'English',
             releaseYear: item.release_year ?? null,
             status: item.status || 'Unknown',
             country: item.country || '',
@@ -134,7 +193,10 @@ export default function App() {
 
         setGenres(['All', ...uniqueGenres]);
 
-        if (genre !== 'All' && !uniqueGenres.includes(genre)) {
+        if (
+          genre !== 'All' &&
+          !uniqueGenres.includes(genre)
+        ) {
           setGenre('All');
         }
       }
@@ -143,21 +205,22 @@ export default function App() {
     loadGenres();
   }, []);
 
-  const tg = window.Telegram?.WebApp;
-  const user = tg?.initDataUnsafe?.user;
-
   // Filter catalog
   const shown = useMemo(
     () =>
-      series.filter((s) =>
-        (tab !== 'Favorites' || favorites.includes(s.id)) &&
-        (genre === 'All' || s.genre === genre) &&
-        s.title.toLowerCase().includes(query.toLowerCase())
+      series.filter(
+        (s) =>
+          (tab !== 'Favorites' ||
+            favorites.includes(s.id)) &&
+          (genre === 'All' || s.genre === genre) &&
+          s.title
+            .toLowerCase()
+            .includes(query.toLowerCase())
       ),
     [series, tab, genre, query, favorites]
   );
 
-  // Favorites
+  // Favorites are still local for now
   const toggleFav = (id: string) => {
     setFavorites((current) =>
       current.includes(id)
@@ -242,16 +305,37 @@ export default function App() {
       {tab === 'Profile' ? (
         <section className="profile">
           <div className="avatar">
-            {(user?.first_name || 'G')[0]}
+            {(telegramUser?.first_name || 'G')[0]}
           </div>
 
-          <h2>{user?.first_name || 'Guest viewer'}</h2>
+          <h2>
+            {telegramUser?.first_name || 'Guest viewer'}
+          </h2>
 
           <p>
-            {user?.username
-              ? '@' + user.username
+            {telegramUser?.username
+              ? '@' + telegramUser.username
               : 'Your personal drama space'}
           </p>
+
+          {authStatus === 'verified' && (
+            <p className="muted">
+              Telegram account verified
+            </p>
+          )}
+
+          {authStatus === 'checking' && (
+            <p className="muted">
+              Verifying Telegram account...
+            </p>
+          )}
+
+          {authStatus === 'error' && (
+            <p className="muted">
+              Telegram verification failed. Reopen MiniDrama
+              through Telegram.
+            </p>
+          )}
 
           <div className="premium-card">
             <Crown />
@@ -265,7 +349,9 @@ export default function App() {
 
             <button
               onClick={() =>
-                alert('Payments will be connected in the next development stage.')
+                alert(
+                  'Payments will be connected in the next development stage.'
+                )
               }
             >
               Explore
