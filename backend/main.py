@@ -14,9 +14,9 @@ app = FastAPI(title="MiniDrama API", version="1.0.0")
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 
 ALLOWED_ORIGINS = [
-    "https://minidrama2-ashen.vercel.app"
+    "https://minidrama2-ashen.vercel.app",
+    "https://minidrama2-1yfr.vercel.app"
 ]
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
