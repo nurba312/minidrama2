@@ -623,3 +623,45 @@ nav button.nav-active {
   font-size: 13px;
   line-height: 1.6;
 }
+/* MiniDrama catalog enhancement */
+
+.poster {
+  aspect-ratio: 2 / 3;
+  height: auto;
+  min-height: 180px;
+  border: 1px solid rgba(255,255,255,0.07);
+}
+
+.poster img {
+  display: block;
+}
+
+.series {
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.series-meta {
+  padding: 11px 3px;
+}
+
+.series-meta b {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.premium-tag {
+  background: linear-gradient(135deg, #E8E8E8, #AFAFAF);
+  color: #111;
+  box-shadow: 0 3px 12px rgba(0,0,0,.35);
+}
+
+.series:active {
+  transform: scale(0.975);
+}
+
+@media (min-width: 600px) {
+  .poster {
+    min-height: 0;
+  }
+}
