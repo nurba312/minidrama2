@@ -63,6 +63,10 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [videoUrl, setVideoUrl] = useState('');
   const [subtitleUrl, setSubtitleUrl] = useState('');
+  const [verifiedUser, setVerifiedUser] = useState<any>(null);
+  const [authStatus, setAuthStatus] = useState('Checking...');
+
+const API_URL = 'https://minidrama2-1yfr.vercel.app';
 
   // Verified Telegram account
   const [telegramUser, setTelegramUser] =
