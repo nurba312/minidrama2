@@ -150,7 +150,18 @@ const loadEpisode = async (seriesId:string, episodeNumber:number) => {
   <Play size={16} fill="currentColor"/>
   {selected.premium ? 'Unlock episode' : 'Play episode'}
 </button>
+
+<div className="episode-list">
+  {Array.from({length:selected.episodes},(_,i)=>(
+    <button
+      className={episode===i+1?'ep-active':''}
+      key={i}
+      onClick={()=>loadEpisode(selected.id,i+1)}
+    >
+      EP {i+1}
+    </button>
   ))}
-</div></div></div></div>}
+</div>
+</div></div></div>}
  </div>
 }
