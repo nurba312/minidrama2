@@ -22,7 +22,14 @@ type Series = {
   ageRating: string;
 };
 
-const genres=['All','Romance','Drama','Thriller','Sci-Fi'];
+const [genres, setGenres] = useState<string[]>([
+  'All',
+  'Romance',
+  'Drama',
+  'Thriller',
+  'Comedy',
+  'Fantasy'
+]);
 export default function App(){
  const [tab,setTab]=useState('Home'),
 [query,setQuery]=useState(''),
