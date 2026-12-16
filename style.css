@@ -614,3 +614,12 @@ nav button.nav-active {
   margin: 16px 0;
   object-fit: contain;
 }
+.series-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 14px 0;
+  color: #b8b8b8;
+  font-size: 13px;
+  line-height: 1.6;
+}
