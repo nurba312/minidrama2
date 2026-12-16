@@ -54,16 +54,23 @@ console.log('SUPABASE ERROR:', error);
 
 
   setSeries(data.map((item: any) => ({
-    id: item.id,
-    title: item.title,
-    genre: item.language || 'Drama',
-    episodes: item.episodes_count || 1,
-    minutes: '1–3 min',
-    rating: 'New',
-    description: item.description || '',
-    poster: item.poster_url || '',
-    premium: false
-  })));
+  id: item.id,
+  title: item.title,
+  genre: item.genre || 'Drama',
+  episodes: item.episodes_count || 1,
+  minutes: '1–3 min',
+  rating: item.rating != null ? String(item.rating) : 'New',
+  description: item.description || '',
+  poster: item.poster_url || '',
+  premium: item.is_premium ?? false,
+  audioLanguage: item.audio_language || 'Russian',
+  subtitleLanguage: item.subtitle_language || 'English',
+  releaseYear: item.release_year ?? null,
+  status: item.status || 'Unknown',
+  country: item.country || '',
+  ageRating: item.age_rating || ''
+})));
+
 }
   };
 
