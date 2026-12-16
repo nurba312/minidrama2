@@ -132,15 +132,24 @@ const loadEpisode = async (seriesId:string, episodeNumber:number) => {
     />
   )}
 </video>
-<button className="primary wide" onClick={()=>{if(selected.premium)alert('Premium checkout will be enabled with Telegram Stars.');else alert('Demo episode selected. Add your licensed video URL to enable playback.')}}><Play size={16} fill="currentColor"/> {selected.premium?'Unlock episode':'Play episode'}</button> <div className="episode-list">
-  {Array.from({length:selected.episodes},(_,i)=>(
-    <button
-      className={episode===i+1?'ep-active':''}
-      key={i}
-      onClick={()=>loadEpisode(selected.id,i+1)}
-    >
-      EP {i+1}
-    </button>
+<button
+  className="primary wide"
+  onClick={() => {
+    if (selected.premium) {
+      alert('Premium checkout will be enabled with Telegram Stars.');
+      return;
+    }
+
+    const video = document.querySelector('.video-player') as HTMLVideoElement | null;
+
+    if (video) {
+      video.play().catch(error => console.error('Playback error:', error));
+    }
+  }}
+>
+  <Play size={16} fill="currentColor"/>
+  {selected.premium ? 'Unlock episode' : 'Play episode'}
+</button>
   ))}
 </div></div></div></div>}
  </div>
