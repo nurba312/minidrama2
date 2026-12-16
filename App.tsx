@@ -83,6 +83,32 @@ console.log('SUPABASE ERROR:', error);
 
   loadSeries();
 }, []);
+useEffect(() => {
+  const loadGenres = async () => {
+    const { data, error } = await supabase
+      .from('series')
+      .select('genre');
+
+    if (error) {
+      console.error('Genres loading error:', error);
+      return;
+    }
+
+    if (data) {
+      const uniqueGenres = [
+        ...new Set(
+          data
+            .map((item: any) => item.genre)
+            .filter(Boolean)
+        )
+      ];
+
+      setGenres(['All', ...uniqueGenres]);
+    }
+  };
+
+  loadGenres();
+}, []);
  const tg=window.Telegram?.WebApp;
  try { tg?.ready(); tg?.expand(); } catch {}
  const user=tg?.initDataUnsafe?.user;
