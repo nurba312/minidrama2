@@ -4,7 +4,23 @@ import { Home, Compass, Bookmark, User, Search, Play, ChevronLeft, Crown, Clock3
 
 declare global { interface Window { Telegram?: { WebApp?: any } } }
 
-type Series = { id:string; title:string; genre:string; episodes:number; minutes:string; rating:string; description:string; poster:string; premium:boolean; };
+type Series = {
+  id: string;
+  title: string;
+  genre: string;
+  episodes: number;
+  minutes: string;
+  rating: string;
+  description: string;
+  poster: string;
+  premium: boolean;
+  audioLanguage: string;
+  subtitleLanguage: string;
+  releaseYear: number | null;
+  status: string;
+  country: string;
+  ageRating: string;
+};
 
 const genres=['All','Romance','Drama','Thriller','Sci-Fi'];
 export default function App(){
