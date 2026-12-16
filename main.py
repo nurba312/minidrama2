@@ -172,12 +172,13 @@ def health():
 
 
 @app.get("/me")
-def me(user: dict = Header(default=None)):
-    raise HTTPException(
-        status_code=401,
-        detail="Use the Telegram authorization endpoint"
-    )
+def me(authorization: str = Header(default="")):
+    user = get_telegram_user(authorization)
 
+    return {
+        "ok": True,
+        "user": user
+    }
 
 @app.get("/telegram/me")
 def telegram_me(
