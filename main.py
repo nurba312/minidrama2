@@ -347,3 +347,76 @@ def catalog():
         "items": [],
         "note": "Connect your licensed catalog database."
     }
+    
+@app.post("/watch-history")
+def save_watch_history(
+    payload: dict,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    user_id = str(user["id"])
+
+    try:
+        series_id = str(payload["series_id"])
+        episode_number = int(payload["episode_number"])
+        progress_seconds = max(
+            0, int(payload["progress_seconds"])
+        )
+
+        result = db.table("watch_history").upsert(
+            {
+                "user_id": user_id,
+                "series_id": series_id,
+                "episode_number": episode_number,
+                "progress_seconds": progress_seconds
+            },
+            on_conflict="user_id,series_id,episode_number"
+        ).execute()
+
+        return {"ok": True}
+
+    except Exception:
+        logger.exception("Watch history save error")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save watch history"
+        )
+
+
+@app.get("/watch-history/{series_id}/{episode_number}")
+def get_watch_history(
+    series_id: UUID,
+    episode_number: int,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    user_id = str(user["id"])
+
+    try:
+        result = (
+            db.table("watch_history")
+            .select("progress_seconds")
+            .eq("user_id", user_id)
+            .eq("series_id", str(series_id))
+            .eq("episode_number", episode_number)
+            .limit(1)
+            .execute()
+        )
+
+        progress = 0
+
+        if result.data:
+            progress = result.data[0]["progress_seconds"] or 0
+
+        return {
+            "ok": True,
+            "progress_seconds": progress
+        }
+
+    except Exception:
+        logger.exception("Watch history loading error")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load watch history"
+        )
+
