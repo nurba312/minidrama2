@@ -1,7 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
-
 import {
   Home,
   Compass,
@@ -51,18 +50,25 @@ type Series = {
   ageRating: string;
 };
 
+type AuthStatus =
+  | 'checking'
+  | 'verified'
+  | 'guest'
+  | 'error';
+
 export default function App() {
   const [genres, setGenres] = useState<string[]>(['All']);
   const [tab, setTab] = useState('Home');
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
 
-  const [selected, setSelected] = useState<Series | null>(null);
+  const [selected, setSelected] =
+    useState<Series | null>(null);
 
   const [favorites, setFavorites] = useState<string[]>([]);
-  const [favoritesLoading, setFavoritesLoading] = useState(false);
+  const [favoriteBusy, setFavoriteBusy] =
+    useState<string[]>([]);
   const [favoriteError, setFavoriteError] = useState('');
-  const [savingFavorites, setSavingFavorites] = useState<string[]>([]);
 
   const [episode, setEpisode] = useState(1);
   const [series, setSeries] = useState<Series[]>([]);
@@ -76,14 +82,10 @@ export default function App() {
   const [telegramUser, setTelegramUser] =
     useState<TelegramUser | null>(null);
 
-  const [authStatus, setAuthStatus] = useState<
-    'checking' | 'verified' | 'guest' | 'error'
-  >('checking');
+  const [authStatus, setAuthStatus] =
+    useState<AuthStatus>('checking');
 
-  // =====================================
   // TELEGRAM AUTHENTICATION
-  // =====================================
-
   useEffect(() => {
     const initializeTelegram = async () => {
       const tg = window.Telegram?.WebApp;
@@ -122,6 +124,7 @@ export default function App() {
         setAuthStatus('verified');
 
         console.log('Telegram user verified');
+
       } catch (error) {
         console.error('Telegram authentication error:', error);
 
@@ -133,10 +136,56 @@ export default function App() {
     initializeTelegram();
   }, []);
 
-  // =====================================
-  // LOAD SERIES
-  // =====================================
+  // LOAD FAVORITES FROM SERVER
+  useEffect(() => {
+    if (authStatus !== 'verified') return;
 
+    const loadFavorites = async () => {
+      try {
+        const initData =
+          window.Telegram?.WebApp?.initData;
+
+        if (!initData) {
+          throw new Error('Telegram session missing');
+        }
+
+        const response = await fetch(
+          `${API_URL}/favorites`,
+          {
+            method: 'GET',
+            headers: {
+              Authorization: `tma ${initData}`
+            }
+          }
+        );
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(
+            error.detail || 'Unable to load favorites'
+          );
+        }
+
+        const result = await response.json();
+
+        setFavorites(result.favorites || []);
+        setFavoriteError('');
+
+        console.log('Favorites loaded');
+
+      } catch (error) {
+        console.error('Favorites loading error:', error);
+
+        setFavoriteError(
+          'Unable to load favorites. Please try again.'
+        );
+      }
+    };
+
+    loadFavorites();
+  }, [authStatus]);
+
+  // LOAD SERIES
   useEffect(() => {
     const loadSeries = async () => {
       setLoading(true);
@@ -185,10 +234,7 @@ export default function App() {
     loadSeries();
   }, []);
 
-  // =====================================
   // LOAD GENRES
-  // =====================================
-
   useEffect(() => {
     const loadGenres = async () => {
       const { data, error } = await supabase
@@ -216,103 +262,28 @@ export default function App() {
     loadGenres();
   }, []);
 
-  // =====================================
-  // LOAD FAVORITES FROM SERVER
-  // =====================================
-
-  useEffect(() => {
-    if (!telegramUser || authStatus !== 'verified') {
-      return;
-    }
-
-    let cancelled = false;
-
-    const loadFavorites = async () => {
-      setFavoritesLoading(true);
-      setFavoriteError('');
-
-      try {
-        const initData = window.Telegram?.WebApp?.initData;
-
-        if (!initData) {
-          throw new Error('Telegram session is missing');
-        }
-
-        const response = await fetch(
-          `${API_URL}/favorites`,
-          {
-            method: 'GET',
-            headers: {
-              Authorization: `tma ${initData}`
-            }
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error(
-            `Favorites loading failed: ${response.status}`
-          );
-        }
-
-        const result = await response.json();
-
-        if (!result.ok || !Array.isArray(result.favorites)) {
-          throw new Error('Invalid favorites response');
-        }
-
-        if (!cancelled) {
-          setFavorites(result.favorites.map(String));
-          console.log('Favorites loaded:', result.favorites);
-        }
-      } catch (error) {
-        console.error('Favorites loading error:', error);
-
-        if (!cancelled) {
-          setFavoriteError(
-            'Unable to load favorites. Please try again.'
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setFavoritesLoading(false);
-        }
-      }
-    };
-
-    loadFavorites();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [telegramUser, authStatus]);
-
-  // =====================================
-  // ADD OR REMOVE FAVORITE
-  // =====================================
-
+  // SAVE OR REMOVE FAVORITE
   const toggleFav = async (id: string) => {
-    if (authStatus !== 'verified' || !telegramUser) {
+    if (authStatus !== 'verified') {
       setFavoriteError(
-        'Open MiniDrama through Telegram to save favorites.'
+        'Please open MiniDrama through Telegram to save favorites.'
       );
       return;
     }
 
-    if (savingFavorites.includes(id)) {
-      return;
-    }
+    if (favoriteBusy.includes(id)) return;
 
+    setFavoriteBusy(current => [...current, id]);
     setFavoriteError('');
 
     const isFavorite = favorites.includes(id);
 
-    setSavingFavorites((current) => [...current, id]);
-
     try {
-      const initData = window.Telegram?.WebApp?.initData;
+      const initData =
+        window.Telegram?.WebApp?.initData;
 
       if (!initData) {
-        throw new Error('Telegram session is missing');
+        throw new Error('Telegram session missing');
       }
 
       const response = await fetch(
@@ -336,20 +307,22 @@ export default function App() {
       );
 
       if (!response.ok) {
-        throw new Error(
-          `Favorite saving failed: ${response.status}`
-        );
+        let message = 'Unable to save favorite';
+
+        try {
+          const result = await response.json();
+          message = result.detail || message;
+        } catch {
+          // Keep default error message
+        }
+
+        throw new Error(message);
       }
 
-      const result = await response.json();
-
-      if (!result.ok) {
-        throw new Error('Server could not save favorite');
-      }
-
-      setFavorites((current) =>
+      // Update interface only after server confirms success
+      setFavorites(current =>
         isFavorite
-          ? current.filter((item) => item !== id)
+          ? current.filter(item => item !== id)
           : current.includes(id)
             ? current
             : [...current, id]
@@ -360,27 +333,28 @@ export default function App() {
           ? 'Favorite removed'
           : 'Favorite saved'
       );
+
     } catch (error) {
-      console.error('Favorite operation error:', error);
+      console.error('Favorite error:', error);
 
       setFavoriteError(
-        'Unable to save favorite. Please try again.'
+        error instanceof Error
+          ? error.message
+          : 'Unable to save favorite. Please try again.'
       );
+
     } finally {
-      setSavingFavorites((current) =>
-        current.filter((item) => item !== id)
+      setFavoriteBusy(current =>
+        current.filter(item => item !== id)
       );
     }
   };
 
-  // =====================================
   // FILTER CATALOG
-  // =====================================
-
   const shown = useMemo(
     () =>
       series.filter(
-        (s) =>
+        s =>
           (tab !== 'Favorites' ||
             favorites.includes(s.id)) &&
           (genre === 'All' || s.genre === genre) &&
@@ -391,10 +365,7 @@ export default function App() {
     [series, tab, genre, query, favorites]
   );
 
-  // =====================================
   // LOAD EPISODE
-  // =====================================
-
   const loadEpisode = async (
     seriesId: string,
     episodeNumber: number
@@ -419,10 +390,7 @@ export default function App() {
     setEpisode(episodeNumber);
   };
 
-  // =====================================
   // OPEN SERIES
-  // =====================================
-
   const open = async (s: Series) => {
     setSelected(s);
     setEpisode(1);
@@ -445,21 +413,17 @@ export default function App() {
     setSubtitleUrl(data.subtitle_url || '');
   };
 
+  // CLOSE SERIES
   const closeSeries = () => {
     setSelected(null);
     setVideoUrl('');
     setSubtitleUrl('');
   };
 
-  // =====================================
-  // USER INTERFACE
-  // =====================================
-
   return (
     <div className="app">
 
       {/* HEADER */}
-
       <header>
         <div className="brand">
           <div className="brand-mark">M</div>
@@ -476,7 +440,6 @@ export default function App() {
       </header>
 
       {/* PROFILE */}
-
       {tab === 'Profile' ? (
         <section className="profile">
 
@@ -508,8 +471,8 @@ export default function App() {
 
           {authStatus === 'error' && (
             <p className="muted">
-              Telegram verification failed. Reopen MiniDrama
-              through Telegram.
+              Telegram verification failed.
+              Reopen MiniDrama through Telegram.
             </p>
           )}
 
@@ -545,11 +508,9 @@ export default function App() {
         <>
 
           {/* HERO */}
-
           <section className="hero">
 
             <div className="hero-copy">
-
               <span className="eyebrow">
                 FEATURED SERIES · NEW
               </span>
@@ -571,7 +532,6 @@ export default function App() {
                 <Play size={16} fill="currentColor" />
                 Start watching
               </button>
-
             </div>
 
             {series[0]?.poster && (
@@ -581,11 +541,9 @@ export default function App() {
           </section>
 
           {/* CATALOG */}
-
           <section className="content">
 
             <div className="section-head">
-
               <div>
                 <span className="eyebrow">
                   HANDPICKED FOR YOU
@@ -601,26 +559,22 @@ export default function App() {
               <span className="count">
                 {shown.length} titles
               </span>
-
             </div>
 
             {/* SEARCH */}
-
             <div className="search">
               <Search size={17} />
 
               <input
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={e => setQuery(e.target.value)}
                 placeholder="Search series"
               />
             </div>
 
             {/* GENRES */}
-
             <div className="genres">
-
-              {genres.map((g) => (
+              {genres.map(g => (
                 <button
                   key={g}
                   className={genre === g ? 'active' : ''}
@@ -629,11 +583,16 @@ export default function App() {
                   {g}
                 </button>
               ))}
-
             </div>
 
-            {/* LOADING */}
+            {/* FAVORITES ERROR */}
+            {favoriteError && (
+              <div className="empty">
+                {favoriteError}
+              </div>
+            )}
 
+            {/* LOADING */}
             {loading && (
               <div className="empty">
                 Loading series...
@@ -641,7 +600,6 @@ export default function App() {
             )}
 
             {/* ERROR */}
-
             {!loading && loadError && (
               <div className="empty">
                 Unable to load series.
@@ -649,142 +607,108 @@ export default function App() {
               </div>
             )}
 
-            {/* FAVORITES LOADING */}
-
-            {tab === 'Favorites' &&
-              favoritesLoading && (
-                <div className="empty">
-                  Loading your favorites...
-                </div>
-              )}
-
-            {/* FAVORITES ERROR */}
-
-            {favoriteError && (
+            {/* EMPTY */}
+            {!loading && !loadError && shown.length === 0 && (
               <div className="empty">
-                {favoriteError}
+                {tab === 'Favorites'
+                  ? favorites.length === 0
+                    ? 'Your watchlist is empty.'
+                    : 'No matching favorites found.'
+                  : 'No series found.'}
               </div>
             )}
 
-            {/* EMPTY RESULTS */}
-
-            {!loading &&
-              !loadError &&
-              !(tab === 'Favorites' && favoritesLoading) &&
-              shown.length === 0 && (
-                <div className="empty">
-                  {tab === 'Favorites' && favorites.length === 0
-                    ? 'Your watchlist is empty.'
-                    : 'No series found.'}
-                </div>
-              )}
-
             {/* SERIES GRID */}
+            {!loading && !loadError && shown.length > 0 && (
+              <div className="grid">
 
-            {!loading &&
-              !loadError &&
-              !(tab === 'Favorites' && favoritesLoading) &&
-              shown.length > 0 && (
+                {shown.map(s => (
+                  <article
+                    className="series"
+                    key={s.id}
+                    onClick={() => open(s)}
+                  >
 
-                <div className="grid">
+                    <div className="poster">
 
-                  {shown.map((s) => (
+                      {s.poster ? (
+                        <img src={s.poster} alt={s.title} />
+                      ) : (
+                        <div className="empty-poster">
+                          <Play size={28} />
+                          <span>MINIDRAMA</span>
+                        </div>
+                      )}
 
-                    <article
-                      className="series"
-                      key={s.id}
-                      onClick={() => open(s)}
-                    >
+                      {s.premium && (
+                        <span className="premium-tag">
+                          <Crown size={11} />
+                          PREMIUM
+                        </span>
+                      )}
 
-                      <div className="poster">
-
-                        {s.poster ? (
-                          <img src={s.poster} alt={s.title} />
-                        ) : (
-                          <div className="empty-poster">
-                            <Play size={28} />
-                            <span>MINIDRAMA</span>
-                          </div>
-                        )}
-
-                        {s.premium && (
-                          <span className="premium-tag">
-                            <Crown size={11} />
-                            PREMIUM
-                          </span>
-                        )}
-
-                        <button
-                          className="save"
-                          aria-label={
+                      {/* FAVORITE BUTTON */}
+                      <button
+                        className="save"
+                        aria-label="Save to favorites"
+                        disabled={favoriteBusy.includes(s.id)}
+                        onClick={e => {
+                          e.stopPropagation();
+                          toggleFav(s.id);
+                        }}
+                      >
+                        <Bookmark
+                          size={16}
+                          fill={
                             favorites.includes(s.id)
-                              ? 'Remove from favorites'
-                              : 'Save to favorites'
+                              ? 'currentColor'
+                              : 'none'
                           }
-                          disabled={savingFavorites.includes(s.id)}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleFav(s.id);
-                          }}
-                        >
-                          <Bookmark
-                            size={16}
-                            fill={
-                              favorites.includes(s.id)
-                                ? 'currentColor'
-                                : 'none'
-                            }
-                          />
-                        </button>
+                        />
+                      </button>
 
-                        <span className="ep-count">
-                          {s.episodes} episodes
-                        </span>
+                      <span className="ep-count">
+                        {s.episodes} episodes
+                      </span>
 
-                      </div>
+                    </div>
 
-                      <div className="series-meta">
+                    <div className="series-meta">
 
-                        <b>{s.title}</b>
+                      <b>{s.title}</b>
 
-                        <span>
-                          {s.genre}
-                          {s.releaseYear
-                            ? ` · ${s.releaseYear}`
-                            : ''}
-                          {s.country
-                            ? ` · ${s.country}`
-                            : ''}
-                          {' · ★ '}
-                          {s.rating}
-                        </span>
+                      <span>
+                        {s.genre}
+                        {s.releaseYear
+                          ? ` · ${s.releaseYear}`
+                          : ''}
+                        {s.country
+                          ? ` · ${s.country}`
+                          : ''}
+                        {' · ★ '}
+                        {s.rating}
+                      </span>
 
-                      </div>
+                    </div>
 
-                    </article>
+                  </article>
+                ))}
 
-                  ))}
-
-                </div>
-
-              )}
+              </div>
+            )}
 
           </section>
-
         </>
       )}
 
       {/* BOTTOM NAVIGATION */}
-
       <nav>
-
         {[
           { name: 'Home', icon: Home },
           { name: 'Discover', icon: Compass },
           { name: 'Favorites', icon: Bookmark },
           { name: 'Profile', icon: User }
         ].map(({ name, icon: Icon }) => (
-
           <button
             key={name}
             className={tab === name ? 'nav-active' : ''}
@@ -792,28 +716,24 @@ export default function App() {
               setTab(name === 'Discover' ? 'Home' : name);
               setGenre('All');
               setQuery('');
+              setFavoriteError('');
             }}
           >
             <Icon size={20} />
             <span>{name}</span>
           </button>
-
         ))}
-
       </nav>
 
       {/* SERIES DETAILS */}
-
       {selected && (
-
         <div
           className="modal"
           onClick={closeSeries}
         >
-
           <div
             className="sheet"
-            onClick={(e) => e.stopPropagation()}
+            onClick={e => e.stopPropagation()}
           >
 
             <button
@@ -888,7 +808,6 @@ export default function App() {
               </div>
 
               {/* VIDEO PLAYER */}
-
               <video
                 className="video-player"
                 src={videoUrl}
@@ -910,7 +829,6 @@ export default function App() {
               <button
                 className="primary wide"
                 onClick={() => {
-
                   if (selected.premium) {
                     alert(
                       'Premium checkout will be enabled with Telegram Stars.'
@@ -923,11 +841,10 @@ export default function App() {
                   ) as HTMLVideoElement | null;
 
                   if (video) {
-                    video.play().catch((error) =>
+                    video.play().catch(error =>
                       console.error('Playback error:', error)
                     );
                   }
-
                 }}
               >
                 <Play size={16} fill="currentColor" />
@@ -935,17 +852,14 @@ export default function App() {
                 {selected.premium
                   ? 'Unlock episode'
                   : 'Play episode'}
-
               </button>
 
               {/* EPISODE LIST */}
-
               <div className="episode-list">
 
                 {Array.from(
                   { length: selected.episodes },
                   (_, i) => (
-
                     <button
                       className={
                         episode === i + 1
@@ -959,18 +873,14 @@ export default function App() {
                     >
                       EP {i + 1}
                     </button>
-
                   )
                 )}
 
               </div>
 
             </div>
-
           </div>
-
         </div>
-
       )}
 
     </div>
