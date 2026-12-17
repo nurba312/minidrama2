@@ -59,6 +59,7 @@ export default function App() {
   const [genre, setGenre] = useState('All');
 
   const [selected, setSelected] = useState<Series | null>(null);
+
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favoriteBusy, setFavoriteBusy] = useState<string[]>([]);
   const [favoriteError, setFavoriteError] = useState('');
@@ -72,28 +73,17 @@ export default function App() {
   const [videoUrl, setVideoUrl] = useState('');
   const [subtitleUrl, setSubtitleUrl] = useState('');
   const [episodeLoading, setEpisodeLoading] = useState(false);
-  const [resumeSeconds, setResumeSeconds] = useState(0);
+
+  // VIDEO RESUME
+  const [resumePosition, setResumePosition] = useState(0);
+  const [resumeReady, setResumeReady] = useState(false);
+  const lastSavedProgress = useRef(0);
 
   const [telegramUser, setTelegramUser] =
     useState<TelegramUser | null>(null);
 
   const [authStatus, setAuthStatus] =
     useState<AuthStatus>('checking');
-
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const lastSavedRef = useRef<Record<string, number>>({});
-
-  const getInitData = () =>
-    window.Telegram?.WebApp?.initData || '';
-
-  const authHeaders = () => {
-    const initData = getInitData();
-
-    return {
-      Authorization: `tma ${initData}`,
-      'Content-Type': 'application/json'
-    };
-  };
 
   // TELEGRAM AUTHENTICATION
   useEffect(() => {
@@ -120,7 +110,9 @@ export default function App() {
         });
 
         if (!response.ok) {
-          throw new Error(`Telegram verification failed: ${response.status}`);
+          throw new Error(
+            `Telegram verification failed: ${response.status}`
+          );
         }
 
         const result = await response.json();
@@ -158,15 +150,26 @@ export default function App() {
 
     const loadFavorites = async () => {
       try {
+        const initData = window.Telegram?.WebApp?.initData;
+
+        if (!initData) {
+          throw new Error('Telegram session missing');
+        }
+
         const response = await fetch(`${API_URL}/favorites`, {
-          headers: authHeaders()
+          headers: {
+            Authorization: `tma ${initData}`
+          }
         });
 
-        const result = await response.json();
-
         if (!response.ok) {
-          throw new Error(result.detail || 'Unable to load favorites');
+          const result = await response.json();
+          throw new Error(
+            result.detail || 'Unable to load favorites'
+          );
         }
+
+        const result = await response.json();
 
         if (!active) return;
 
@@ -175,13 +178,11 @@ export default function App() {
       } catch (error) {
         console.error('Favorites loading error:', error);
 
-        if (active) {
-          setFavoriteError(
-            error instanceof Error
-              ? error.message
-              : 'Unable to load favorites.'
-          );
-        }
+        if (!active) return;
+
+        setFavoriteError(
+          'Unable to load favorites. Please try again.'
+        );
       }
     };
 
@@ -221,12 +222,16 @@ export default function App() {
             genre: item.genre || 'Drama',
             episodes: item.episodes_count || 1,
             minutes: '1–3 min',
-            rating: item.rating != null ? String(item.rating) : 'New',
+            rating:
+              item.rating != null
+                ? String(item.rating)
+                : 'New',
             description: item.description || '',
             poster: item.poster_url || '',
             premium: item.is_premium ?? false,
             audioLanguage: item.audio_language || 'Russian',
-            subtitleLanguage: item.subtitle_language || 'English',
+            subtitleLanguage:
+              item.subtitle_language || 'English',
             releaseYear: item.release_year ?? null,
             status: item.status || 'Unknown',
             country: item.country || '',
@@ -285,7 +290,7 @@ export default function App() {
   const toggleFav = async (id: string) => {
     if (authStatus !== 'verified') {
       setFavoriteError(
-        'Open MiniDrama through Telegram to save favorites.'
+        'Please open MiniDrama through Telegram to save favorites.'
       );
       return;
     }
@@ -294,45 +299,71 @@ export default function App() {
 
     const wasFavorite = favorites.includes(id);
 
+    setFavorites(current =>
+      wasFavorite
+        ? current.filter(item => item !== id)
+        : current.includes(id)
+          ? current
+          : [...current, id]
+    );
+
     setFavoriteBusy(current => [...current, id]);
     setFavoriteError('');
 
     try {
+      const initData = window.Telegram?.WebApp?.initData;
+
+      if (!initData) {
+        throw new Error('Telegram session missing');
+      }
+
       const response = await fetch(
         wasFavorite
           ? `${API_URL}/favorites/${encodeURIComponent(id)}`
           : `${API_URL}/favorites`,
         {
           method: wasFavorite ? 'DELETE' : 'POST',
-          headers: authHeaders(),
+          headers: {
+            Authorization: `tma ${initData}`,
+            'Content-Type': 'application/json'
+          },
           ...(wasFavorite
             ? {}
             : {
-                body: JSON.stringify({ series_id: id })
+                body: JSON.stringify({
+                  series_id: id
+                })
               })
         }
       );
 
-      const result = await response.json();
-
       if (!response.ok) {
-        throw new Error(result.detail || 'Unable to save favorite');
+        let message = 'Unable to save favorite';
+
+        try {
+          const result = await response.json();
+          message = result.detail || message;
+        } catch {
+          // Use default error
+        }
+
+        throw new Error(message);
       }
+    } catch (error) {
+      console.error('Favorite error:', error);
 
       setFavorites(current =>
         wasFavorite
-          ? current.filter(item => item !== id)
-          : current.includes(id)
+          ? current.includes(id)
             ? current
             : [...current, id]
+          : current.filter(item => item !== id)
       );
-    } catch (error) {
-      console.error('Favorite error:', error);
 
       setFavoriteError(
         error instanceof Error
           ? error.message
-          : 'Unable to save favorite.'
+          : 'Unable to save favorite. Please try again.'
       );
     } finally {
       setFavoriteBusy(current =>
@@ -341,147 +372,128 @@ export default function App() {
     }
   };
 
-  // SAVE WATCH PROGRESS
-  const saveWatchProgress = async (
+  // LOAD WATCH HISTORY
+  const loadWatchHistory = async (
     seriesId: string,
-    episodeNumber: number,
-    seconds: number
+    episodeNumber: number
   ) => {
-    if (authStatus !== 'verified' || seconds < 1) return;
+    if (authStatus !== 'verified') {
+      setResumePosition(0);
+      setResumeReady(true);
+      return;
+    }
 
     try {
+      const initData = window.Telegram?.WebApp?.initData;
+
+      if (!initData) return;
+
+      const response = await fetch(
+        `${API_URL}/watch-history/${encodeURIComponent(seriesId)}/${episodeNumber}`,
+        {
+          headers: {
+            Authorization: `tma ${initData}`
+          }
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Unable to load watch history');
+      }
+
+      const result = await response.json();
+      const savedSeconds = Math.max(
+        0,
+        Number(result.progress_seconds) || 0
+      );
+
+      setResumePosition(savedSeconds);
+      lastSavedProgress.current = savedSeconds;
+    } catch (error) {
+      console.error('Watch history loading error:', error);
+      setResumePosition(0);
+    } finally {
+      setResumeReady(true);
+    }
+  };
+
+  // SAVE WATCH HISTORY
+  const saveWatchHistory = async (
+    seriesId: string,
+    episodeNumber: number,
+    progressSeconds: number
+  ) => {
+    if (authStatus !== 'verified') return;
+
+    const seconds = Math.max(0, Math.floor(progressSeconds));
+
+    if (seconds <= 0) return;
+
+    try {
+      const initData = window.Telegram?.WebApp?.initData;
+
+      if (!initData) return;
+
       const response = await fetch(`${API_URL}/watch-history`, {
         method: 'POST',
-        headers: authHeaders(),
+        headers: {
+          Authorization: `tma ${initData}`,
+          'Content-Type': 'application/json'
+        },
         body: JSON.stringify({
           series_id: seriesId,
           episode_number: episodeNumber,
-          progress_seconds: Math.floor(seconds)
+          progress_seconds: seconds
         })
       });
 
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
-        throw new Error(result.detail || 'Watch history save failed');
+        throw new Error(
+          result.detail || 'Unable to save watch history'
+        );
       }
 
-      console.log('Watch progress saved:', seconds);
+      lastSavedProgress.current = seconds;
     } catch (error) {
-      console.error('Watch history save error:', error);
+      console.error('Watch history saving error:', error);
     }
   };
 
-  // LOAD WATCH PROGRESS
-  const loadWatchProgress = async (
-    seriesId: string,
-    episodeNumber: number
+  // VIDEO PROGRESS HANDLER
+  const handleVideoProgress = (
+    event: React.SyntheticEvent<HTMLVideoElement>
   ) => {
-    if (authStatus !== 'verified') {
-      setResumeSeconds(0);
-      return;
-    }
+    if (!selected) return;
 
-    try {
-      const response = await fetch(
-        `${API_URL}/watch-history/${encodeURIComponent(seriesId)}/${episodeNumber}`,
-        {
-          headers: authHeaders()
-        }
-      );
+    const currentSeconds = Math.floor(
+      event.currentTarget.currentTime
+    );
 
-      if (!response.ok) {
-        setResumeSeconds(0);
-        return;
-      }
-
-      const result = await response.json();
-      setResumeSeconds(Number(result.progress_seconds) || 0);
-    } catch (error) {
-      console.error('Watch history loading error:', error);
-      setResumeSeconds(0);
-    }
-  };
-
-  // LOAD EPISODE
-  const loadEpisode = async (
-    seriesId: string,
-    episodeNumber: number
-  ) => {
-    setEpisodeLoading(true);
-    setVideoUrl('');
-    setSubtitleUrl('');
-    setResumeSeconds(0);
-
-    const { data, error } = await supabase
-      .from('episodes')
-      .select('video_url, subtitle_url')
-      .eq('series_id', seriesId)
-      .eq('episode_number', episodeNumber)
-      .single();
-
-    if (error) {
-      console.error('Episode loading error:', error);
-      setEpisodeLoading(false);
-      return;
-    }
-
-    setVideoUrl(data.video_url || '');
-    setSubtitleUrl(data.subtitle_url || '');
-    setEpisode(episodeNumber);
-
-    await loadWatchProgress(seriesId, episodeNumber);
-
-    setEpisodeLoading(false);
-  };
-
-  // OPEN SERIES
-  const open = async (s: Series) => {
-    setSelected(s);
-    setEpisode(1);
-    setVideoUrl('');
-    setSubtitleUrl('');
-    setResumeSeconds(0);
-
-    await loadEpisode(s.id, 1);
-  };
-
-  // CLOSE SERIES
-  const closeSeries = () => {
-    const video = videoRef.current;
-
-    if (selected && video && video.currentTime > 0) {
-      void saveWatchProgress(
+    if (
+      currentSeconds - lastSavedProgress.current >= 5
+    ) {
+      saveWatchHistory(
         selected.id,
         episode,
-        video.currentTime
+        currentSeconds
       );
     }
-
-    video?.pause();
-    videoRef.current = null;
-
-    setSelected(null);
-    setVideoUrl('');
-    setSubtitleUrl('');
-    setEpisodeLoading(false);
-    setResumeSeconds(0);
   };
 
-  // RESTORE LAST PLAYBACK POSITION
-  const restorePlaybackPosition = () => {
-    const video = videoRef.current;
+  // RESTORE VIDEO POSITION
+  const restoreVideoPosition = (
+    event: React.SyntheticEvent<HTMLVideoElement>
+  ) => {
+    const video = event.currentTarget;
 
-    if (!video || resumeSeconds <= 0) return;
-
-    const duration = Number.isFinite(video.duration)
-      ? video.duration
-      : resumeSeconds + 1;
-
-    if (resumeSeconds < duration - 5) {
-      video.currentTime = resumeSeconds;
+    if (
+      resumeReady &&
+      resumePosition > 0 &&
+      video.duration > resumePosition
+    ) {
+      video.currentTime = resumePosition;
     }
-
-    setResumeSeconds(0);
   };
 
   // FILTER CATALOG
@@ -495,9 +507,100 @@ export default function App() {
     [series, tab, genre, query, favorites]
   );
 
+  // LOAD EPISODE
+  const loadEpisode = async (
+    seriesId: string,
+    episodeNumber: number
+  ) => {
+    setEpisodeLoading(true);
+    setVideoUrl('');
+    setSubtitleUrl('');
+    setResumePosition(0);
+    setResumeReady(false);
+    lastSavedProgress.current = 0;
+
+    const { data, error } = await supabase
+      .from('episodes')
+      .select('video_url, subtitle_url')
+      .eq('series_id', seriesId)
+      .eq('episode_number', episodeNumber)
+      .single();
+
+    if (error) {
+      console.error('Episode loading error:', error);
+      setEpisodeLoading(false);
+      setResumeReady(true);
+      return;
+    }
+
+    setVideoUrl(data.video_url || '');
+    setSubtitleUrl(data.subtitle_url || '');
+    setEpisode(episodeNumber);
+
+    await loadWatchHistory(seriesId, episodeNumber);
+
+    setEpisodeLoading(false);
+  };
+
+  // OPEN SERIES
+  const open = async (s: Series) => {
+    setSelected(s);
+    setEpisode(1);
+    setVideoUrl('');
+    setSubtitleUrl('');
+    setEpisodeLoading(true);
+    setResumePosition(0);
+    setResumeReady(false);
+    lastSavedProgress.current = 0;
+
+    const { data, error } = await supabase
+      .from('episodes')
+      .select('video_url, subtitle_url')
+      .eq('series_id', s.id)
+      .eq('episode_number', 1)
+      .single();
+
+    if (error) {
+      console.error('Episode loading error:', error);
+      setEpisodeLoading(false);
+      setResumeReady(true);
+      return;
+    }
+
+    setVideoUrl(data.video_url || '');
+    setSubtitleUrl(data.subtitle_url || '');
+
+    await loadWatchHistory(s.id, 1);
+
+    setEpisodeLoading(false);
+  };
+
+  // CLOSE SERIES
+  const closeSeries = () => {
+    if (selected) {
+      const video = document.querySelector(
+        '.video-player'
+      ) as HTMLVideoElement | null;
+
+      if (video) {
+        saveWatchHistory(
+          selected.id,
+          episode,
+          video.currentTime
+        );
+      }
+    }
+
+    setSelected(null);
+    setVideoUrl('');
+    setSubtitleUrl('');
+    setEpisodeLoading(false);
+    setResumePosition(0);
+    setResumeReady(false);
+  };
+
   return (
     <div className="app">
-
       {/* HEADER */}
       <header>
         <div className="brand">
@@ -520,7 +623,9 @@ export default function App() {
             {(telegramUser?.first_name || 'G')[0]}
           </div>
 
-          <h2>{telegramUser?.first_name || 'Guest viewer'}</h2>
+          <h2>
+            {telegramUser?.first_name || 'Guest viewer'}
+          </h2>
 
           <p>
             {telegramUser?.username
@@ -529,30 +634,39 @@ export default function App() {
           </p>
 
           {authStatus === 'verified' && (
-            <p className="muted">Telegram account verified</p>
+            <p className="muted">
+              Telegram account verified
+            </p>
           )}
 
           {authStatus === 'checking' && (
-            <p className="muted">Verifying Telegram account...</p>
+            <p className="muted">
+              Verifying Telegram account...
+            </p>
           )}
 
           {authStatus === 'error' && (
             <p className="muted">
-              Telegram verification failed. Reopen MiniDrama through Telegram.
+              Telegram verification failed.
+              Reopen MiniDrama through Telegram.
             </p>
           )}
 
           <div className="premium-card">
             <Crown />
+
             <div>
               <b>MiniDrama Premium</b>
               <span>
                 Unlock every episode and enjoy uninterrupted stories.
               </span>
             </div>
+
             <button
               onClick={() =>
-                alert('Payments will be connected in the next development stage.')
+                alert(
+                  'Payments will be connected in the next development stage.'
+                )
               }
             >
               Explore
@@ -560,8 +674,9 @@ export default function App() {
           </div>
 
           <p className="muted">Language · English</p>
+
           <p className="muted">
-            Your watch history is saved automatically when you watch episodes.
+            Watched episodes and account settings will appear here.
           </p>
         </section>
       ) : (
@@ -569,7 +684,9 @@ export default function App() {
           {/* HERO */}
           <section className="hero">
             <div className="hero-copy">
-              <span className="eyebrow">FEATURED SERIES · NEW</span>
+              <span className="eyebrow">
+                FEATURED SERIES · NEW
+              </span>
 
               <h1>
                 Stories that
@@ -599,18 +716,26 @@ export default function App() {
           <section className="content">
             <div className="section-head">
               <div>
-                <span className="eyebrow">HANDPICKED FOR YOU</span>
+                <span className="eyebrow">
+                  HANDPICKED FOR YOU
+                </span>
+
                 <h2>
-                  {tab === 'Favorites' ? 'Your watchlist' : 'Trending now'}
+                  {tab === 'Favorites'
+                    ? 'Your watchlist'
+                    : 'Trending now'}
                 </h2>
               </div>
 
-              <span className="count">{shown.length} titles</span>
+              <span className="count">
+                {shown.length} titles
+              </span>
             </div>
 
             {/* SEARCH */}
             <div className="search">
               <Search size={17} />
+
               <input
                 value={query}
                 onChange={e => setQuery(e.target.value)}
@@ -631,14 +756,21 @@ export default function App() {
               ))}
             </div>
 
+            {/* FAVORITES ERROR */}
             {favoriteError && (
-              <div className="empty">{favoriteError}</div>
+              <div className="empty">
+                {favoriteError}
+              </div>
             )}
 
+            {/* LOADING */}
             {loading && (
-              <div className="empty">Loading series...</div>
+              <div className="empty">
+                Loading series...
+              </div>
             )}
 
+            {/* CATALOG ERROR */}
             {!loading && loadError && (
               <div className="empty">
                 Unable to load series.
@@ -646,6 +778,7 @@ export default function App() {
               </div>
             )}
 
+            {/* EMPTY */}
             {!loading && !loadError && shown.length === 0 && (
               <div className="empty">
                 {tab === 'Favorites'
@@ -656,6 +789,7 @@ export default function App() {
               </div>
             )}
 
+            {/* SERIES GRID */}
             {!loading && !loadError && shown.length > 0 && (
               <div className="grid">
                 {shown.map(s => (
@@ -691,7 +825,7 @@ export default function App() {
                         disabled={favoriteBusy.includes(s.id)}
                         onClick={e => {
                           e.stopPropagation();
-                          void toggleFav(s.id);
+                          toggleFav(s.id);
                         }}
                       >
                         <Bookmark
@@ -711,10 +845,15 @@ export default function App() {
 
                     <div className="series-meta">
                       <b>{s.title}</b>
+
                       <span>
                         {s.genre}
-                        {s.releaseYear ? ` · ${s.releaseYear}` : ''}
-                        {s.country ? ` · ${s.country}` : ''}
+                        {s.releaseYear
+                          ? ` · ${s.releaseYear}`
+                          : ''}
+                        {s.country
+                          ? ` · ${s.country}`
+                          : ''}
                         {' · ★ '}
                         {s.rating}
                       </span>
@@ -753,12 +892,18 @@ export default function App() {
 
       {/* SERIES DETAILS */}
       {selected && (
-        <div className="modal" onClick={closeSeries}>
+        <div
+          className="modal"
+          onClick={closeSeries}
+        >
           <div
             className="sheet"
             onClick={e => e.stopPropagation()}
           >
-            <button className="close" onClick={closeSeries}>
+            <button
+              className="close"
+              onClick={closeSeries}
+            >
               <X />
             </button>
 
@@ -783,18 +928,31 @@ export default function App() {
               </span>
 
               <h2>{selected.title}</h2>
+
               <p>{selected.description}</p>
 
               <div className="series-info">
-                <span>Audio: {selected.audioLanguage}</span>
-                <span>Subtitles: {selected.subtitleLanguage}</span>
-                {selected.ageRating && <span>{selected.ageRating}</span>}
-                {selected.status && <span>{selected.status}</span>}
+                <span>
+                  Audio: {selected.audioLanguage}
+                </span>
+
+                <span>
+                  Subtitles: {selected.subtitleLanguage}
+                </span>
+
+                {selected.ageRating && (
+                  <span>{selected.ageRating}</span>
+                )}
+
+                {selected.status && (
+                  <span>{selected.status}</span>
+                )}
               </div>
 
               <div className="episode-row">
                 <div>
                   <b>Episode {episode}</b>
+
                   <small>
                     <Clock3 size={12} />
                     {selected.minutes}
@@ -802,57 +960,52 @@ export default function App() {
                 </div>
 
                 <span>
-                  {selected.premium ? 'Premium series' : 'Free preview'}
+                  {selected.premium
+                    ? 'Premium series'
+                    : 'Free preview'}
                 </span>
               </div>
 
+              {/* VIDEO PLAYER */}
               {episodeLoading && (
-                <div className="empty">Loading episode...</div>
+                <div className="empty">
+                  Loading episode...
+                </div>
+              )}
+
+              {resumeReady && resumePosition > 0 && (
+                <div className="resume-note">
+                  Your previous position will be restored
+                  ({Math.floor(resumePosition)} sec).
+                </div>
               )}
 
               <video
-                ref={videoRef}
                 key={`${selected.id}-${episode}-${videoUrl}`}
                 className="video-player"
                 src={videoUrl || undefined}
                 controls
                 playsInline
                 preload="metadata"
-                onLoadedMetadata={restorePlaybackPosition}
-                onTimeUpdate={e => {
-                  const currentVideo = e.currentTarget;
-                  const seconds = currentVideo.currentTime;
-                  const key = `${selected.id}-${episode}`;
-                  const now = Date.now();
-                  const lastSaved = lastSavedRef.current[key] || 0;
-
-                  if (seconds > 0 && now - lastSaved >= 10000) {
-                    lastSavedRef.current[key] = now;
-
-                    void saveWatchProgress(
-                      selected.id,
-                      episode,
-                      seconds
-                    );
-                  }
-                }}
+                onLoadedMetadata={restoreVideoPosition}
+                onTimeUpdate={handleVideoProgress}
                 onPause={e => {
-                  const seconds = e.currentTarget.currentTime;
-
-                  if (seconds > 0) {
-                    void saveWatchProgress(
+                  if (selected) {
+                    saveWatchHistory(
                       selected.id,
                       episode,
-                      seconds
+                      e.currentTarget.currentTime
                     );
                   }
                 }}
                 onEnded={e => {
-                  void saveWatchProgress(
-                    selected.id,
-                    episode,
-                    e.currentTarget.duration || e.currentTarget.currentTime
-                  );
+                  if (selected) {
+                    saveWatchHistory(
+                      selected.id,
+                      episode,
+                      e.currentTarget.currentTime
+                    );
+                  }
                 }}
               >
                 {subtitleUrl && (
@@ -866,12 +1019,6 @@ export default function App() {
                 )}
               </video>
 
-              {resumeSeconds > 0 && (
-                <p className="muted">
-                  Your previous position will be restored.
-                </p>
-              )}
-
               <button
                 className="primary wide"
                 onClick={() => {
@@ -882,25 +1029,41 @@ export default function App() {
                     return;
                   }
 
-                  videoRef.current?.play().catch(error =>
-                    console.error('Playback error:', error)
-                  );
+                  const video = document.querySelector(
+                    '.video-player'
+                  ) as HTMLVideoElement | null;
+
+                  if (video) {
+                    video.play().catch(error =>
+                      console.error('Playback error:', error)
+                    );
+                  }
                 }}
               >
                 <Play size={16} fill="currentColor" />
-                {selected.premium ? 'Unlock episode' : 'Play episode'}
+
+                {selected.premium
+                  ? 'Unlock episode'
+                  : resumePosition > 0
+                    ? 'Continue watching'
+                    : 'Play episode'}
               </button>
 
+              {/* EPISODE LIST */}
               <div className="episode-list">
                 {Array.from(
                   { length: selected.episodes },
                   (_, i) => (
                     <button
-                      className={episode === i + 1 ? 'ep-active' : ''}
+                      className={
+                        episode === i + 1
+                          ? 'ep-active'
+                          : ''
+                      }
                       key={i}
                       disabled={episodeLoading}
                       onClick={() =>
-                        void loadEpisode(selected.id, i + 1)
+                        loadEpisode(selected.id, i + 1)
                       }
                     >
                       EP {i + 1}
