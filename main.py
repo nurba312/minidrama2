@@ -4,18 +4,27 @@ import hmac
 import hashlib
 import json
 import time
+import urllib.request
+import urllib.error
 
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlencode
+
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 
 app = FastAPI(
     title="MiniDrama API",
-    version="0.2.0"
+    version="0.3.0"
 )
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv(
+    "SUPABASE_SERVICE_ROLE_KEY", ""
+)
 
 MAX_AUTH_AGE_SECONDS = 86400
 MAX_FUTURE_SECONDS = 30
@@ -34,11 +43,16 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
 
+class FavoriteRequest(BaseModel):
+    series_id: str
+
+
+# Telegram authentication
 def validate_telegram_init_data(init_data: str):
     if not BOT_TOKEN:
         raise HTTPException(
@@ -59,7 +73,6 @@ def validate_telegram_init_data(init_data: str):
             strict_parsing=True
         )
 
-        # Reject duplicate parameters.
         if len(dict(pairs)) != len(pairs):
             raise HTTPException(
                 status_code=401,
@@ -157,20 +170,81 @@ def get_telegram_user(authorization: str = Header(default="")):
             detail="Send Authorization: tma <initData>"
         )
 
-    init_data = authorization[4:].strip()
+    return validate_telegram_init_data(
+        authorization[4:].strip()
+    )
 
-    return validate_telegram_init_data(init_data)
+
+# Supabase REST connection
+def supabase_request(method, path, payload=None):
+    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Supabase server configuration is missing"
+        )
+
+    url = f"{SUPABASE_URL}/rest/v1/{path}"
+
+    headers = {
+        "apikey": SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+    }
+
+    if method == "POST":
+        headers["Prefer"] = "return=representation"
+
+    body = None
+
+    if payload is not None:
+        body = json.dumps(payload).encode("utf-8")
+
+    request = urllib.request.Request(
+        url,
+        data=body,
+        headers=headers,
+        method=method
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = response.read()
+
+            if not result:
+                return []
+
+            return json.loads(result.decode("utf-8"))
+
+    except urllib.error.HTTPError as error:
+        details = error.read().decode("utf-8", errors="replace")
+        print("Supabase HTTP error:", error.code, details)
+
+        raise HTTPException(
+            status_code=502,
+            detail="Supabase database request failed"
+        )
+
+    except (urllib.error.URLError, TimeoutError) as error:
+        print("Supabase connection error:", str(error))
+
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to connect to Supabase"
+        )
 
 
+# Health check
 @app.get("/health")
 def health():
     return {
         "ok": True,
         "service": "minidrama-api",
-        "version": "0.2.0"
+        "version": "0.3.0"
     }
 
 
+# Telegram account
 @app.get("/me")
 def me(authorization: str = Header(default="")):
     user = get_telegram_user(authorization)
@@ -180,10 +254,9 @@ def me(authorization: str = Header(default="")):
         "user": user
     }
 
+
 @app.get("/telegram/me")
-def telegram_me(
-    authorization: str = Header(default="")
-):
+def telegram_me(authorization: str = Header(default="")):
     user = get_telegram_user(authorization)
 
     return {
@@ -198,6 +271,106 @@ def telegram_me(
     }
 
 
+# Get user's favorites
+@app.get("/favorites")
+def get_favorites(
+    authorization: str = Header(default="")
+):
+    user = get_telegram_user(authorization)
+    user_id = str(user["id"])
+
+    path = (
+        "favorites?"
+        + urlencode({
+            "select": "series_id",
+            "user_id": f"eq.{user_id}",
+            "order": "created_at.desc"
+        })
+    )
+
+    favorites = supabase_request("GET", path)
+
+    return {
+        "ok": True,
+        "favorites": favorites
+    }
+
+
+# Add favorite
+@app.post("/favorites")
+def add_favorite(
+    request: FavoriteRequest,
+    authorization: str = Header(default="")
+):
+    user = get_telegram_user(authorization)
+    user_id = str(user["id"])
+    series_id = request.series_id.strip()
+
+    if not series_id:
+        raise HTTPException(
+            status_code=400,
+            detail="series_id is required"
+        )
+
+    # Check whether it already exists
+    check_path = (
+        "favorites?"
+        + urlencode({
+            "select": "id",
+            "user_id": f"eq.{user_id}",
+            "series_id": f"eq.{series_id}"
+        })
+    )
+
+    existing = supabase_request("GET", check_path)
+
+    if existing:
+        return {
+            "ok": True,
+            "message": "Already in favorites"
+        }
+
+    supabase_request(
+        "POST",
+        "favorites",
+        {
+            "user_id": user_id,
+            "series_id": series_id
+        }
+    )
+
+    return {
+        "ok": True,
+        "message": "Added to favorites"
+    }
+
+
+# Remove favorite
+@app.delete("/favorites/{series_id}")
+def remove_favorite(
+    series_id: str,
+    authorization: str = Header(default="")
+):
+    user = get_telegram_user(authorization)
+    user_id = str(user["id"])
+
+    path = (
+        "favorites?"
+        + urlencode({
+            "user_id": f"eq.{user_id}",
+            "series_id": f"eq.{series_id}"
+        })
+    )
+
+    supabase_request("DELETE", path)
+
+    return {
+        "ok": True,
+        "message": "Removed from favorites"
+    }
+
+
+# Catalog placeholder
 @app.get("/catalog")
 def catalog():
     return {
