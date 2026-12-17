@@ -4,34 +4,78 @@ import hmac
 import hashlib
 import json
 import time
+import logging
 
+from uuid import UUID
 from urllib.parse import parse_qsl
-from fastapi import FastAPI, Header, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="MiniDrama API", version="1.0.0")
+from fastapi import FastAPI, Header, HTTPException, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from supabase import create_client, Client
+
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("minidrama")
+
+app = FastAPI(
+    title="MiniDrama API",
+    version="0.3.0"
+)
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv(
+    "SUPABASE_SERVICE_ROLE_KEY", ""
+)
+
+MAX_AUTH_AGE_SECONDS = 86400
+MAX_FUTURE_SECONDS = 30
+MAX_INIT_DATA_LENGTH = 16000
 
 ALLOWED_ORIGINS = [
-    "https://minidrama2-ashen.vercel.app",
-    "https://minidrama2-1yfr.vercel.app"
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "https://minidrama2-ashen.vercel.app,http://localhost:5173"
+    ).split(",")
+    if origin.strip()
 ]
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
 
+def get_supabase() -> Client:
+    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Supabase configuration is missing"
+        )
+
+    return create_client(
+        SUPABASE_URL,
+        SUPABASE_SERVICE_ROLE_KEY
+    )
+
+
 def validate_telegram_init_data(init_data: str):
     if not BOT_TOKEN:
-        raise HTTPException(503, "BOT_TOKEN is not configured")
+        raise HTTPException(
+            status_code=503,
+            detail="Server is missing BOT_TOKEN"
+        )
 
-    if not init_data or len(init_data) > 16000:
-        raise HTTPException(401, "Invalid initData")
+    if not init_data or len(init_data) > MAX_INIT_DATA_LENGTH:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid Telegram initData"
+        )
 
     try:
         pairs = parse_qsl(
@@ -40,18 +84,27 @@ def validate_telegram_init_data(init_data: str):
             strict_parsing=True
         )
 
+        if len(dict(pairs)) != len(pairs):
+            raise HTTPException(
+                status_code=401,
+                detail="Duplicate Telegram parameters"
+            )
+
         values = dict(pairs)
 
-        if len(values) != len(pairs):
-            raise HTTPException(401, "Duplicate parameters")
-
     except ValueError:
-        raise HTTPException(401, "Malformed initData")
+        raise HTTPException(
+            status_code=401,
+            detail="Malformed Telegram initData"
+        )
 
     received_hash = values.pop("hash", None)
 
     if not received_hash:
-        raise HTTPException(401, "Missing signature")
+        raise HTTPException(
+            status_code=401,
+            detail="Missing Telegram signature"
+        )
 
     data_check_string = "\n".join(
         f"{key}={value}"
@@ -60,62 +113,109 @@ def validate_telegram_init_data(init_data: str):
 
     secret_key = hmac.new(
         b"WebAppData",
-        BOT_TOKEN.encode(),
+        BOT_TOKEN.encode("utf-8"),
         hashlib.sha256
     ).digest()
 
     calculated_hash = hmac.new(
         secret_key,
-        data_check_string.encode(),
+        data_check_string.encode("utf-8"),
         hashlib.sha256
     ).hexdigest()
 
-    if not hmac.compare_digest(calculated_hash, received_hash):
-        raise HTTPException(401, "Invalid Telegram signature")
+    if not hmac.compare_digest(
+        calculated_hash,
+        received_hash
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid Telegram signature"
+        )
 
     try:
         auth_date = int(values.get("auth_date", "0"))
-    except ValueError:
-        raise HTTPException(401, "Invalid auth_date")
+    except (ValueError, TypeError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authentication date"
+        )
 
-    now = int(time.time())
+    current_time = int(time.time())
 
-    if auth_date <= 0 or now - auth_date > 86400:
-        raise HTTPException(401, "Telegram session expired")
+    if auth_date <= 0:
+        raise HTTPException(
+            status_code=401,
+            detail="Missing authentication date"
+        )
 
-    if auth_date > now + 30:
-        raise HTTPException(401, "Invalid auth_date")
+    if current_time - auth_date > MAX_AUTH_AGE_SECONDS:
+        raise HTTPException(
+            status_code=401,
+            detail="Telegram session expired"
+        )
+
+    if auth_date - current_time > MAX_FUTURE_SECONDS:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authentication date"
+        )
 
     try:
         user = json.loads(values.get("user", "{}"))
-    except json.JSONDecodeError:
-        raise HTTPException(401, "Invalid user data")
+    except (json.JSONDecodeError, TypeError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid Telegram user data"
+        )
 
     if not isinstance(user, dict) or not user.get("id"):
-        raise HTTPException(401, "Telegram user ID missing")
+        raise HTTPException(
+            status_code=401,
+            detail="Telegram user ID is missing"
+        )
 
     return user
 
 
-def get_user(authorization: str):
+def get_telegram_user(
+    authorization: str = Header(default="")
+):
     if not authorization.startswith("tma "):
-        raise HTTPException(401, "Telegram authorization required")
+        raise HTTPException(
+            status_code=401,
+            detail="Telegram authorization required"
+        )
 
-    return validate_telegram_init_data(authorization[4:].strip())
+    init_data = authorization[4:].strip()
+
+    return validate_telegram_init_data(init_data)
+
+
+class FavoriteRequest(BaseModel):
+    series_id: UUID
 
 
 @app.get("/health")
 def health():
     return {
         "ok": True,
-        "service": "minidrama-api"
+        "service": "minidrama-api",
+        "version": "0.3.0"
     }
 
 
 @app.get("/me")
-def me(authorization: str = Header(default="")):
-    user = get_user(authorization)
+def me(user: dict = Depends(get_telegram_user)):
+    return {
+        "ok": True,
+        "user": user
+    }
 
+
+@app.get("/telegram/me")
+def telegram_me(
+    user: dict = Depends(get_telegram_user)
+):
     return {
         "ok": True,
         "user": {
@@ -125,4 +225,116 @@ def me(authorization: str = Header(default="")):
             "username": user.get("username"),
             "language_code": user.get("language_code")
         }
+    }
+
+
+@app.get("/favorites")
+def get_favorites(
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    user_id = str(user["id"])
+
+    try:
+        result = (
+            db.table("favorites")
+            .select("series_id")
+            .eq("user_id", user_id)
+            .execute()
+        )
+
+        favorites = [
+            str(item["series_id"])
+            for item in (result.data or [])
+        ]
+
+        return {
+            "ok": True,
+            "favorites": favorites
+        }
+
+    except Exception:
+        logger.exception("Favorites loading failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load favorites"
+        )
+
+
+@app.post("/favorites")
+def add_favorite(
+    request: FavoriteRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    user_id = str(user["id"])
+    series_id = str(request.series_id)
+
+    try:
+        existing = (
+            db.table("favorites")
+            .select("id")
+            .eq("user_id", user_id)
+            .eq("series_id", series_id)
+            .limit(1)
+            .execute()
+        )
+
+        if existing.data:
+            return {
+                "ok": True,
+                "message": "Already in favorites"
+            }
+
+        db.table("favorites").insert({
+            "user_id": user_id,
+            "series_id": series_id
+        }).execute()
+
+        return {
+            "ok": True,
+            "message": "Added to favorites"
+        }
+
+    except Exception:
+        logger.exception("Favorite insertion failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save favorite"
+        )
+
+
+@app.delete("/favorites/{series_id}")
+def remove_favorite(
+    series_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    user_id = str(user["id"])
+
+    try:
+        db.table("favorites").delete().eq(
+            "user_id", user_id
+        ).eq(
+            "series_id", str(series_id)
+        ).execute()
+
+        return {
+            "ok": True,
+            "message": "Removed from favorites"
+        }
+
+    except Exception:
+        logger.exception("Favorite deletion failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to remove favorite"
+        )
+
+
+@app.get("/catalog")
+def catalog():
+    return {
+        "items": [],
+        "note": "Connect your licensed catalog database."
     }
