@@ -25,7 +25,7 @@ logger = logging.getLogger("minidrama")
 
 app = FastAPI(
     title="MiniDrama API",
-    version="0.3.0"
+    version="0.4.0"
 )
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
@@ -33,6 +33,18 @@ SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_SERVICE_ROLE_KEY = os.getenv(
     "SUPABASE_SERVICE_ROLE_KEY", ""
 )
+
+OWNER_TELEGRAM_ID = os.getenv(
+    "OWNER_TELEGRAM_ID", ""
+).strip()
+
+ADMIN_TELEGRAM_IDS = {
+    item.strip()
+    for item in os.getenv(
+        "ADMIN_TELEGRAM_IDS", ""
+    ).split(",")
+    if item.strip()
+}
 
 MAX_AUTH_AGE_SECONDS = 86400
 MAX_FUTURE_SECONDS = 30
@@ -68,6 +80,8 @@ def get_supabase() -> Client:
         SUPABASE_SERVICE_ROLE_KEY
     )
 
+
+# TELEGRAM AUTHENTICATION
 
 def validate_telegram_init_data(init_data: str):
 
@@ -197,18 +211,70 @@ def get_telegram_user(
     return validate_telegram_init_data(init_data)
 
 
-class FavoriteRequest(BaseModel):
-    series_id: UUID
+# ADMIN ACCESS CONTROL
 
+def get_admin_user(
+    user: dict = Depends(get_telegram_user)
+):
+    user_id = str(user["id"])
+
+    if not OWNER_TELEGRAM_ID:
+        raise HTTPException(
+            status_code=503,
+            detail="Owner configuration is missing"
+        )
+
+    if user_id == OWNER_TELEGRAM_ID:
+        return {
+            "id": user_id,
+            "name": "A.N",
+            "role": "owner",
+            "permissions": ["all"]
+        }
+
+    if user_id in ADMIN_TELEGRAM_IDS:
+        return {
+            "id": user_id,
+            "name": user.get("first_name", "Admin"),
+            "role": "admin",
+            "permissions": [
+                "series.read",
+                "series.create",
+                "series.update",
+                "episodes.read",
+                "episodes.create",
+                "episodes.update"
+            ]
+        }
+
+    raise HTTPException(
+        status_code=403,
+        detail="Administrator access denied"
+    )
+
+
+@app.get("/admin/me")
+def admin_me(
+    admin: dict = Depends(get_admin_user)
+):
+    return {
+        "ok": True,
+        "admin": admin
+    }
+
+
+# HEALTH
 
 @app.get("/health")
 def health():
     return {
         "ok": True,
         "service": "minidrama-api",
-        "version": "0.3.0"
+        "version": "0.4.0"
     }
 
+
+# USER PROFILE
 
 @app.get("/me")
 def me(user: dict = Depends(get_telegram_user)):
@@ -234,7 +300,12 @@ def telegram_me(
     }
 
 
-# GET FAVORITES
+# FAVORITES
+
+class FavoriteRequest(BaseModel):
+    series_id: UUID
+
+
 @app.get("/favorites")
 def get_favorites(
     user: dict = Depends(get_telegram_user)
@@ -268,7 +339,6 @@ def get_favorites(
         )
 
 
-# ADD FAVORITE
 @app.post("/favorites")
 def add_favorite(
     request: FavoriteRequest,
@@ -312,7 +382,6 @@ def add_favorite(
         )
 
 
-# REMOVE FAVORITE
 @app.delete("/favorites/{series_id}")
 def remove_favorite(
     series_id: UUID,
@@ -341,13 +410,18 @@ def remove_favorite(
         )
 
 
+# CATALOG
+
 @app.get("/catalog")
 def catalog():
     return {
         "items": [],
         "note": "Connect your licensed catalog database."
     }
-    
+
+
+# WATCH HISTORY
+
 @app.post("/watch-history")
 def save_watch_history(
     payload: dict,
@@ -363,7 +437,7 @@ def save_watch_history(
             0, int(payload["progress_seconds"])
         )
 
-        result = db.table("watch_history").upsert(
+        db.table("watch_history").upsert(
             {
                 "user_id": user_id,
                 "series_id": series_id,
@@ -419,4 +493,3 @@ def get_watch_history(
             status_code=500,
             detail="Unable to load watch history"
         )
-
