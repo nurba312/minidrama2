@@ -84,7 +84,7 @@ export default function App() {
   const [authStatus, setAuthStatus] =
     useState<AuthStatus>('checking');
 
-  // TELEGRAM INITIALIZATION AND AUTHENTICATION
+  // TELEGRAM AUTHENTICATION
   useEffect(() => {
     let active = true;
 
@@ -204,8 +204,7 @@ export default function App() {
 
       const { data, error } = await supabase
         .from('series')
-        .select('*')
-        .order('created_at', { ascending: false });
+        .select('*');
 
       if (!active) return;
 
@@ -288,7 +287,7 @@ export default function App() {
     };
   }, []);
 
-  // OPTIMISTIC FAVORITES
+  // SAVE OR REMOVE FAVORITE
   const toggleFav = async (id: string) => {
     if (authStatus !== 'verified') {
       setFavoriteError(
@@ -301,7 +300,7 @@ export default function App() {
 
     const wasFavorite = favorites.includes(id);
 
-    // Change the bookmark immediately
+    // Update interface immediately
     setFavorites(current =>
       wasFavorite
         ? current.filter(item => item !== id)
@@ -347,7 +346,7 @@ export default function App() {
           const result = await response.json();
           message = result.detail || message;
         } catch {
-          // Use default message
+          // Use default error
         }
 
         throw new Error(message);
@@ -360,7 +359,7 @@ export default function App() {
     } catch (error) {
       console.error('Favorite error:', error);
 
-      // Restore previous state if server request fails
+      // Restore previous state if request fails
       setFavorites(current =>
         wasFavorite
           ? current.includes(id)
@@ -511,6 +510,7 @@ export default function App() {
 
           <div className="premium-card">
             <Crown />
+
             <div>
               <b>MiniDrama Premium</b>
               <span>
