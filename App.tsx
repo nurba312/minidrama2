@@ -1,5 +1,11 @@
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
+import type { SyntheticEvent } from 'react';
 import { supabase } from './supabase';
 import {
   Home,
@@ -59,14 +65,12 @@ export default function App() {
   const [genre, setGenre] = useState('All');
 
   const [selected, setSelected] = useState<Series | null>(null);
-
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favoriteBusy, setFavoriteBusy] = useState<string[]>([]);
   const [favoriteError, setFavoriteError] = useState('');
 
   const [episode, setEpisode] = useState(1);
   const [series, setSeries] = useState<Series[]>([]);
-
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -75,13 +79,14 @@ export default function App() {
   const [episodeLoading, setEpisodeLoading] = useState(false);
 
   // VIDEO RESUME
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [resumePosition, setResumePosition] = useState(0);
   const [resumeReady, setResumeReady] = useState(false);
   const lastSavedProgress = useRef(0);
+  const savingProgress = useRef(false);
 
   const [telegramUser, setTelegramUser] =
     useState<TelegramUser | null>(null);
-
   const [authStatus, setAuthStatus] =
     useState<AuthStatus>('checking');
 
@@ -110,9 +115,7 @@ export default function App() {
         });
 
         if (!response.ok) {
-          throw new Error(
-            `Telegram verification failed: ${response.status}`
-          );
+          throw new Error(`Telegram verification failed: ${response.status}`);
         }
 
         const result = await response.json();
@@ -127,9 +130,7 @@ export default function App() {
         setAuthStatus('verified');
       } catch (error) {
         console.error('Telegram authentication error:', error);
-
         if (!active) return;
-
         setTelegramUser(null);
         setAuthStatus('error');
       }
@@ -151,10 +152,7 @@ export default function App() {
     const loadFavorites = async () => {
       try {
         const initData = window.Telegram?.WebApp?.initData;
-
-        if (!initData) {
-          throw new Error('Telegram session missing');
-        }
+        if (!initData) throw new Error('Telegram session missing');
 
         const response = await fetch(`${API_URL}/favorites`, {
           headers: {
@@ -164,25 +162,19 @@ export default function App() {
 
         if (!response.ok) {
           const result = await response.json();
-          throw new Error(
-            result.detail || 'Unable to load favorites'
-          );
+          throw new Error(result.detail || 'Unable to load favorites');
         }
 
         const result = await response.json();
 
         if (!active) return;
-
         setFavorites(result.favorites || []);
         setFavoriteError('');
       } catch (error) {
         console.error('Favorites loading error:', error);
-
-        if (!active) return;
-
-        setFavoriteError(
-          'Unable to load favorites. Please try again.'
-        );
+        if (active) {
+          setFavoriteError('Unable to load favorites. Please try again.');
+        }
       }
     };
 
@@ -215,29 +207,23 @@ export default function App() {
       }
 
       if (data) {
-        setSeries(
-          data.map((item: any) => ({
-            id: item.id,
-            title: item.title || 'Untitled',
-            genre: item.genre || 'Drama',
-            episodes: item.episodes_count || 1,
-            minutes: '1–3 min',
-            rating:
-              item.rating != null
-                ? String(item.rating)
-                : 'New',
-            description: item.description || '',
-            poster: item.poster_url || '',
-            premium: item.is_premium ?? false,
-            audioLanguage: item.audio_language || 'Russian',
-            subtitleLanguage:
-              item.subtitle_language || 'English',
-            releaseYear: item.release_year ?? null,
-            status: item.status || 'Unknown',
-            country: item.country || '',
-            ageRating: item.age_rating || ''
-          }))
-        );
+        setSeries(data.map((item: any) => ({
+          id: item.id,
+          title: item.title || 'Untitled',
+          genre: item.genre || 'Drama',
+          episodes: item.episodes_count || 1,
+          minutes: '1–3 min',
+          rating: item.rating != null ? String(item.rating) : 'New',
+          description: item.description || '',
+          poster: item.poster_url || '',
+          premium: item.is_premium ?? false,
+          audioLanguage: item.audio_language || 'Russian',
+          subtitleLanguage: item.subtitle_language || 'English',
+          releaseYear: item.release_year ?? null,
+          status: item.status || 'Unknown',
+          country: item.country || '',
+          ageRating: item.age_rating || ''
+        })));
       }
 
       setLoading(false);
@@ -269,9 +255,7 @@ export default function App() {
       if (data) {
         const uniqueGenres = [
           ...new Set(
-            data
-              .map((item: any) => item.genre?.trim())
-              .filter(Boolean)
+            data.map((item: any) => item.genre?.trim()).filter(Boolean)
           )
         ].sort((a, b) => a.localeCompare(b));
 
@@ -289,9 +273,7 @@ export default function App() {
   // SAVE OR REMOVE FAVORITE
   const toggleFav = async (id: string) => {
     if (authStatus !== 'verified') {
-      setFavoriteError(
-        'Please open MiniDrama through Telegram to save favorites.'
-      );
+      setFavoriteError('Please open MiniDrama through Telegram to save favorites.');
       return;
     }
 
@@ -302,9 +284,7 @@ export default function App() {
     setFavorites(current =>
       wasFavorite
         ? current.filter(item => item !== id)
-        : current.includes(id)
-          ? current
-          : [...current, id]
+        : current.includes(id) ? current : [...current, id]
     );
 
     setFavoriteBusy(current => [...current, id]);
@@ -312,10 +292,7 @@ export default function App() {
 
     try {
       const initData = window.Telegram?.WebApp?.initData;
-
-      if (!initData) {
-        throw new Error('Telegram session missing');
-      }
+      if (!initData) throw new Error('Telegram session missing');
 
       const response = await fetch(
         wasFavorite
@@ -327,48 +304,30 @@ export default function App() {
             Authorization: `tma ${initData}`,
             'Content-Type': 'application/json'
           },
-          ...(wasFavorite
-            ? {}
-            : {
-                body: JSON.stringify({
-                  series_id: id
-                })
-              })
+          ...(wasFavorite ? {} : {
+            body: JSON.stringify({ series_id: id })
+          })
         }
       );
 
       if (!response.ok) {
-        let message = 'Unable to save favorite';
-
-        try {
-          const result = await response.json();
-          message = result.detail || message;
-        } catch {
-          // Use default error
-        }
-
-        throw new Error(message);
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.detail || 'Unable to save favorite');
       }
     } catch (error) {
       console.error('Favorite error:', error);
 
       setFavorites(current =>
         wasFavorite
-          ? current.includes(id)
-            ? current
-            : [...current, id]
+          ? current.includes(id) ? current : [...current, id]
           : current.filter(item => item !== id)
       );
 
       setFavoriteError(
-        error instanceof Error
-          ? error.message
-          : 'Unable to save favorite. Please try again.'
+        error instanceof Error ? error.message : 'Unable to save favorite.'
       );
     } finally {
-      setFavoriteBusy(current =>
-        current.filter(item => item !== id)
-      );
+      setFavoriteBusy(current => current.filter(item => item !== id));
     }
   };
 
@@ -385,8 +344,7 @@ export default function App() {
 
     try {
       const initData = window.Telegram?.WebApp?.initData;
-
-      if (!initData) return;
+      if (!initData) throw new Error('Telegram session missing');
 
       const response = await fetch(
         `${API_URL}/watch-history/${encodeURIComponent(seriesId)}/${episodeNumber}`,
@@ -412,6 +370,7 @@ export default function App() {
     } catch (error) {
       console.error('Watch history loading error:', error);
       setResumePosition(0);
+      lastSavedProgress.current = 0;
     } finally {
       setResumeReady(true);
     }
@@ -424,14 +383,17 @@ export default function App() {
     progressSeconds: number
   ) => {
     if (authStatus !== 'verified') return;
+    if (savingProgress.current) return;
 
     const seconds = Math.max(0, Math.floor(progressSeconds));
 
     if (seconds <= 0) return;
+    if (seconds <= lastSavedProgress.current) return;
+
+    savingProgress.current = true;
 
     try {
       const initData = window.Telegram?.WebApp?.initData;
-
       if (!initData) return;
 
       const response = await fetch(`${API_URL}/watch-history`, {
@@ -449,61 +411,67 @@ export default function App() {
 
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
-        throw new Error(
-          result.detail || 'Unable to save watch history'
-        );
+        throw new Error(result.detail || 'Unable to save watch history');
       }
 
       lastSavedProgress.current = seconds;
     } catch (error) {
       console.error('Watch history saving error:', error);
+    } finally {
+      savingProgress.current = false;
     }
   };
 
-  // VIDEO PROGRESS HANDLER
+  // VIDEO PROGRESS
   const handleVideoProgress = (
-    event: React.SyntheticEvent<HTMLVideoElement>
+    event: SyntheticEvent<HTMLVideoElement>
   ) => {
-    if (!selected) return;
+    if (!selected || !resumeReady) return;
 
-    const currentSeconds = Math.floor(
-      event.currentTarget.currentTime
-    );
+    const currentSeconds = Math.floor(event.currentTarget.currentTime);
 
-    if (
-      currentSeconds - lastSavedProgress.current >= 5
-    ) {
-      saveWatchHistory(
-        selected.id,
-        episode,
-        currentSeconds
-      );
+    if (currentSeconds - lastSavedProgress.current >= 5) {
+      saveWatchHistory(selected.id, episode, currentSeconds);
     }
   };
 
   // RESTORE VIDEO POSITION
-  const restoreVideoPosition = (
-    event: React.SyntheticEvent<HTMLVideoElement>
-  ) => {
-    const video = event.currentTarget;
+  useEffect(() => {
+    if (!resumeReady || !videoUrl || resumePosition <= 0) return;
 
-    if (
-      resumeReady &&
-      resumePosition > 0 &&
-      video.duration > resumePosition
-    ) {
-      video.currentTime = resumePosition;
+    const video = videoRef.current;
+    if (!video) return;
+
+    const restore = () => {
+      if (
+        Number.isFinite(video.duration) &&
+        video.duration > resumePosition
+      ) {
+        video.currentTime = Math.min(
+          resumePosition,
+          Math.max(0, video.duration - 0.25)
+        );
+      }
+    };
+
+    if (video.readyState >= 1) {
+      restore();
+    } else {
+      video.addEventListener('loadedmetadata', restore, { once: true });
     }
-  };
+
+    return () => {
+      video.removeEventListener('loadedmetadata', restore);
+    };
+  }, [resumeReady, resumePosition, videoUrl, episode]);
 
   // FILTER CATALOG
   const shown = useMemo(
-    () =>
-      series.filter(s =>
-        (tab !== 'Favorites' || favorites.includes(s.id)) &&
-        (genre === 'All' || s.genre === genre) &&
-        s.title.toLowerCase().includes(query.toLowerCase())
-      ),
+    () => series.filter(s =>
+      (tab !== 'Favorites' || favorites.includes(s.id)) &&
+      (genre === 'All' || s.genre === genre) &&
+      s.title.toLowerCase().includes(query.toLowerCase())
+    ),
     [series, tab, genre, query, favorites]
   );
 
@@ -533,12 +501,11 @@ export default function App() {
       return;
     }
 
+    setEpisode(episodeNumber);
     setVideoUrl(data.video_url || '');
     setSubtitleUrl(data.subtitle_url || '');
-    setEpisode(episodeNumber);
 
     await loadWatchHistory(seriesId, episodeNumber);
-
     setEpisodeLoading(false);
   };
 
@@ -571,24 +538,17 @@ export default function App() {
     setSubtitleUrl(data.subtitle_url || '');
 
     await loadWatchHistory(s.id, 1);
-
     setEpisodeLoading(false);
   };
 
   // CLOSE SERIES
   const closeSeries = () => {
-    if (selected) {
-      const video = document.querySelector(
-        '.video-player'
-      ) as HTMLVideoElement | null;
-
-      if (video) {
-        saveWatchHistory(
-          selected.id,
-          episode,
-          video.currentTime
-        );
-      }
+    if (selected && videoRef.current) {
+      saveWatchHistory(
+        selected.id,
+        episode,
+        videoRef.current.currentTime
+      );
     }
 
     setSelected(null);
@@ -601,7 +561,6 @@ export default function App() {
 
   return (
     <div className="app">
-      {/* HEADER */}
       <header>
         <div className="brand">
           <div className="brand-mark">M</div>
@@ -616,16 +575,13 @@ export default function App() {
         </button>
       </header>
 
-      {/* PROFILE */}
       {tab === 'Profile' ? (
         <section className="profile">
           <div className="avatar">
             {(telegramUser?.first_name || 'G')[0]}
           </div>
 
-          <h2>
-            {telegramUser?.first_name || 'Guest viewer'}
-          </h2>
+          <h2>{telegramUser?.first_name || 'Guest viewer'}</h2>
 
           <p>
             {telegramUser?.username
@@ -634,70 +590,46 @@ export default function App() {
           </p>
 
           {authStatus === 'verified' && (
-            <p className="muted">
-              Telegram account verified
-            </p>
+            <p className="muted">Telegram account verified</p>
           )}
 
           {authStatus === 'checking' && (
-            <p className="muted">
-              Verifying Telegram account...
-            </p>
+            <p className="muted">Verifying Telegram account...</p>
           )}
 
           {authStatus === 'error' && (
             <p className="muted">
-              Telegram verification failed.
-              Reopen MiniDrama through Telegram.
+              Telegram verification failed. Reopen MiniDrama through Telegram.
             </p>
           )}
 
           <div className="premium-card">
             <Crown />
-
             <div>
               <b>MiniDrama Premium</b>
               <span>
                 Unlock every episode and enjoy uninterrupted stories.
               </span>
             </div>
-
-            <button
-              onClick={() =>
-                alert(
-                  'Payments will be connected in the next development stage.'
-                )
-              }
-            >
+            <button onClick={() =>
+              alert('Payments will be connected in the next development stage.')
+            }>
               Explore
             </button>
           </div>
 
           <p className="muted">Language · English</p>
-
           <p className="muted">
             Watched episodes and account settings will appear here.
           </p>
         </section>
       ) : (
         <>
-          {/* HERO */}
           <section className="hero">
             <div className="hero-copy">
-              <span className="eyebrow">
-                FEATURED SERIES · NEW
-              </span>
-
-              <h1>
-                Stories that
-                <br />
-                keep you watching.
-              </h1>
-
-              <p>
-                Discover bite-sized dramas from around the world.
-              </p>
-
+              <span className="eyebrow">FEATURED SERIES · NEW</span>
+              <h1>Stories that<br />keep you watching.</h1>
+              <p>Discover bite-sized dramas from around the world.</p>
               <button
                 className="primary"
                 onClick={() => series[0] && open(series[0])}
@@ -712,30 +644,19 @@ export default function App() {
             )}
           </section>
 
-          {/* CATALOG */}
           <section className="content">
             <div className="section-head">
               <div>
-                <span className="eyebrow">
-                  HANDPICKED FOR YOU
-                </span>
-
+                <span className="eyebrow">HANDPICKED FOR YOU</span>
                 <h2>
-                  {tab === 'Favorites'
-                    ? 'Your watchlist'
-                    : 'Trending now'}
+                  {tab === 'Favorites' ? 'Your watchlist' : 'Trending now'}
                 </h2>
               </div>
-
-              <span className="count">
-                {shown.length} titles
-              </span>
+              <span className="count">{shown.length} titles</span>
             </div>
 
-            {/* SEARCH */}
             <div className="search">
               <Search size={17} />
-
               <input
                 value={query}
                 onChange={e => setQuery(e.target.value)}
@@ -743,7 +664,6 @@ export default function App() {
               />
             </div>
 
-            {/* GENRES */}
             <div className="genres">
               {genres.map(g => (
                 <button
@@ -756,21 +676,14 @@ export default function App() {
               ))}
             </div>
 
-            {/* FAVORITES ERROR */}
             {favoriteError && (
-              <div className="empty">
-                {favoriteError}
-              </div>
+              <div className="empty">{favoriteError}</div>
             )}
 
-            {/* LOADING */}
             {loading && (
-              <div className="empty">
-                Loading series...
-              </div>
+              <div className="empty">Loading series...</div>
             )}
 
-            {/* CATALOG ERROR */}
             {!loading && loadError && (
               <div className="empty">
                 Unable to load series.
@@ -778,7 +691,6 @@ export default function App() {
               </div>
             )}
 
-            {/* EMPTY */}
             {!loading && !loadError && shown.length === 0 && (
               <div className="empty">
                 {tab === 'Favorites'
@@ -789,7 +701,6 @@ export default function App() {
               </div>
             )}
 
-            {/* SERIES GRID */}
             {!loading && !loadError && shown.length > 0 && (
               <div className="grid">
                 {shown.map(s => (
@@ -830,11 +741,7 @@ export default function App() {
                       >
                         <Bookmark
                           size={16}
-                          fill={
-                            favorites.includes(s.id)
-                              ? 'currentColor'
-                              : 'none'
-                          }
+                          fill={favorites.includes(s.id) ? 'currentColor' : 'none'}
                         />
                       </button>
 
@@ -845,15 +752,10 @@ export default function App() {
 
                     <div className="series-meta">
                       <b>{s.title}</b>
-
                       <span>
                         {s.genre}
-                        {s.releaseYear
-                          ? ` · ${s.releaseYear}`
-                          : ''}
-                        {s.country
-                          ? ` · ${s.country}`
-                          : ''}
+                        {s.releaseYear ? ` · ${s.releaseYear}` : ''}
+                        {s.country ? ` · ${s.country}` : ''}
                         {' · ★ '}
                         {s.rating}
                       </span>
@@ -866,7 +768,6 @@ export default function App() {
         </>
       )}
 
-      {/* BOTTOM NAVIGATION */}
       <nav>
         {[
           { name: 'Home', icon: Home },
@@ -890,20 +791,10 @@ export default function App() {
         ))}
       </nav>
 
-      {/* SERIES DETAILS */}
       {selected && (
-        <div
-          className="modal"
-          onClick={closeSeries}
-        >
-          <div
-            className="sheet"
-            onClick={e => e.stopPropagation()}
-          >
-            <button
-              className="close"
-              onClick={closeSeries}
-            >
+        <div className="modal" onClick={closeSeries}>
+          <div className="sheet" onClick={e => e.stopPropagation()}>
+            <button className="close" onClick={closeSeries}>
               <X />
             </button>
 
@@ -928,49 +819,30 @@ export default function App() {
               </span>
 
               <h2>{selected.title}</h2>
-
               <p>{selected.description}</p>
 
               <div className="series-info">
-                <span>
-                  Audio: {selected.audioLanguage}
-                </span>
-
-                <span>
-                  Subtitles: {selected.subtitleLanguage}
-                </span>
-
-                {selected.ageRating && (
-                  <span>{selected.ageRating}</span>
-                )}
-
-                {selected.status && (
-                  <span>{selected.status}</span>
-                )}
+                <span>Audio: {selected.audioLanguage}</span>
+                <span>Subtitles: {selected.subtitleLanguage}</span>
+                {selected.ageRating && <span>{selected.ageRating}</span>}
+                {selected.status && <span>{selected.status}</span>}
               </div>
 
               <div className="episode-row">
                 <div>
                   <b>Episode {episode}</b>
-
                   <small>
                     <Clock3 size={12} />
                     {selected.minutes}
                   </small>
                 </div>
-
                 <span>
-                  {selected.premium
-                    ? 'Premium series'
-                    : 'Free preview'}
+                  {selected.premium ? 'Premium series' : 'Free preview'}
                 </span>
               </div>
 
-              {/* VIDEO PLAYER */}
               {episodeLoading && (
-                <div className="empty">
-                  Loading episode...
-                </div>
+                <div className="empty">Loading episode...</div>
               )}
 
               {resumeReady && resumePosition > 0 && (
@@ -981,31 +853,27 @@ export default function App() {
               )}
 
               <video
+                ref={videoRef}
                 key={`${selected.id}-${episode}-${videoUrl}`}
                 className="video-player"
                 src={videoUrl || undefined}
                 controls
                 playsInline
                 preload="metadata"
-                onLoadedMetadata={restoreVideoPosition}
                 onTimeUpdate={handleVideoProgress}
                 onPause={e => {
-                  if (selected) {
-                    saveWatchHistory(
-                      selected.id,
-                      episode,
-                      e.currentTarget.currentTime
-                    );
-                  }
+                  saveWatchHistory(
+                    selected.id,
+                    episode,
+                    e.currentTarget.currentTime
+                  );
                 }}
                 onEnded={e => {
-                  if (selected) {
-                    saveWatchHistory(
-                      selected.id,
-                      episode,
-                      e.currentTarget.currentTime
-                    );
-                  }
+                  saveWatchHistory(
+                    selected.id,
+                    episode,
+                    e.currentTarget.currentTime
+                  );
                 }}
               >
                 {subtitleUrl && (
@@ -1023,17 +891,21 @@ export default function App() {
                 className="primary wide"
                 onClick={() => {
                   if (selected.premium) {
-                    alert(
-                      'Premium checkout will be enabled with Telegram Stars.'
-                    );
+                    alert('Premium checkout will be enabled with Telegram Stars.');
                     return;
                   }
 
-                  const video = document.querySelector(
-                    '.video-player'
-                  ) as HTMLVideoElement | null;
+                  const video = videoRef.current;
 
                   if (video) {
+                    if (
+                      resumeReady &&
+                      resumePosition > 0 &&
+                      video.currentTime === 0
+                    ) {
+                      video.currentTime = resumePosition;
+                    }
+
                     video.play().catch(error =>
                       console.error('Playback error:', error)
                     );
@@ -1041,7 +913,6 @@ export default function App() {
                 }}
               >
                 <Play size={16} fill="currentColor" />
-
                 {selected.premium
                   ? 'Unlock episode'
                   : resumePosition > 0
@@ -1049,22 +920,15 @@ export default function App() {
                     : 'Play episode'}
               </button>
 
-              {/* EPISODE LIST */}
               <div className="episode-list">
                 {Array.from(
                   { length: selected.episodes },
                   (_, i) => (
                     <button
-                      className={
-                        episode === i + 1
-                          ? 'ep-active'
-                          : ''
-                      }
+                      className={episode === i + 1 ? 'ep-active' : ''}
                       key={i}
                       disabled={episodeLoading}
-                      onClick={() =>
-                        loadEpisode(selected.id, i + 1)
-                      }
+                      onClick={() => loadEpisode(selected.id, i + 1)}
                     >
                       EP {i + 1}
                     </button>
