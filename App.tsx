@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
+
 import {
   Home,
   Compass,
@@ -55,20 +56,23 @@ export default function App() {
   const [tab, setTab] = useState('Home');
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
+
   const [selected, setSelected] = useState<Series | null>(null);
+
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [favoritesLoading, setFavoritesLoading] = useState(false);
+  const [favoriteError, setFavoriteError] = useState('');
+  const [savingFavorites, setSavingFavorites] = useState<string[]>([]);
+
   const [episode, setEpisode] = useState(1);
   const [series, setSeries] = useState<Series[]>([]);
+
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
+
   const [videoUrl, setVideoUrl] = useState('');
   const [subtitleUrl, setSubtitleUrl] = useState('');
-  const [verifiedUser, setVerifiedUser] = useState<any>(null);
-  const [authStatus, setAuthStatus] = useState('Checking...');
 
-const API_URL = 'https://minidrama2-1yfr.vercel.app';
-
-  // Verified Telegram account
   const [telegramUser, setTelegramUser] =
     useState<TelegramUser | null>(null);
 
@@ -76,7 +80,10 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
     'checking' | 'verified' | 'guest' | 'error'
   >('checking');
 
-  // Telegram initialization and server-side verification
+  // =====================================
+  // TELEGRAM AUTHENTICATION
+  // =====================================
+
   useEffect(() => {
     const initializeTelegram = async () => {
       const tg = window.Telegram?.WebApp;
@@ -117,6 +124,7 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
         console.log('Telegram user verified');
       } catch (error) {
         console.error('Telegram authentication error:', error);
+
         setTelegramUser(null);
         setAuthStatus('error');
       }
@@ -125,7 +133,10 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
     initializeTelegram();
   }, []);
 
-  // Load series
+  // =====================================
+  // LOAD SERIES
+  // =====================================
+
   useEffect(() => {
     const loadSeries = async () => {
       setLoading(true);
@@ -174,7 +185,10 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
     loadSeries();
   }, []);
 
-  // Load genres dynamically from Supabase
+  // =====================================
+  // LOAD GENRES
+  // =====================================
+
   useEffect(() => {
     const loadGenres = async () => {
       const { data, error } = await supabase
@@ -196,20 +210,173 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
         ].sort((a, b) => a.localeCompare(b));
 
         setGenres(['All', ...uniqueGenres]);
-
-        if (
-          genre !== 'All' &&
-          !uniqueGenres.includes(genre)
-        ) {
-          setGenre('All');
-        }
       }
     };
 
     loadGenres();
   }, []);
 
-  // Filter catalog
+  // =====================================
+  // LOAD FAVORITES FROM SERVER
+  // =====================================
+
+  useEffect(() => {
+    if (!telegramUser || authStatus !== 'verified') {
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadFavorites = async () => {
+      setFavoritesLoading(true);
+      setFavoriteError('');
+
+      try {
+        const initData = window.Telegram?.WebApp?.initData;
+
+        if (!initData) {
+          throw new Error('Telegram session is missing');
+        }
+
+        const response = await fetch(
+          `${API_URL}/favorites`,
+          {
+            method: 'GET',
+            headers: {
+              Authorization: `tma ${initData}`
+            }
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(
+            `Favorites loading failed: ${response.status}`
+          );
+        }
+
+        const result = await response.json();
+
+        if (!result.ok || !Array.isArray(result.favorites)) {
+          throw new Error('Invalid favorites response');
+        }
+
+        if (!cancelled) {
+          setFavorites(result.favorites.map(String));
+          console.log('Favorites loaded:', result.favorites);
+        }
+      } catch (error) {
+        console.error('Favorites loading error:', error);
+
+        if (!cancelled) {
+          setFavoriteError(
+            'Unable to load favorites. Please try again.'
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setFavoritesLoading(false);
+        }
+      }
+    };
+
+    loadFavorites();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [telegramUser, authStatus]);
+
+  // =====================================
+  // ADD OR REMOVE FAVORITE
+  // =====================================
+
+  const toggleFav = async (id: string) => {
+    if (authStatus !== 'verified' || !telegramUser) {
+      setFavoriteError(
+        'Open MiniDrama through Telegram to save favorites.'
+      );
+      return;
+    }
+
+    if (savingFavorites.includes(id)) {
+      return;
+    }
+
+    setFavoriteError('');
+
+    const isFavorite = favorites.includes(id);
+
+    setSavingFavorites((current) => [...current, id]);
+
+    try {
+      const initData = window.Telegram?.WebApp?.initData;
+
+      if (!initData) {
+        throw new Error('Telegram session is missing');
+      }
+
+      const response = await fetch(
+        isFavorite
+          ? `${API_URL}/favorites/${encodeURIComponent(id)}`
+          : `${API_URL}/favorites`,
+        {
+          method: isFavorite ? 'DELETE' : 'POST',
+          headers: {
+            Authorization: `tma ${initData}`,
+            'Content-Type': 'application/json'
+          },
+          ...(isFavorite
+            ? {}
+            : {
+                body: JSON.stringify({
+                  series_id: id
+                })
+              })
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          `Favorite saving failed: ${response.status}`
+        );
+      }
+
+      const result = await response.json();
+
+      if (!result.ok) {
+        throw new Error('Server could not save favorite');
+      }
+
+      setFavorites((current) =>
+        isFavorite
+          ? current.filter((item) => item !== id)
+          : current.includes(id)
+            ? current
+            : [...current, id]
+      );
+
+      console.log(
+        isFavorite
+          ? 'Favorite removed'
+          : 'Favorite saved'
+      );
+    } catch (error) {
+      console.error('Favorite operation error:', error);
+
+      setFavoriteError(
+        'Unable to save favorite. Please try again.'
+      );
+    } finally {
+      setSavingFavorites((current) =>
+        current.filter((item) => item !== id)
+      );
+    }
+  };
+
+  // =====================================
+  // FILTER CATALOG
+  // =====================================
+
   const shown = useMemo(
     () =>
       series.filter(
@@ -224,16 +391,10 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
     [series, tab, genre, query, favorites]
   );
 
-  // Favorites are still local for now
-  const toggleFav = (id: string) => {
-    setFavorites((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id]
-    );
-  };
+  // =====================================
+  // LOAD EPISODE
+  // =====================================
 
-  // Load selected episode
   const loadEpisode = async (
     seriesId: string,
     episodeNumber: number
@@ -258,7 +419,10 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
     setEpisode(episodeNumber);
   };
 
-  // Open series
+  // =====================================
+  // OPEN SERIES
+  // =====================================
+
   const open = async (s: Series) => {
     setSelected(s);
     setEpisode(1);
@@ -287,13 +451,19 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
     setSubtitleUrl('');
   };
 
+  // =====================================
+  // USER INTERFACE
+  // =====================================
+
   return (
     <div className="app">
 
       {/* HEADER */}
+
       <header>
         <div className="brand">
           <div className="brand-mark">M</div>
+
           <div>
             <b>MINIDRAMA</b>
             <small>SHORT STORIES. BIG EMOTIONS.</small>
@@ -306,8 +476,10 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
       </header>
 
       {/* PROFILE */}
+
       {tab === 'Profile' ? (
         <section className="profile">
+
           <div className="avatar">
             {(telegramUser?.first_name || 'G')[0]}
           </div>
@@ -367,12 +539,17 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
           <p className="muted">
             Watched episodes and account settings will appear here.
           </p>
+
         </section>
       ) : (
         <>
+
           {/* HERO */}
+
           <section className="hero">
+
             <div className="hero-copy">
+
               <span className="eyebrow">
                 FEATURED SERIES · NEW
               </span>
@@ -394,16 +571,21 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
                 <Play size={16} fill="currentColor" />
                 Start watching
               </button>
+
             </div>
 
             {series[0]?.poster && (
               <img src={series[0].poster} alt="" />
             )}
+
           </section>
 
           {/* CATALOG */}
+
           <section className="content">
+
             <div className="section-head">
+
               <div>
                 <span className="eyebrow">
                   HANDPICKED FOR YOU
@@ -419,9 +601,11 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
               <span className="count">
                 {shown.length} titles
               </span>
+
             </div>
 
             {/* SEARCH */}
+
             <div className="search">
               <Search size={17} />
 
@@ -433,7 +617,9 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
             </div>
 
             {/* GENRES */}
+
             <div className="genres">
+
               {genres.map((g) => (
                 <button
                   key={g}
@@ -443,9 +629,11 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
                   {g}
                 </button>
               ))}
+
             </div>
 
             {/* LOADING */}
+
             {loading && (
               <div className="empty">
                 Loading series...
@@ -453,6 +641,7 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
             )}
 
             {/* ERROR */}
+
             {!loading && loadError && (
               <div className="empty">
                 Unable to load series.
@@ -460,95 +649,142 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
               </div>
             )}
 
-            {/* EMPTY RESULTS */}
-            {!loading && !loadError && shown.length === 0 && (
+            {/* FAVORITES LOADING */}
+
+            {tab === 'Favorites' &&
+              favoritesLoading && (
+                <div className="empty">
+                  Loading your favorites...
+                </div>
+              )}
+
+            {/* FAVORITES ERROR */}
+
+            {favoriteError && (
               <div className="empty">
-                {tab === 'Favorites' && favorites.length === 0
-                  ? 'Your watchlist is empty.'
-                  : 'No series found.'}
+                {favoriteError}
               </div>
             )}
+
+            {/* EMPTY RESULTS */}
+
+            {!loading &&
+              !loadError &&
+              !(tab === 'Favorites' && favoritesLoading) &&
+              shown.length === 0 && (
+                <div className="empty">
+                  {tab === 'Favorites' && favorites.length === 0
+                    ? 'Your watchlist is empty.'
+                    : 'No series found.'}
+                </div>
+              )}
 
             {/* SERIES GRID */}
-            {!loading && !loadError && shown.length > 0 && (
-              <div className="grid">
-                {shown.map((s) => (
-                  <article
-                    className="series"
-                    key={s.id}
-                    onClick={() => open(s)}
-                  >
-                    <div className="poster">
-                      {s.poster ? (
-                        <img src={s.poster} alt={s.title} />
-                      ) : (
-                        <div className="empty-poster">
-                          <Play size={28} />
-                          <span>MINIDRAMA</span>
-                        </div>
-                      )}
 
-                      {s.premium && (
-                        <span className="premium-tag">
-                          <Crown size={11} />
-                          PREMIUM
-                        </span>
-                      )}
+            {!loading &&
+              !loadError &&
+              !(tab === 'Favorites' && favoritesLoading) &&
+              shown.length > 0 && (
 
-                      <button
-                        className="save"
-                        aria-label="Save to favorites"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleFav(s.id);
-                        }}
-                      >
-                        <Bookmark
-                          size={16}
-                          fill={
+                <div className="grid">
+
+                  {shown.map((s) => (
+
+                    <article
+                      className="series"
+                      key={s.id}
+                      onClick={() => open(s)}
+                    >
+
+                      <div className="poster">
+
+                        {s.poster ? (
+                          <img src={s.poster} alt={s.title} />
+                        ) : (
+                          <div className="empty-poster">
+                            <Play size={28} />
+                            <span>MINIDRAMA</span>
+                          </div>
+                        )}
+
+                        {s.premium && (
+                          <span className="premium-tag">
+                            <Crown size={11} />
+                            PREMIUM
+                          </span>
+                        )}
+
+                        <button
+                          className="save"
+                          aria-label={
                             favorites.includes(s.id)
-                              ? 'currentColor'
-                              : 'none'
+                              ? 'Remove from favorites'
+                              : 'Save to favorites'
                           }
-                        />
-                      </button>
+                          disabled={savingFavorites.includes(s.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFav(s.id);
+                          }}
+                        >
+                          <Bookmark
+                            size={16}
+                            fill={
+                              favorites.includes(s.id)
+                                ? 'currentColor'
+                                : 'none'
+                            }
+                          />
+                        </button>
 
-                      <span className="ep-count">
-                        {s.episodes} episodes
-                      </span>
-                    </div>
+                        <span className="ep-count">
+                          {s.episodes} episodes
+                        </span>
 
-                    <div className="series-meta">
-                      <b>{s.title}</b>
+                      </div>
 
-                      <span>
-                        {s.genre}
-                        {s.releaseYear
-                          ? ` · ${s.releaseYear}`
-                          : ''}
-                        {s.country
-                          ? ` · ${s.country}`
-                          : ''}
-                        {' · ★ '}
-                        {s.rating}
-                      </span>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
+                      <div className="series-meta">
+
+                        <b>{s.title}</b>
+
+                        <span>
+                          {s.genre}
+                          {s.releaseYear
+                            ? ` · ${s.releaseYear}`
+                            : ''}
+                          {s.country
+                            ? ` · ${s.country}`
+                            : ''}
+                          {' · ★ '}
+                          {s.rating}
+                        </span>
+
+                      </div>
+
+                    </article>
+
+                  ))}
+
+                </div>
+
+              )}
+
           </section>
+
         </>
       )}
 
       {/* BOTTOM NAVIGATION */}
+
       <nav>
+
         {[
           { name: 'Home', icon: Home },
           { name: 'Discover', icon: Compass },
           { name: 'Favorites', icon: Bookmark },
           { name: 'Profile', icon: User }
         ].map(({ name, icon: Icon }) => (
+
           <button
             key={name}
             className={tab === name ? 'nav-active' : ''}
@@ -561,19 +797,25 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
             <Icon size={20} />
             <span>{name}</span>
           </button>
+
         ))}
+
       </nav>
 
       {/* SERIES DETAILS */}
+
       {selected && (
+
         <div
           className="modal"
           onClick={closeSeries}
         >
+
           <div
             className="sheet"
             onClick={(e) => e.stopPropagation()}
           >
+
             <button
               className="close"
               onClick={closeSeries}
@@ -595,6 +837,7 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
             )}
 
             <div className="detail-body">
+
               <span className="eyebrow">
                 {selected.genre.toUpperCase()}
                 {' · '}
@@ -606,6 +849,7 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
               <p>{selected.description}</p>
 
               <div className="series-info">
+
                 <span>
                   Audio: {selected.audioLanguage}
                 </span>
@@ -621,9 +865,11 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
                 {selected.status && (
                   <span>{selected.status}</span>
                 )}
+
               </div>
 
               <div className="episode-row">
+
                 <div>
                   <b>Episode {episode}</b>
 
@@ -638,9 +884,11 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
                     ? 'Premium series'
                     : 'Free preview'}
                 </span>
+
               </div>
 
               {/* VIDEO PLAYER */}
+
               <video
                 className="video-player"
                 src={videoUrl}
@@ -662,6 +910,7 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
               <button
                 className="primary wide"
                 onClick={() => {
+
                   if (selected.premium) {
                     alert(
                       'Premium checkout will be enabled with Telegram Stars.'
@@ -678,6 +927,7 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
                       console.error('Playback error:', error)
                     );
                   }
+
                 }}
               >
                 <Play size={16} fill="currentColor" />
@@ -685,13 +935,17 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
                 {selected.premium
                   ? 'Unlock episode'
                   : 'Play episode'}
+
               </button>
 
               {/* EPISODE LIST */}
+
               <div className="episode-list">
+
                 {Array.from(
                   { length: selected.episodes },
                   (_, i) => (
+
                     <button
                       className={
                         episode === i + 1
@@ -705,13 +959,20 @@ const API_URL = 'https://minidrama2-1yfr.vercel.app';
                     >
                       EP {i + 1}
                     </button>
+
                   )
                 )}
+
               </div>
+
             </div>
+
           </div>
+
         </div>
+
       )}
+
     </div>
   );
 }
