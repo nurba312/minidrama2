@@ -845,13 +845,6 @@ export default function App() {
                 <div className="empty">Loading episode...</div>
               )}
 
-              {resumeReady && resumePosition > 0 && (
-                <div className="resume-note">
-                  Your previous position will be restored
-                  ({Math.floor(resumePosition)} sec).
-                </div>
-              )}
-
               <video
                 ref={videoRef}
                 key={`${selected.id}-${episode}-${videoUrl}`}
