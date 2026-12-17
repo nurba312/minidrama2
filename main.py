@@ -4,15 +4,24 @@ import hmac
 import hashlib
 import json
 import time
-import urllib.request
-import urllib.error
+import logging
 
-from urllib.parse import parse_qsl, urlencode
+from uuid import UUID
+from urllib.parse import parse_qsl
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import (
+    FastAPI,
+    Header,
+    HTTPException,
+    Depends
+)
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from supabase import create_client, Client
 
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("minidrama")
 
 app = FastAPI(
     title="MiniDrama API",
@@ -20,8 +29,7 @@ app = FastAPI(
 )
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
-
-SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_SERVICE_ROLE_KEY = os.getenv(
     "SUPABASE_SERVICE_ROLE_KEY", ""
 )
@@ -48,12 +56,21 @@ app.add_middleware(
 )
 
 
-class FavoriteRequest(BaseModel):
-    series_id: str
+def get_supabase() -> Client:
+    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Supabase configuration is missing"
+        )
+
+    return create_client(
+        SUPABASE_URL,
+        SUPABASE_SERVICE_ROLE_KEY
+    )
 
 
-# Telegram authentication
 def validate_telegram_init_data(init_data: str):
+
     if not BOT_TOKEN:
         raise HTTPException(
             status_code=503,
@@ -112,7 +129,10 @@ def validate_telegram_init_data(init_data: str):
         hashlib.sha256
     ).hexdigest()
 
-    if not hmac.compare_digest(calculated_hash, received_hash):
+    if not hmac.compare_digest(
+        calculated_hash,
+        received_hash
+    ):
         raise HTTPException(
             status_code=401,
             detail="Invalid Telegram signature"
@@ -163,78 +183,24 @@ def validate_telegram_init_data(init_data: str):
     return user
 
 
-def get_telegram_user(authorization: str = Header(default="")):
+def get_telegram_user(
+    authorization: str = Header(default="")
+):
     if not authorization.startswith("tma "):
         raise HTTPException(
             status_code=401,
-            detail="Send Authorization: tma <initData>"
+            detail="Telegram authorization required"
         )
 
-    return validate_telegram_init_data(
-        authorization[4:].strip()
-    )
+    init_data = authorization[4:].strip()
+
+    return validate_telegram_init_data(init_data)
 
 
-# Supabase REST connection
-def supabase_request(method, path, payload=None):
-    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
-        raise HTTPException(
-            status_code=503,
-            detail="Supabase server configuration is missing"
-        )
-
-    url = f"{SUPABASE_URL}/rest/v1/{path}"
-
-    headers = {
-        "apikey": SUPABASE_SERVICE_ROLE_KEY,
-        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-    }
-
-    if method == "POST":
-        headers["Prefer"] = "return=representation"
-
-    body = None
-
-    if payload is not None:
-        body = json.dumps(payload).encode("utf-8")
-
-    request = urllib.request.Request(
-        url,
-        data=body,
-        headers=headers,
-        method=method
-    )
-
-    try:
-        with urllib.request.urlopen(request, timeout=15) as response:
-            result = response.read()
-
-            if not result:
-                return []
-
-            return json.loads(result.decode("utf-8"))
-
-    except urllib.error.HTTPError as error:
-        details = error.read().decode("utf-8", errors="replace")
-        print("Supabase HTTP error:", error.code, details)
-
-        raise HTTPException(
-            status_code=502,
-            detail="Supabase database request failed"
-        )
-
-    except (urllib.error.URLError, TimeoutError) as error:
-        print("Supabase connection error:", str(error))
-
-        raise HTTPException(
-            status_code=502,
-            detail="Unable to connect to Supabase"
-        )
+class FavoriteRequest(BaseModel):
+    series_id: UUID
 
 
-# Health check
 @app.get("/health")
 def health():
     return {
@@ -244,11 +210,8 @@ def health():
     }
 
 
-# Telegram account
 @app.get("/me")
-def me(authorization: str = Header(default="")):
-    user = get_telegram_user(authorization)
-
+def me(user: dict = Depends(get_telegram_user)):
     return {
         "ok": True,
         "user": user
@@ -256,9 +219,9 @@ def me(authorization: str = Header(default="")):
 
 
 @app.get("/telegram/me")
-def telegram_me(authorization: str = Header(default="")):
-    user = get_telegram_user(authorization)
-
+def telegram_me(
+    user: dict = Depends(get_telegram_user)
+):
     return {
         "ok": True,
         "user": {
@@ -271,106 +234,113 @@ def telegram_me(authorization: str = Header(default="")):
     }
 
 
-# Get user's favorites
+# GET FAVORITES
 @app.get("/favorites")
 def get_favorites(
-    authorization: str = Header(default="")
+    user: dict = Depends(get_telegram_user)
 ):
-    user = get_telegram_user(authorization)
+    db = get_supabase()
     user_id = str(user["id"])
 
-    path = (
-        "favorites?"
-        + urlencode({
-            "select": "series_id",
-            "user_id": f"eq.{user_id}",
-            "order": "created_at.desc"
-        })
-    )
+    try:
+        result = (
+            db.table("favorites")
+            .select("series_id")
+            .eq("user_id", user_id)
+            .execute()
+        )
 
-    favorites = supabase_request("GET", path)
+        favorites = [
+            str(item["series_id"])
+            for item in (result.data or [])
+        ]
 
-    return {
-        "ok": True,
-        "favorites": favorites
-    }
+        return {
+            "ok": True,
+            "favorites": favorites
+        }
+
+    except Exception:
+        logger.exception("Favorites loading failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load favorites"
+        )
 
 
-# Add favorite
+# ADD FAVORITE
 @app.post("/favorites")
 def add_favorite(
     request: FavoriteRequest,
-    authorization: str = Header(default="")
+    user: dict = Depends(get_telegram_user)
 ):
-    user = get_telegram_user(authorization)
+    db = get_supabase()
     user_id = str(user["id"])
-    series_id = request.series_id.strip()
+    series_id = str(request.series_id)
 
-    if not series_id:
-        raise HTTPException(
-            status_code=400,
-            detail="series_id is required"
+    try:
+        existing = (
+            db.table("favorites")
+            .select("id")
+            .eq("user_id", user_id)
+            .eq("series_id", series_id)
+            .limit(1)
+            .execute()
         )
 
-    # Check whether it already exists
-    check_path = (
-        "favorites?"
-        + urlencode({
-            "select": "id",
-            "user_id": f"eq.{user_id}",
-            "series_id": f"eq.{series_id}"
-        })
-    )
+        if existing.data:
+            return {
+                "ok": True,
+                "message": "Already in favorites"
+            }
 
-    existing = supabase_request("GET", check_path)
-
-    if existing:
-        return {
-            "ok": True,
-            "message": "Already in favorites"
-        }
-
-    supabase_request(
-        "POST",
-        "favorites",
-        {
+        db.table("favorites").insert({
             "user_id": user_id,
             "series_id": series_id
+        }).execute()
+
+        return {
+            "ok": True,
+            "message": "Added to favorites"
         }
-    )
 
-    return {
-        "ok": True,
-        "message": "Added to favorites"
-    }
+    except Exception:
+        logger.exception("Favorite insertion failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save favorite"
+        )
 
 
-# Remove favorite
+# REMOVE FAVORITE
 @app.delete("/favorites/{series_id}")
 def remove_favorite(
-    series_id: str,
-    authorization: str = Header(default="")
+    series_id: UUID,
+    user: dict = Depends(get_telegram_user)
 ):
-    user = get_telegram_user(authorization)
+    db = get_supabase()
     user_id = str(user["id"])
 
-    path = (
-        "favorites?"
-        + urlencode({
-            "user_id": f"eq.{user_id}",
-            "series_id": f"eq.{series_id}"
-        })
-    )
+    try:
+        db.table("favorites").delete().eq(
+            "user_id", user_id
+        ).eq(
+            "series_id", str(series_id)
+        ).execute()
 
-    supabase_request("DELETE", path)
+        return {
+            "ok": True,
+            "message": "Removed from favorites"
+        }
 
-    return {
-        "ok": True,
-        "message": "Removed from favorites"
-    }
+    except Exception:
+        logger.exception("Favorite deletion failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to remove favorite"
+        )
 
 
-# Catalog placeholder
 @app.get("/catalog")
 def catalog():
     return {
