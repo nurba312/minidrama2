@@ -18,10 +18,14 @@ from supabase import create_client, Client
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("minidrama")
 
+
 app = FastAPI(
     title="MiniDrama API",
-    version="0.4.0"
+    version="0.5.0"
 )
+
+
+# CONFIGURATION
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
@@ -32,12 +36,6 @@ SUPABASE_SERVICE_ROLE_KEY = os.getenv(
 OWNER_TELEGRAM_ID = os.getenv(
     "OWNER_TELEGRAM_ID", ""
 ).strip()
-
-ADMIN_TELEGRAM_IDS = {
-    item.strip()
-    for item in os.getenv("ADMIN_TELEGRAM_IDS", "").split(",")
-    if item.strip()
-}
 
 MAX_AUTH_AGE_SECONDS = 86400
 MAX_FUTURE_SECONDS = 30
@@ -52,6 +50,7 @@ ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -60,6 +59,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+
+# SUPABASE
 
 def get_supabase() -> Client:
     if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
@@ -206,8 +207,6 @@ def get_telegram_user(
 
 # ADMIN ACCESS CONTROL
 
-# ADMIN ACCESS CONTROL
-
 def get_owner_user(
     user: dict = Depends(get_telegram_user)
 ):
@@ -308,6 +307,195 @@ def admin_me(
         "admin": admin
     }
 
+
+# ADMINISTRATOR MANAGEMENT
+# OWNER ONLY
+
+
+class AdminCreateRequest(BaseModel):
+    telegram_id: str
+    display_name: str
+
+
+@app.get("/admin/administrators")
+def list_administrators(
+    owner: dict = Depends(get_owner_user)
+):
+    db = get_supabase()
+
+    try:
+        result = (
+            db.table("admin_users")
+            .select(
+                "id, telegram_id, display_name, role, created_at, created_by"
+            )
+            .eq("role", "admin")
+            .order("created_at", desc=True)
+            .execute()
+        )
+
+        return {
+            "ok": True,
+            "administrators": result.data or []
+        }
+
+    except Exception:
+        logger.exception("Administrator list loading failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load administrators"
+        )
+
+
+@app.post("/admin/administrators")
+def create_administrator(
+    request: AdminCreateRequest,
+    owner: dict = Depends(get_owner_user)
+):
+    telegram_id = request.telegram_id.strip()
+    display_name = request.display_name.strip()
+
+    if not telegram_id.isdigit() or len(telegram_id) > 20:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid Telegram ID"
+        )
+
+    if not display_name:
+        raise HTTPException(
+            status_code=400,
+            detail="Administrator name is required"
+        )
+
+    if len(display_name) > 80:
+        raise HTTPException(
+            status_code=400,
+            detail="Display name is too long"
+        )
+
+    if telegram_id == OWNER_TELEGRAM_ID:
+        raise HTTPException(
+            status_code=400,
+            detail="Owner cannot be added as an administrator"
+        )
+
+    db = get_supabase()
+
+    try:
+        existing = (
+            db.table("admin_users")
+            .select("telegram_id")
+            .eq("telegram_id", telegram_id)
+            .limit(1)
+            .execute()
+        )
+
+        if existing.data:
+            raise HTTPException(
+                status_code=409,
+                detail="This administrator already exists"
+            )
+
+        db.table("admin_users").insert({
+            "telegram_id": telegram_id,
+            "display_name": display_name,
+            "role": "admin",
+            "created_by": owner["id"]
+        }).execute()
+
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": owner["id"],
+            "action": "admin_created",
+            "target_telegram_id": telegram_id,
+            "details": {
+                "display_name": display_name
+            }
+        }).execute()
+
+        return {
+            "ok": True,
+            "message": "Administrator added"
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        logger.exception("Administrator creation failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to add administrator"
+        )
+
+
+@app.delete("/admin/administrators/{telegram_id}")
+def delete_administrator(
+    telegram_id: str,
+    owner: dict = Depends(get_owner_user)
+):
+    if not telegram_id.isdigit():
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid Telegram ID"
+        )
+
+    if telegram_id == OWNER_TELEGRAM_ID:
+        raise HTTPException(
+            status_code=403,
+            detail="Owner account cannot be removed"
+        )
+
+    db = get_supabase()
+
+    try:
+        existing = (
+            db.table("admin_users")
+            .select("telegram_id, display_name, role")
+            .eq("telegram_id", telegram_id)
+            .eq("role", "admin")
+            .limit(1)
+            .execute()
+        )
+
+        if not existing.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Administrator not found"
+            )
+
+        admin_record = existing.data[0]
+
+        db.table("admin_users").delete().eq(
+            "telegram_id", telegram_id
+        ).eq(
+            "role", "admin"
+        ).execute()
+
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": owner["id"],
+            "action": "admin_deleted",
+            "target_telegram_id": telegram_id,
+            "details": {
+                "display_name": admin_record.get("display_name")
+            }
+        }).execute()
+
+        return {
+            "ok": True,
+            "message": "Administrator access revoked"
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        logger.exception("Administrator deletion failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to remove administrator"
+        )
+
+
 # HEALTH
 
 @app.get("/health")
@@ -315,7 +503,7 @@ def health():
     return {
         "ok": True,
         "service": "minidrama-api",
-        "version": "0.4.0"
+        "version": "0.5.0"
     }
 
 
