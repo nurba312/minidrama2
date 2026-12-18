@@ -7,6 +7,7 @@ import {
 } from 'react';
 import type { SyntheticEvent } from 'react';
 import { supabase } from './supabase';
+import AdminEpisodes from './AdminEpisodes';
 import {
   Home,
   Compass,
@@ -186,7 +187,7 @@ export default function App() {
   // ADMINISTRATOR MANAGEMENT
 
   const [adminSection, setAdminSection] = useState<
-    'main' | 'administrators' | 'series'
+    'main' | 'administrators' | 'series' | 'episodes'
   >('main');
 
   const [administrators, setAdministrators] =
@@ -919,7 +920,6 @@ export default function App() {
     [series, tab, genre, query, favorites]
   );
 
-  
   // LOAD EPISODE
 
   const loadEpisode = async (
@@ -1422,6 +1422,16 @@ export default function App() {
       return renderSeriesManagement();
     }
 
+    if (adminSection === 'episodes') {
+      return (
+        <AdminEpisodes
+          role={adminInfo.role}
+          apiRequest={apiRequest}
+          onBack={() => setAdminSection('main')}
+        />
+      );
+    }
+
     const isOwner = adminInfo.role === 'owner';
 
     return (
@@ -1485,12 +1495,16 @@ export default function App() {
             <small>Open management</small>
           </button>
 
-          <div className="admin-feature">
+          <button
+            type="button"
+            className="admin-feature admin-feature-button"
+            onClick={() => setAdminSection('episodes')}
+          >
             <Play size={25} />
             <b>Episodes</b>
             <span>Videos and subtitles</span>
-            <small>Coming soon</small>
-          </div>
+            <small>Open management</small>
+          </button>
 
           {isOwner && (
             <>
@@ -1963,4 +1977,3 @@ export default function App() {
     </div>
   );
 }
-
