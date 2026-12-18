@@ -1,46 +1,33 @@
-
 import os
 import hmac
 import hashlib
 import json
 import time
 import logging
-
-from uuid import UUID
+from uuid import UUID, uuid4
 from urllib.parse import parse_qsl
-
 from fastapi import FastAPI, Header, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from supabase import create_client, Client
-
-
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("minidrama")
-
-
 app = FastAPI(
     title="MiniDrama API",
-    version="0.6.0"
+    version="0.7.0"
 )
-
-
 # CONFIGURATION
-
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_SERVICE_ROLE_KEY = os.getenv(
     "SUPABASE_SERVICE_ROLE_KEY", ""
 )
-
 OWNER_TELEGRAM_ID = os.getenv(
     "OWNER_TELEGRAM_ID", ""
 ).strip()
-
 MAX_AUTH_AGE_SECONDS = 86400
 MAX_FUTURE_SECONDS = 30
 MAX_INIT_DATA_LENGTH = 16000
-
 ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
@@ -49,8 +36,6 @@ ALLOWED_ORIGINS = [
     ).split(",")
     if origin.strip()
 ]
-
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -58,85 +43,66 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
-
-
 # SUPABASE
-
 def get_supabase() -> Client:
     if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
         raise HTTPException(
             status_code=503,
             detail="Supabase configuration is missing"
         )
-
     return create_client(
         SUPABASE_URL,
         SUPABASE_SERVICE_ROLE_KEY
     )
-
-
 # TELEGRAM AUTHENTICATION
-
 def validate_telegram_init_data(init_data: str):
-
     if not BOT_TOKEN:
         raise HTTPException(
             status_code=503,
             detail="Server is missing BOT_TOKEN"
         )
-
     if not init_data or len(init_data) > MAX_INIT_DATA_LENGTH:
         raise HTTPException(
             status_code=401,
             detail="Invalid Telegram initData"
         )
-
     try:
         pairs = parse_qsl(
             init_data,
             keep_blank_values=True,
             strict_parsing=True
         )
-
         if len(dict(pairs)) != len(pairs):
             raise HTTPException(
                 status_code=401,
                 detail="Duplicate Telegram parameters"
             )
-
         values = dict(pairs)
-
     except ValueError:
         raise HTTPException(
             status_code=401,
             detail="Malformed Telegram initData"
         )
-
     received_hash = values.pop("hash", None)
-
     if not received_hash:
         raise HTTPException(
             status_code=401,
             detail="Missing Telegram signature"
         )
-
     data_check_string = "\n".join(
         f"{key}={value}"
         for key, value in sorted(values.items())
     )
-
     secret_key = hmac.new(
         b"WebAppData",
         BOT_TOKEN.encode("utf-8"),
         hashlib.sha256
     ).digest()
-
     calculated_hash = hmac.new(
         secret_key,
         data_check_string.encode("utf-8"),
         hashlib.sha256
     ).hexdigest()
-
     if not hmac.compare_digest(
         calculated_hash,
         received_hash
@@ -145,7 +111,6 @@ def validate_telegram_init_data(init_data: str):
             status_code=401,
             detail="Invalid Telegram signature"
         )
-
     try:
         auth_date = int(values.get("auth_date", "0"))
     except (ValueError, TypeError):
@@ -153,27 +118,22 @@ def validate_telegram_init_data(init_data: str):
             status_code=401,
             detail="Invalid authentication date"
         )
-
     current_time = int(time.time())
-
     if auth_date <= 0:
         raise HTTPException(
             status_code=401,
             detail="Missing authentication date"
         )
-
     if current_time - auth_date > MAX_AUTH_AGE_SECONDS:
         raise HTTPException(
             status_code=401,
             detail="Telegram session expired"
         )
-
     if auth_date - current_time > MAX_FUTURE_SECONDS:
         raise HTTPException(
             status_code=401,
             detail="Invalid authentication date"
         )
-
     try:
         user = json.loads(values.get("user", "{}"))
     except (json.JSONDecodeError, TypeError):
@@ -181,16 +141,12 @@ def validate_telegram_init_data(init_data: str):
             status_code=401,
             detail="Invalid Telegram user data"
         )
-
     if not isinstance(user, dict) or not user.get("id"):
         raise HTTPException(
             status_code=401,
             detail="Telegram user ID is missing"
         )
-
     return user
-
-
 def get_telegram_user(
     authorization: str = Header(default="")
 ):
@@ -199,50 +155,38 @@ def get_telegram_user(
             status_code=401,
             detail="Telegram authorization required"
         )
-
     init_data = authorization[4:].strip()
-
     return validate_telegram_init_data(init_data)
-
-
 # ADMIN ACCESS CONTROL
-
 def get_owner_user(
     user: dict = Depends(get_telegram_user)
 ):
     user_id = str(user["id"])
-
     if not OWNER_TELEGRAM_ID:
         raise HTTPException(
             status_code=503,
             detail="Owner configuration is missing"
         )
-
     if user_id != OWNER_TELEGRAM_ID:
         raise HTTPException(
             status_code=403,
             detail="Owner access required"
         )
-
     return {
         "id": user_id,
         "name": "A.N",
         "role": "owner",
         "permissions": ["all"]
     }
-
-
 def get_admin_user(
     user: dict = Depends(get_telegram_user)
 ):
     user_id = str(user["id"])
-
     if not OWNER_TELEGRAM_ID:
         raise HTTPException(
             status_code=503,
             detail="Owner configuration is missing"
         )
-
     if user_id == OWNER_TELEGRAM_ID:
         return {
             "id": user_id,
@@ -250,9 +194,7 @@ def get_admin_user(
             "role": "owner",
             "permissions": ["all"]
         }
-
     db = get_supabase()
-
     try:
         result = (
             db.table("admin_users")
@@ -262,15 +204,12 @@ def get_admin_user(
             .limit(1)
             .execute()
         )
-
         if not result.data:
             raise HTTPException(
                 status_code=403,
                 detail="Administrator access denied"
             )
-
         admin_record = result.data[0]
-
         return {
             "id": user_id,
             "name": admin_record.get("display_name") or user.get(
@@ -286,18 +225,14 @@ def get_admin_user(
                 "episodes.update"
             ]
         }
-
     except HTTPException:
         raise
-
     except Exception:
         logger.exception("Admin verification failed")
         raise HTTPException(
             status_code=503,
             detail="Unable to verify administrator access"
         )
-
-
 @app.get("/admin/me")
 def admin_me(
     admin: dict = Depends(get_admin_user)
@@ -306,22 +241,16 @@ def admin_me(
         "ok": True,
         "admin": admin
     }
-
-
 # ADMINISTRATOR MANAGEMENT
 # OWNER ONLY
-
 class AdminCreateRequest(BaseModel):
     telegram_id: str
     display_name: str
-
-
 @app.get("/admin/administrators")
 def list_administrators(
     owner: dict = Depends(get_owner_user)
 ):
     db = get_supabase()
-
     try:
         result = (
             db.table("admin_users")
@@ -332,20 +261,16 @@ def list_administrators(
             .order("created_at", desc=True)
             .execute()
         )
-
         return {
             "ok": True,
             "administrators": result.data or []
         }
-
     except Exception:
         logger.exception("Administrator list loading failed")
         raise HTTPException(
             status_code=500,
             detail="Unable to load administrators"
         )
-
-
 @app.post("/admin/administrators")
 def create_administrator(
     request: AdminCreateRequest,
@@ -353,33 +278,27 @@ def create_administrator(
 ):
     telegram_id = request.telegram_id.strip()
     display_name = request.display_name.strip()
-
     if not telegram_id.isdigit() or len(telegram_id) > 20:
         raise HTTPException(
             status_code=400,
             detail="Invalid Telegram ID"
         )
-
     if not display_name:
         raise HTTPException(
             status_code=400,
             detail="Administrator name is required"
         )
-
     if len(display_name) > 80:
         raise HTTPException(
             status_code=400,
             detail="Display name is too long"
         )
-
     if telegram_id == OWNER_TELEGRAM_ID:
         raise HTTPException(
             status_code=400,
             detail="Owner cannot be added as an administrator"
         )
-
     db = get_supabase()
-
     try:
         existing = (
             db.table("admin_users")
@@ -388,20 +307,17 @@ def create_administrator(
             .limit(1)
             .execute()
         )
-
         if existing.data:
             raise HTTPException(
                 status_code=409,
                 detail="This administrator already exists"
             )
-
         db.table("admin_users").insert({
             "telegram_id": telegram_id,
             "display_name": display_name,
             "role": "admin",
             "created_by": owner["id"]
         }).execute()
-
         db.table("admin_audit_logs").insert({
             "actor_telegram_id": owner["id"],
             "action": "admin_created",
@@ -410,23 +326,18 @@ def create_administrator(
                 "display_name": display_name
             }
         }).execute()
-
         return {
             "ok": True,
             "message": "Administrator added"
         }
-
     except HTTPException:
         raise
-
     except Exception:
         logger.exception("Administrator creation failed")
         raise HTTPException(
             status_code=500,
             detail="Unable to add administrator"
         )
-
-
 @app.delete("/admin/administrators/{telegram_id}")
 def delete_administrator(
     telegram_id: str,
@@ -437,15 +348,12 @@ def delete_administrator(
             status_code=400,
             detail="Invalid Telegram ID"
         )
-
     if telegram_id == OWNER_TELEGRAM_ID:
         raise HTTPException(
             status_code=403,
             detail="Owner account cannot be removed"
         )
-
     db = get_supabase()
-
     try:
         existing = (
             db.table("admin_users")
@@ -455,21 +363,17 @@ def delete_administrator(
             .limit(1)
             .execute()
         )
-
         if not existing.data:
             raise HTTPException(
                 status_code=404,
                 detail="Administrator not found"
             )
-
         admin_record = existing.data[0]
-
         db.table("admin_users").delete().eq(
             "telegram_id", telegram_id
         ).eq(
             "role", "admin"
         ).execute()
-
         db.table("admin_audit_logs").insert({
             "actor_telegram_id": owner["id"],
             "action": "admin_deleted",
@@ -478,27 +382,21 @@ def delete_administrator(
                 "display_name": admin_record.get("display_name")
             }
         }).execute()
-
         return {
             "ok": True,
             "message": "Administrator access revoked"
         }
-
     except HTTPException:
         raise
-
     except Exception:
         logger.exception("Administrator deletion failed")
         raise HTTPException(
             status_code=500,
             detail="Unable to remove administrator"
         )
-
-
 # SERIES MANAGEMENT
 # ADMINS: READ, CREATE, UPDATE
 # OWNER: READ, CREATE, UPDATE, DELETE
-
 class SeriesCreateRequest(BaseModel):
     title: str
     description: str = ""
@@ -515,8 +413,6 @@ class SeriesCreateRequest(BaseModel):
     country: str = ""
     age_rating: str = ""
     is_premium: bool = False
-
-
 class SeriesUpdateRequest(BaseModel):
     title: str | None = None
     description: str | None = None
@@ -533,53 +429,41 @@ class SeriesUpdateRequest(BaseModel):
     country: str | None = None
     age_rating: str | None = None
     is_premium: bool | None = None
-
-
 def validate_series_values(values: dict):
     if "title" in values:
         title = values["title"]
-
         if not isinstance(title, str) or not title.strip():
             raise HTTPException(
                 status_code=400,
                 detail="Series title is required"
             )
-
         if len(title.strip()) > 200:
             raise HTTPException(
                 status_code=400,
                 detail="Series title is too long"
             )
-
         values["title"] = title.strip()
-
     if "episodes_count" in values:
         count = values["episodes_count"]
-
         if count is not None and not 1 <= count <= 10000:
             raise HTTPException(
                 status_code=400,
                 detail="Invalid episode count"
             )
-
     if "release_year" in values:
         year = values["release_year"]
-
         if year is not None and not 1888 <= year <= 2200:
             raise HTTPException(
                 status_code=400,
                 detail="Invalid release year"
             )
-
     if "rating" in values:
         rating = values["rating"]
-
         if rating is not None and not 0 <= rating <= 10:
             raise HTTPException(
                 status_code=400,
                 detail="Rating must be between 0 and 10"
             )
-
     for field in (
         "description",
         "poster_url",
@@ -593,19 +477,14 @@ def validate_series_values(values: dict):
         "age_rating"
     ):
         value = values.get(field)
-
         if isinstance(value, str):
             values[field] = value.strip()
-
     return values
-
-
 @app.get("/admin/series")
 def list_series(
     admin: dict = Depends(get_admin_user)
 ):
     db = get_supabase()
-
     try:
         result = (
             db.table("series")
@@ -613,20 +492,16 @@ def list_series(
             .order("created_at", desc=True)
             .execute()
         )
-
         return {
             "ok": True,
             "series": result.data or []
         }
-
     except Exception:
         logger.exception("Series list loading failed")
         raise HTTPException(
             status_code=500,
             detail="Unable to load series"
         )
-
-
 @app.post("/admin/series")
 def create_series(
     request: SeriesCreateRequest,
@@ -635,30 +510,24 @@ def create_series(
     values = validate_series_values(
         request.dict(exclude_unset=True)
     )
-
     if not values.get("title"):
         raise HTTPException(
             status_code=400,
             detail="Series title is required"
         )
-
     db = get_supabase()
-
     try:
         result = (
             db.table("series")
             .insert(values)
             .execute()
         )
-
         if not result.data:
             raise HTTPException(
                 status_code=500,
                 detail="Series was not created"
             )
-
         created = result.data[0]
-
         db.table("admin_audit_logs").insert({
             "actor_telegram_id": admin["id"],
             "action": "series_created",
@@ -667,23 +536,18 @@ def create_series(
                 "title": created.get("title")
             }
         }).execute()
-
         return {
             "ok": True,
             "series": created
         }
-
     except HTTPException:
         raise
-
     except Exception:
         logger.exception("Series creation failed")
         raise HTTPException(
             status_code=500,
             detail="Unable to create series"
         )
-
-
 @app.put("/admin/series/{series_id}")
 def update_series(
     series_id: UUID,
@@ -693,15 +557,12 @@ def update_series(
     values = validate_series_values(
         request.dict(exclude_unset=True)
     )
-
     if not values:
         raise HTTPException(
             status_code=400,
             detail="No changes provided"
         )
-
     db = get_supabase()
-
     try:
         result = (
             db.table("series")
@@ -709,15 +570,12 @@ def update_series(
             .eq("id", str(series_id))
             .execute()
         )
-
         if not result.data:
             raise HTTPException(
                 status_code=404,
                 detail="Series not found"
             )
-
         updated = result.data[0]
-
         db.table("admin_audit_logs").insert({
             "actor_telegram_id": admin["id"],
             "action": "series_updated",
@@ -726,30 +584,24 @@ def update_series(
                 "fields": list(values.keys())
             }
         }).execute()
-
         return {
             "ok": True,
             "series": updated
         }
-
     except HTTPException:
         raise
-
     except Exception:
         logger.exception("Series update failed")
         raise HTTPException(
             status_code=500,
             detail="Unable to update series"
         )
-
-
 @app.delete("/admin/series/{series_id}")
 def delete_series(
     series_id: UUID,
     owner: dict = Depends(get_owner_user)
 ):
     db = get_supabase()
-
     try:
         existing = (
             db.table("series")
@@ -758,19 +610,15 @@ def delete_series(
             .limit(1)
             .execute()
         )
-
         if not existing.data:
             raise HTTPException(
                 status_code=404,
                 detail="Series not found"
             )
-
         series_record = existing.data[0]
-
         db.table("series").delete().eq(
             "id", str(series_id)
         ).execute()
-
         db.table("admin_audit_logs").insert({
             "actor_telegram_id": owner["id"],
             "action": "series_deleted",
@@ -779,27 +627,19 @@ def delete_series(
                 "title": series_record.get("title")
             }
         }).execute()
-
         return {
             "ok": True,
             "message": "Series deleted"
         }
-
     except HTTPException:
         raise
-
     except Exception:
         logger.exception("Series deletion failed")
         raise HTTPException(
             status_code=500,
             detail="Unable to delete series"
         )
-
-
 # EPISODES MANAGEMENT
-# ADMINS: READ, CREATE, UPDATE
-# OWNER: READ, CREATE, UPDATE, DELETE
-
 class EpisodeCreateRequest(BaseModel):
     series_id: UUID
     episode_number: int
@@ -807,16 +647,12 @@ class EpisodeCreateRequest(BaseModel):
     video_url: str
     subtitle_url: str = ""
     duration_seconds: int | None = None
-
-
 class EpisodeUpdateRequest(BaseModel):
     episode_number: int | None = None
     title: str | None = None
     video_url: str | None = None
     subtitle_url: str | None = None
     duration_seconds: int | None = None
-
-
 def validate_episode_values(values: dict):
     if "episode_number" in values:
         number = values["episode_number"]
@@ -825,7 +661,6 @@ def validate_episode_values(values: dict):
                 status_code=400,
                 detail="Invalid episode number"
             )
-
     if "title" in values:
         title = values["title"]
         if not isinstance(title, str) or not title.strip():
@@ -839,7 +674,6 @@ def validate_episode_values(values: dict):
                 detail="Episode title is too long"
             )
         values["title"] = title.strip()
-
     for field in ("video_url", "subtitle_url"):
         if field in values:
             value = values[field]
@@ -851,7 +685,6 @@ def validate_episode_values(values: dict):
                         detail=f"{field} is too long"
                     )
                 values[field] = value
-
     if "duration_seconds" in values:
         duration = values["duration_seconds"]
         if duration is not None and not 0 <= duration <= 86400:
@@ -859,10 +692,7 @@ def validate_episode_values(values: dict):
                 status_code=400,
                 detail="Invalid episode duration"
             )
-
     return values
-
-
 def check_episode_series(db, series_id: str):
     result = (
         db.table("series")
@@ -871,24 +701,19 @@ def check_episode_series(db, series_id: str):
         .limit(1)
         .execute()
     )
-
     if not result.data:
         raise HTTPException(
             status_code=404,
             detail="Series not found"
         )
-
-
 @app.get("/admin/series/{series_id}/episodes")
 def list_episodes(
     series_id: UUID,
     admin: dict = Depends(get_admin_user)
 ):
     db = get_supabase()
-
     try:
         check_episode_series(db, str(series_id))
-
         result = (
             db.table("episodes")
             .select("*")
@@ -896,12 +721,10 @@ def list_episodes(
             .order("episode_number")
             .execute()
         )
-
         return {
             "ok": True,
             "episodes": result.data or []
         }
-
     except HTTPException:
         raise
     except Exception:
@@ -910,8 +733,6 @@ def list_episodes(
             status_code=500,
             detail="Unable to load episodes"
         )
-
-
 @app.post("/admin/episodes")
 def create_episode(
     request: EpisodeCreateRequest,
@@ -920,25 +741,20 @@ def create_episode(
     values = validate_episode_values(
         request.dict(exclude_unset=True)
     )
-
     if not values.get("title"):
         raise HTTPException(
             status_code=400,
             detail="Episode title is required"
         )
-
     if not values.get("video_url"):
         raise HTTPException(
             status_code=400,
             detail="Video URL is required"
         )
-
     db = get_supabase()
-
     try:
         series_id = str(values["series_id"])
         check_episode_series(db, series_id)
-
         existing = (
             db.table("episodes")
             .select("id")
@@ -947,27 +763,22 @@ def create_episode(
             .limit(1)
             .execute()
         )
-
         if existing.data:
             raise HTTPException(
                 status_code=409,
                 detail="This episode number already exists"
             )
-
         result = (
             db.table("episodes")
             .insert(values)
             .execute()
         )
-
         if not result.data:
             raise HTTPException(
                 status_code=500,
                 detail="Episode was not created"
             )
-
         created = result.data[0]
-
         db.table("admin_audit_logs").insert({
             "actor_telegram_id": admin["id"],
             "action": "episode_created",
@@ -977,12 +788,10 @@ def create_episode(
                 "episode_number": created.get("episode_number")
             }
         }).execute()
-
         return {
             "ok": True,
             "episode": created
         }
-
     except HTTPException:
         raise
     except Exception:
@@ -991,8 +800,6 @@ def create_episode(
             status_code=500,
             detail="Unable to create episode"
         )
-
-
 @app.put("/admin/episodes/{episode_id}")
 def update_episode(
     episode_id: int,
@@ -1002,15 +809,12 @@ def update_episode(
     values = validate_episode_values(
         request.dict(exclude_unset=True)
     )
-
     if not values:
         raise HTTPException(
             status_code=400,
             detail="No changes provided"
         )
-
     db = get_supabase()
-
     try:
         existing = (
             db.table("episodes")
@@ -1019,15 +823,12 @@ def update_episode(
             .limit(1)
             .execute()
         )
-
         if not existing.data:
             raise HTTPException(
                 status_code=404,
                 detail="Episode not found"
             )
-
         current = existing.data[0]
-
         if "episode_number" in values:
             duplicate = (
                 db.table("episodes")
@@ -1038,28 +839,23 @@ def update_episode(
                 .limit(1)
                 .execute()
             )
-
             if duplicate.data:
                 raise HTTPException(
                     status_code=409,
                     detail="This episode number already exists"
                 )
-
         result = (
             db.table("episodes")
             .update(values)
             .eq("id", episode_id)
             .execute()
         )
-
         if not result.data:
             raise HTTPException(
                 status_code=404,
                 detail="Episode not found"
             )
-
         updated = result.data[0]
-
         db.table("admin_audit_logs").insert({
             "actor_telegram_id": admin["id"],
             "action": "episode_updated",
@@ -1068,12 +864,10 @@ def update_episode(
                 "fields": list(values.keys())
             }
         }).execute()
-
         return {
             "ok": True,
             "episode": updated
         }
-
     except HTTPException:
         raise
     except Exception:
@@ -1082,15 +876,12 @@ def update_episode(
             status_code=500,
             detail="Unable to update episode"
         )
-
-
 @app.delete("/admin/episodes/{episode_id}")
 def delete_episode(
     episode_id: int,
     owner: dict = Depends(get_owner_user)
 ):
     db = get_supabase()
-
     try:
         existing = (
             db.table("episodes")
@@ -1099,19 +890,15 @@ def delete_episode(
             .limit(1)
             .execute()
         )
-
         if not existing.data:
             raise HTTPException(
                 status_code=404,
                 detail="Episode not found"
             )
-
         episode_record = existing.data[0]
-
         db.table("episodes").delete().eq(
             "id", episode_id
         ).execute()
-
         db.table("admin_audit_logs").insert({
             "actor_telegram_id": owner["id"],
             "action": "episode_deleted",
@@ -1122,12 +909,10 @@ def delete_episode(
                 "title": episode_record.get("title")
             }
         }).execute()
-
         return {
             "ok": True,
             "message": "Episode deleted"
         }
-
     except HTTPException:
         raise
     except Exception:
@@ -1136,30 +921,114 @@ def delete_episode(
             status_code=500,
             detail="Unable to delete episode"
         )
-
-
-
+# LARGE VIDEO UPLOAD
+STORAGE_BUCKET = "minidrama-content"
+class UploadSignRequest(BaseModel):
+    series_id: UUID
+    episode_number: int
+    file_name: str
+    content_type: str
+@app.post("/admin/uploads/sign")
+def create_upload_signature(
+    request: UploadSignRequest,
+    admin: dict = Depends(get_admin_user)
+):
+    if not 1 <= request.episode_number <= 10000:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid episode number"
+        )
+    file_name = request.file_name.strip()
+    if not file_name or len(file_name) > 255:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid file name"
+        )
+    extension = os.path.splitext(file_name)[1].lower()
+    allowed_types = {
+        ".mp4": {"video/mp4"},
+        ".mov": {"video/quicktime"},
+        ".m4v": {"video/x-m4v", "video/mp4"},
+        ".webm": {"video/webm"},
+    }
+    if extension not in allowed_types:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported video format"
+        )
+    content_type = request.content_type.strip().lower()
+    if content_type not in allowed_types[extension]:
+        raise HTTPException(
+            status_code=400,
+            detail="Video format and content type do not match"
+        )
+    db = get_supabase()
+    try:
+        check_episode_series(db, str(request.series_id))
+        object_name = (
+            f"series/{request.series_id}/episodes/"
+            f"{request.episode_number}/{uuid4().hex}{extension}"
+        )
+        signed = (
+            db.storage
+            .from_(STORAGE_BUCKET)
+            .create_signed_upload_url(object_name)
+        )
+        if isinstance(signed, dict):
+            token = signed.get("token")
+        else:
+            token = getattr(signed, "token", None)
+        if not token:
+            logger.error("Supabase did not return a signed upload token")
+            raise HTTPException(
+                status_code=502,
+                detail="Unable to create upload token"
+            )
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": admin["id"],
+            "action": "video_upload_token_created",
+            "details": {
+                "series_id": str(request.series_id),
+                "episode_number": request.episode_number,
+                "file_name": file_name,
+                "storage_path": object_name
+            }
+        }).execute()
+        storage_host = SUPABASE_URL.replace(
+            ".supabase.co",
+            ".storage.supabase.co"
+        )
+        return {
+            "ok": True,
+            "bucket": STORAGE_BUCKET,
+            "path": object_name,
+            "token": token,
+            "content_type": content_type,
+            "storage_host": storage_host
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Signed video upload URL creation failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to prepare video upload"
+        )
 # HEALTH
-
 @app.get("/health")
 def health():
     return {
         "ok": True,
         "service": "minidrama-api",
-        "version": "0.6.0"
+        "version": "0.7.0"
     }
-
-
 # USER PROFILE
-
 @app.get("/me")
 def me(user: dict = Depends(get_telegram_user)):
     return {
         "ok": True,
         "user": user
     }
-
-
 @app.get("/telegram/me")
 def telegram_me(
     user: dict = Depends(get_telegram_user)
@@ -1174,21 +1043,15 @@ def telegram_me(
             "language_code": user.get("language_code")
         }
     }
-
-
 # FAVORITES
-
 class FavoriteRequest(BaseModel):
     series_id: UUID
-
-
 @app.get("/favorites")
 def get_favorites(
     user: dict = Depends(get_telegram_user)
 ):
     db = get_supabase()
     user_id = str(user["id"])
-
     try:
         result = (
             db.table("favorites")
@@ -1196,25 +1059,20 @@ def get_favorites(
             .eq("user_id", user_id)
             .execute()
         )
-
         favorites = [
             str(item["series_id"])
             for item in (result.data or [])
         ]
-
         return {
             "ok": True,
             "favorites": favorites
         }
-
     except Exception:
         logger.exception("Favorites loading failed")
         raise HTTPException(
             status_code=500,
             detail="Unable to load favorites"
         )
-
-
 @app.post("/favorites")
 def add_favorite(
     request: FavoriteRequest,
@@ -1223,7 +1081,6 @@ def add_favorite(
     db = get_supabase()
     user_id = str(user["id"])
     series_id = str(request.series_id)
-
     try:
         existing = (
             db.table("favorites")
@@ -1233,31 +1090,25 @@ def add_favorite(
             .limit(1)
             .execute()
         )
-
         if existing.data:
             return {
                 "ok": True,
                 "message": "Already in favorites"
             }
-
         db.table("favorites").insert({
             "user_id": user_id,
             "series_id": series_id
         }).execute()
-
         return {
             "ok": True,
             "message": "Added to favorites"
         }
-
     except Exception:
         logger.exception("Favorite insertion failed")
         raise HTTPException(
             status_code=500,
             detail="Unable to save favorite"
         )
-
-
 @app.delete("/favorites/{series_id}")
 def remove_favorite(
     series_id: UUID,
@@ -1265,39 +1116,30 @@ def remove_favorite(
 ):
     db = get_supabase()
     user_id = str(user["id"])
-
     try:
         db.table("favorites").delete().eq(
             "user_id", user_id
         ).eq(
             "series_id", str(series_id)
         ).execute()
-
         return {
             "ok": True,
             "message": "Removed from favorites"
         }
-
     except Exception:
         logger.exception("Favorite deletion failed")
         raise HTTPException(
             status_code=500,
             detail="Unable to remove favorite"
         )
-
-
 # CATALOG
-
 @app.get("/catalog")
 def catalog():
     return {
         "items": [],
         "note": "Connect your licensed catalog database."
     }
-
-
 # WATCH HISTORY
-
 @app.post("/watch-history")
 def save_watch_history(
     payload: dict,
@@ -1305,7 +1147,6 @@ def save_watch_history(
 ):
     db = get_supabase()
     user_id = str(user["id"])
-
     try:
         db.table("watch_history").upsert(
             {
@@ -1318,17 +1159,13 @@ def save_watch_history(
             },
             on_conflict="user_id,series_id,episode_number"
         ).execute()
-
         return {"ok": True}
-
     except Exception:
         logger.exception("Watch history save error")
         raise HTTPException(
             status_code=500,
             detail="Unable to save watch history"
         )
-
-
 @app.get("/watch-history/{series_id}/{episode_number}")
 def get_watch_history(
     series_id: UUID,
@@ -1337,7 +1174,6 @@ def get_watch_history(
 ):
     db = get_supabase()
     user_id = str(user["id"])
-
     try:
         result = (
             db.table("watch_history")
@@ -1348,17 +1184,14 @@ def get_watch_history(
             .limit(1)
             .execute()
         )
-
         progress = (
             result.data[0]["progress_seconds"] or 0
             if result.data else 0
         )
-
         return {
             "ok": True,
             "progress_seconds": progress
         }
-
     except Exception:
         logger.exception("Watch history loading error")
         raise HTTPException(
