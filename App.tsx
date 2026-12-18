@@ -26,7 +26,9 @@ import {
   ArrowLeft,
   RefreshCw,
   Plus,
-  Trash2
+  Trash2,
+  Edit3,
+  Save
 } from 'lucide-react';
 
 declare global {
@@ -81,7 +83,61 @@ type Series = {
   ageRating: string;
 };
 
+type SeriesForm = {
+  title: string;
+  description: string;
+  poster_url: string;
+  episodes_count: string;
+  language: string;
+  genre: string;
+  audio_language: string;
+  subtitle_language: string;
+  release_year: string;
+  rating: string;
+  status: string;
+  country: string;
+  age_rating: string;
+  is_premium: boolean;
+};
+
 type AuthStatus = 'checking' | 'verified' | 'guest' | 'error';
+
+const emptySeriesForm: SeriesForm = {
+  title: '',
+  description: '',
+  poster_url: '',
+  episodes_count: '1',
+  language: 'Drama',
+  genre: 'Drama',
+  audio_language: 'Russian',
+  subtitle_language: 'English',
+  release_year: '',
+  rating: '',
+  status: 'published',
+  country: '',
+  age_rating: '',
+  is_premium: false
+};
+
+function mapSeries(item: any): Series {
+  return {
+    id: item.id,
+    title: item.title || 'Untitled',
+    genre: item.genre || 'Drama',
+    episodes: item.episodes_count || 1,
+    minutes: '1–3 min',
+    rating: item.rating != null ? String(item.rating) : 'New',
+    description: item.description || '',
+    poster: item.poster_url || '',
+    premium: item.is_premium ?? false,
+    audioLanguage: item.audio_language || 'Russian',
+    subtitleLanguage: item.subtitle_language || 'English',
+    releaseYear: item.release_year ?? null,
+    status: item.status || 'Unknown',
+    country: item.country || '',
+    ageRating: item.age_rating || ''
+  };
+}
 
 export default function App() {
   const [genres, setGenres] = useState<string[]>(['All']);
@@ -130,7 +186,7 @@ export default function App() {
   // ADMINISTRATOR MANAGEMENT
 
   const [adminSection, setAdminSection] = useState<
-    'main' | 'administrators'
+    'main' | 'administrators' | 'series'
   >('main');
 
   const [administrators, setAdministrators] =
@@ -150,6 +206,18 @@ export default function App() {
 
   const [adminFormMessage, setAdminFormMessage] = useState('');
 
+  // SERIES MANAGEMENT
+
+  const [managedSeries, setManagedSeries] = useState<any[]>([]);
+  const [managedSeriesLoading, setManagedSeriesLoading] = useState(false);
+  const [seriesError, setSeriesError] = useState('');
+  const [seriesMessage, setSeriesMessage] = useState('');
+  const [seriesSaving, setSeriesSaving] = useState(false);
+  const [deletingSeriesId, setDeletingSeriesId] = useState('');
+  const [editingSeriesId, setEditingSeriesId] = useState('');
+  const [seriesForm, setSeriesForm] =
+    useState<SeriesForm>({ ...emptySeriesForm });
+
   // API HELPER
 
   const getTelegramHeaders = () => {
@@ -163,6 +231,24 @@ export default function App() {
       Authorization: `tma ${initData}`,
       'Content-Type': 'application/json'
     };
+  };
+
+  const apiRequest = async (path: string, options: RequestInit = {}) => {
+    const response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        ...getTelegramHeaders(),
+        ...(options.headers || {})
+      }
+    });
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(result.detail || 'Request failed');
+    }
+
+    return result;
   };
 
   // TELEGRAM AUTHENTICATION
@@ -185,15 +271,11 @@ export default function App() {
         }
 
         const response = await fetch(`${API_URL}/me`, {
-          headers: {
-            Authorization: `tma ${initData}`
-          }
+          headers: { Authorization: `tma ${initData}` }
         });
 
         if (!response.ok) {
-          throw new Error(
-            `Telegram verification failed: ${response.status}`
-          );
+          throw new Error(`Telegram verification failed: ${response.status}`);
         }
 
         const result = await response.json();
@@ -239,26 +321,7 @@ export default function App() {
       setAdminError('');
 
       try {
-        const headers = getTelegramHeaders();
-
-        const response = await fetch(`${API_URL}/admin/me`, {
-          headers
-        });
-
-        if (response.status === 403) {
-          if (active) setAdminInfo(null);
-          return;
-        }
-
-        if (!response.ok) {
-          const result = await response.json().catch(() => ({}));
-
-          throw new Error(
-            result.detail || 'Unable to verify administrator access'
-          );
-        }
-
-        const result = await response.json();
+        const result = await apiRequest('/admin/me');
 
         if (
           !result.ok ||
@@ -271,16 +334,18 @@ export default function App() {
         if (!active) return;
 
         setAdminInfo(result.admin);
-        setAdminError('');
       } catch (error) {
-        console.error('Admin verification error:', error);
+        if (!active) return;
 
-        if (active) {
+        if (
+          error instanceof Error &&
+          error.message.toLowerCase().includes('denied')
+        ) {
+          setAdminInfo(null);
+        } else {
           setAdminInfo(null);
           setAdminError(
-            error instanceof Error
-              ? error.message
-              : 'Unable to verify administrator access'
+            error instanceof Error ? error.message : 'Admin verification failed'
           );
         }
       } finally {
@@ -304,21 +369,7 @@ export default function App() {
 
     const loadFavorites = async () => {
       try {
-        const headers = getTelegramHeaders();
-
-        const response = await fetch(`${API_URL}/favorites`, {
-          headers
-        });
-
-        if (!response.ok) {
-          const result = await response.json();
-
-          throw new Error(
-            result.detail || 'Unable to load favorites'
-          );
-        }
-
-        const result = await response.json();
+        const result = await apiRequest('/favorites');
 
         if (!active) return;
 
@@ -328,9 +379,7 @@ export default function App() {
         console.error('Favorites loading error:', error);
 
         if (active) {
-          setFavoriteError(
-            'Unable to load favorites. Please try again.'
-          );
+          setFavoriteError('Unable to load favorites. Please try again.');
         }
       }
     };
@@ -344,56 +393,28 @@ export default function App() {
 
   // LOAD SERIES
 
-  useEffect(() => {
-    let active = true;
+  const loadSeries = async () => {
+    setLoading(true);
+    setLoadError('');
 
-    const loadSeries = async () => {
-      setLoading(true);
-      setLoadError('');
+    const { data, error } = await supabase
+      .from('series')
+      .select('*')
+      .order('created_at', { ascending: false });
 
-      const { data, error } = await supabase
-        .from('series')
-        .select('*');
-
-      if (!active) return;
-
-      if (error) {
-        console.error('Supabase series error:', error);
-        setLoadError(error.message);
-        setLoading(false);
-        return;
-      }
-
-      if (data) {
-        setSeries(data.map((item: any) => ({
-          id: item.id,
-          title: item.title || 'Untitled',
-          genre: item.genre || 'Drama',
-          episodes: item.episodes_count || 1,
-          minutes: '1–3 min',
-          rating: item.rating != null
-            ? String(item.rating)
-            : 'New',
-          description: item.description || '',
-          poster: item.poster_url || '',
-          premium: item.is_premium ?? false,
-          audioLanguage: item.audio_language || 'Russian',
-          subtitleLanguage: item.subtitle_language || 'English',
-          releaseYear: item.release_year ?? null,
-          status: item.status || 'Unknown',
-          country: item.country || '',
-          ageRating: item.age_rating || ''
-        })));
-      }
-
+    if (error) {
+      console.error('Supabase series error:', error);
+      setLoadError(error.message);
       setLoading(false);
-    };
+      return;
+    }
 
-    loadSeries();
+    setSeries((data || []).map(mapSeries));
+    setLoading(false);
+  };
 
-    return () => {
-      active = false;
-    };
+  useEffect(() => {
+    void loadSeries();
   }, []);
 
   // LOAD GENRES
@@ -413,17 +434,15 @@ export default function App() {
 
       if (!active) return;
 
-      if (data) {
-        const uniqueGenres = [
-          ...new Set(
-            data
-              .map((item: any) => item.genre?.trim())
-              .filter(Boolean)
-          )
-        ].sort((a, b) => a.localeCompare(b));
+      const uniqueGenres = [
+        ...new Set(
+          (data || [])
+            .map((item: any) => item.genre?.trim())
+            .filter(Boolean)
+        )
+      ].sort((a, b) => a.localeCompare(b));
 
-        setGenres(['All', ...uniqueGenres]);
-      }
+      setGenres(['All', ...uniqueGenres]);
     };
 
     loadGenres();
@@ -440,43 +459,12 @@ export default function App() {
     setAdminError('');
 
     try {
-      const response = await fetch(`${API_URL}/admin/me`, {
-        headers: getTelegramHeaders()
-      });
-
-      if (response.status === 403) {
-        setAdminInfo(null);
-        setAdminError('Administrator access denied.');
-        return;
-      }
-
-      if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-
-        throw new Error(
-          result.detail || 'Unable to verify administrator access'
-        );
-      }
-
-      const result = await response.json();
-
-      if (
-        !result.ok ||
-        !result.admin ||
-        !['owner', 'admin'].includes(result.admin.role)
-      ) {
-        throw new Error('Invalid administrator response');
-      }
-
+      const result = await apiRequest('/admin/me');
       setAdminInfo(result.admin);
-      setAdminError('');
     } catch (error) {
-      console.error('Admin refresh error:', error);
-
+      setAdminInfo(null);
       setAdminError(
-        error instanceof Error
-          ? error.message
-          : 'Unable to verify administrator access'
+        error instanceof Error ? error.message : 'Unable to verify access'
       );
     } finally {
       setAdminChecking(false);
@@ -490,39 +478,18 @@ export default function App() {
 
     setAdministratorsLoading(true);
     setAdministratorError('');
-    setAdminFormMessage('');
 
     try {
-      const response = await fetch(
-        `${API_URL}/admin/administrators`,
-        {
-          headers: getTelegramHeaders()
-        }
-      );
-
-      const result = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          result.detail || 'Unable to load administrators'
-        );
-      }
-
+      const result = await apiRequest('/admin/administrators');
       setAdministrators(result.administrators || []);
     } catch (error) {
-      console.error('Administrator loading error:', error);
-
       setAdministratorError(
-        error instanceof Error
-          ? error.message
-          : 'Unable to load administrators'
+        error instanceof Error ? error.message : 'Unable to load administrators'
       );
     } finally {
       setAdministratorsLoading(false);
     }
   };
-
-  // OPEN ADMINISTRATORS
 
   const openAdministrators = () => {
     if (adminInfo?.role !== 'owner') return;
@@ -563,38 +530,21 @@ export default function App() {
     setAdminFormMessage('');
 
     try {
-      const response = await fetch(
-        `${API_URL}/admin/administrators`,
-        {
-          method: 'POST',
-          headers: getTelegramHeaders(),
-          body: JSON.stringify({
-            telegram_id: telegramId,
-            display_name: displayName
-          })
-        }
-      );
-
-      const result = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          result.detail || 'Unable to add administrator'
-        );
-      }
+      await apiRequest('/admin/administrators', {
+        method: 'POST',
+        body: JSON.stringify({
+          telegram_id: telegramId,
+          display_name: displayName
+        })
+      });
 
       setNewAdminId('');
       setNewAdminName('');
       setAdminFormMessage('Administrator successfully added.');
-
       await loadAdministrators();
     } catch (error) {
-      console.error('Administrator creation error:', error);
-
       setAdministratorError(
-        error instanceof Error
-          ? error.message
-          : 'Unable to add administrator'
+        error instanceof Error ? error.message : 'Unable to add administrator'
       );
     } finally {
       setAddingAdmin(false);
@@ -603,9 +553,7 @@ export default function App() {
 
   // REMOVE ADMINISTRATOR
 
-  const removeAdministrator = async (
-    administrator: Administrator
-  ) => {
+  const removeAdministrator = async (administrator: Administrator) => {
     if (adminInfo?.role !== 'owner') return;
 
     const confirmed = window.confirm(
@@ -616,40 +564,189 @@ export default function App() {
 
     setRemovingAdminId(administrator.telegram_id);
     setAdministratorError('');
-    setAdminFormMessage('');
 
     try {
-      const response = await fetch(
-        `${API_URL}/admin/administrators/${encodeURIComponent(
-          administrator.telegram_id
-        )}`,
-        {
-          method: 'DELETE',
-          headers: getTelegramHeaders()
-        }
+      await apiRequest(
+        `/admin/administrators/${encodeURIComponent(administrator.telegram_id)}`,
+        { method: 'DELETE' }
       );
 
-      const result = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          result.detail || 'Unable to remove administrator'
-        );
-      }
-
       setAdminFormMessage('Administrator access revoked.');
-
       await loadAdministrators();
     } catch (error) {
-      console.error('Administrator deletion error:', error);
-
       setAdministratorError(
-        error instanceof Error
-          ? error.message
-          : 'Unable to remove administrator'
+        error instanceof Error ? error.message : 'Unable to remove administrator'
       );
     } finally {
       setRemovingAdminId('');
+    }
+  };
+
+  // LOAD SERIES MANAGEMENT
+
+  const loadManagedSeries = async () => {
+    if (!adminInfo) return;
+
+    setManagedSeriesLoading(true);
+    setSeriesError('');
+
+    try {
+      const result = await apiRequest('/admin/series');
+      setManagedSeries(result.series || []);
+    } catch (error) {
+      setSeriesError(
+        error instanceof Error ? error.message : 'Unable to load series'
+      );
+    } finally {
+      setManagedSeriesLoading(false);
+    }
+  };
+
+  const openSeriesManagement = () => {
+    if (!adminInfo) return;
+
+    setAdminSection('series');
+    setSeriesForm({ ...emptySeriesForm });
+    setEditingSeriesId('');
+    setSeriesMessage('');
+    setSeriesError('');
+
+    void loadManagedSeries();
+  };
+
+  const updateSeriesField = <K extends keyof SeriesForm>(
+    field: K,
+    value: SeriesForm[K]
+  ) => {
+    setSeriesForm(current => ({
+      ...current,
+      [field]: value
+    }));
+  };
+
+  const startEditSeries = (item: any) => {
+    setEditingSeriesId(item.id);
+
+    setSeriesForm({
+      title: item.title || '',
+      description: item.description || '',
+      poster_url: item.poster_url || '',
+      episodes_count: String(item.episodes_count || 1),
+      language: item.language || 'Drama',
+      genre: item.genre || 'Drama',
+      audio_language: item.audio_language || 'Russian',
+      subtitle_language: item.subtitle_language || 'English',
+      release_year: item.release_year != null ? String(item.release_year) : '',
+      rating: item.rating != null ? String(item.rating) : '',
+      status: item.status || 'published',
+      country: item.country || '',
+      age_rating: item.age_rating || '',
+      is_premium: item.is_premium ?? false
+    });
+
+    setSeriesMessage('');
+    setSeriesError('');
+  };
+
+  const resetSeriesForm = () => {
+    setEditingSeriesId('');
+    setSeriesForm({ ...emptySeriesForm });
+    setSeriesMessage('');
+    setSeriesError('');
+  };
+
+  const saveManagedSeries = async (
+    event: SyntheticEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+
+    if (!adminInfo) return;
+
+    if (!seriesForm.title.trim()) {
+      setSeriesError('Series title is required.');
+      return;
+    }
+
+    const payload = {
+      ...seriesForm,
+      title: seriesForm.title.trim(),
+      episodes_count: Number(seriesForm.episodes_count),
+      release_year: seriesForm.release_year
+        ? Number(seriesForm.release_year)
+        : null,
+      rating: seriesForm.rating
+        ? Number(seriesForm.rating)
+        : null
+    };
+
+    if (
+      !Number.isInteger(payload.episodes_count) ||
+      payload.episodes_count < 1
+    ) {
+      setSeriesError('Episode count must be at least 1.');
+      return;
+    }
+
+    setSeriesSaving(true);
+    setSeriesError('');
+    setSeriesMessage('');
+
+    try {
+      if (editingSeriesId) {
+        await apiRequest(`/admin/series/${encodeURIComponent(editingSeriesId)}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload)
+        });
+
+        setSeriesMessage('Series successfully updated.');
+      } else {
+        await apiRequest('/admin/series', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+
+        setSeriesMessage('Series successfully created.');
+      }
+
+      resetSeriesForm();
+      await loadManagedSeries();
+      await loadSeries();
+    } catch (error) {
+      setSeriesError(
+        error instanceof Error ? error.message : 'Unable to save series'
+      );
+    } finally {
+      setSeriesSaving(false);
+    }
+  };
+
+  const deleteManagedSeries = async (item: any) => {
+    if (adminInfo?.role !== 'owner') return;
+
+    const confirmed = window.confirm(
+      `Delete "${item.title}"? This action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    setDeletingSeriesId(item.id);
+    setSeriesError('');
+    setSeriesMessage('');
+
+    try {
+      await apiRequest(`/admin/series/${encodeURIComponent(item.id)}`, {
+        method: 'DELETE'
+      });
+
+      setSeriesMessage('Series deleted.');
+      await loadManagedSeries();
+      await loadSeries();
+    } catch (error) {
+      setSeriesError(
+        error instanceof Error ? error.message : 'Unable to delete series'
+      );
+    } finally {
+      setDeletingSeriesId('');
     }
   };
 
@@ -670,59 +767,36 @@ export default function App() {
     setFavorites(current =>
       wasFavorite
         ? current.filter(item => item !== id)
-        : current.includes(id)
-          ? current
-          : [...current, id]
+        : current.includes(id) ? current : [...current, id]
     );
 
     setFavoriteBusy(current => [...current, id]);
     setFavoriteError('');
 
     try {
-      const headers = getTelegramHeaders();
-
-      const response = await fetch(
+      await apiRequest(
         wasFavorite
-          ? `${API_URL}/favorites/${encodeURIComponent(id)}`
-          : `${API_URL}/favorites`,
+          ? `/favorites/${encodeURIComponent(id)}`
+          : '/favorites',
         {
           method: wasFavorite ? 'DELETE' : 'POST',
-          headers,
           ...(wasFavorite
             ? {}
-            : {
-                body: JSON.stringify({ series_id: id })
-              })
+            : { body: JSON.stringify({ series_id: id }) })
         }
       );
-
-      if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-
-        throw new Error(
-          result.detail || 'Unable to save favorite'
-        );
-      }
     } catch (error) {
-      console.error('Favorite error:', error);
-
       setFavorites(current =>
         wasFavorite
-          ? current.includes(id)
-            ? current
-            : [...current, id]
+          ? current.includes(id) ? current : [...current, id]
           : current.filter(item => item !== id)
       );
 
       setFavoriteError(
-        error instanceof Error
-          ? error.message
-          : 'Unable to save favorite.'
+        error instanceof Error ? error.message : 'Unable to save favorite.'
       );
     } finally {
-      setFavoriteBusy(current =>
-        current.filter(item => item !== id)
-      );
+      setFavoriteBusy(current => current.filter(item => item !== id));
     }
   };
 
@@ -739,18 +813,9 @@ export default function App() {
     }
 
     try {
-      const headers = getTelegramHeaders();
-
-      const response = await fetch(
-        `${API_URL}/watch-history/${encodeURIComponent(seriesId)}/${episodeNumber}`,
-        { headers }
+      const result = await apiRequest(
+        `/watch-history/${encodeURIComponent(seriesId)}/${episodeNumber}`
       );
-
-      if (!response.ok) {
-        throw new Error('Unable to load watch history');
-      }
-
-      const result = await response.json();
 
       const savedSeconds = Math.max(
         0,
@@ -761,7 +826,6 @@ export default function App() {
       lastSavedProgress.current = savedSeconds;
     } catch (error) {
       console.error('Watch history loading error:', error);
-
       setResumePosition(0);
       lastSavedProgress.current = 0;
     } finally {
@@ -776,39 +840,23 @@ export default function App() {
     episodeNumber: number,
     progressSeconds: number
   ) => {
-    if (authStatus !== 'verified') return;
-    if (savingProgress.current) return;
+    if (authStatus !== 'verified' || savingProgress.current) return;
 
-    const seconds = Math.max(
-      0,
-      Math.floor(progressSeconds)
-    );
+    const seconds = Math.max(0, Math.floor(progressSeconds));
 
-    if (seconds <= 0) return;
-    if (seconds <= lastSavedProgress.current) return;
+    if (seconds <= 0 || seconds <= lastSavedProgress.current) return;
 
     savingProgress.current = true;
 
     try {
-      const headers = getTelegramHeaders();
-
-      const response = await fetch(`${API_URL}/watch-history`, {
+      await apiRequest('/watch-history', {
         method: 'POST',
-        headers,
         body: JSON.stringify({
           series_id: seriesId,
           episode_number: episodeNumber,
           progress_seconds: seconds
         })
       });
-
-      if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-
-        throw new Error(
-          result.detail || 'Unable to save watch history'
-        );
-      }
 
       lastSavedProgress.current = seconds;
     } catch (error) {
@@ -825,41 +873,23 @@ export default function App() {
   ) => {
     if (!selected || !resumeReady) return;
 
-    const currentSeconds = Math.floor(
-      event.currentTarget.currentTime
-    );
+    const currentSeconds = Math.floor(event.currentTarget.currentTime);
 
-    if (
-      currentSeconds - lastSavedProgress.current >= 5
-    ) {
-      saveWatchHistory(
-        selected.id,
-        episode,
-        currentSeconds
-      );
+    if (currentSeconds - lastSavedProgress.current >= 5) {
+      void saveWatchHistory(selected.id, episode, currentSeconds);
     }
   };
 
   // RESTORE VIDEO POSITION
 
   useEffect(() => {
-    if (
-      !resumeReady ||
-      !videoUrl ||
-      resumePosition <= 0
-    ) {
-      return;
-    }
+    if (!resumeReady || !videoUrl || resumePosition <= 0) return;
 
     const video = videoRef.current;
-
     if (!video) return;
 
     const restore = () => {
-      if (
-        Number.isFinite(video.duration) &&
-        video.duration > resumePosition
-      ) {
+      if (Number.isFinite(video.duration) && video.duration > resumePosition) {
         video.currentTime = Math.min(
           resumePosition,
           Math.max(0, video.duration - 0.25)
@@ -870,25 +900,13 @@ export default function App() {
     if (video.readyState >= 1) {
       restore();
     } else {
-      video.addEventListener(
-        'loadedmetadata',
-        restore,
-        { once: true }
-      );
+      video.addEventListener('loadedmetadata', restore, { once: true });
     }
 
     return () => {
-      video.removeEventListener(
-        'loadedmetadata',
-        restore
-      );
+      video.removeEventListener('loadedmetadata', restore);
     };
-  }, [
-    resumeReady,
-    resumePosition,
-    videoUrl,
-    episode
-  ]);
+  }, [resumeReady, resumePosition, videoUrl, episode]);
 
   // FILTER CATALOG
 
@@ -901,6 +919,7 @@ export default function App() {
     [series, tab, genre, query, favorites]
   );
 
+  
   // LOAD EPISODE
 
   const loadEpisode = async (
@@ -933,7 +952,6 @@ export default function App() {
     setSubtitleUrl(data.subtitle_url || '');
 
     await loadWatchHistory(seriesId, episodeNumber);
-
     setEpisodeLoading(false);
   };
 
@@ -967,7 +985,6 @@ export default function App() {
     setSubtitleUrl(data.subtitle_url || '');
 
     await loadWatchHistory(s.id, 1);
-
     setEpisodeLoading(false);
   };
 
@@ -975,7 +992,7 @@ export default function App() {
 
   const closeSeries = () => {
     if (selected && videoRef.current) {
-      saveWatchHistory(
+      void saveWatchHistory(
         selected.id,
         episode,
         videoRef.current.currentTime
@@ -1007,12 +1024,8 @@ export default function App() {
           <Users size={32} />
         </div>
 
-        <span className="eyebrow">
-          A.N. ENTERTAINMENT
-        </span>
-
+        <span className="eyebrow">A.N. ENTERTAINMENT</span>
         <h2>Administrators</h2>
-
         <p>Manage access to MiniDrama</p>
       </div>
 
@@ -1022,14 +1035,8 @@ export default function App() {
           <b>Add administrator</b>
         </div>
 
-        <form
-          className="admin-form"
-          onSubmit={createAdministrator}
-        >
-          <label htmlFor="new-admin-id">
-            Telegram ID
-          </label>
-
+        <form className="admin-form" onSubmit={createAdministrator}>
+          <label htmlFor="new-admin-id">Telegram ID</label>
           <input
             id="new-admin-id"
             type="text"
@@ -1040,10 +1047,7 @@ export default function App() {
             required
           />
 
-          <label htmlFor="new-admin-name">
-            Display name
-          </label>
-
+          <label htmlFor="new-admin-name">Display name</label>
           <input
             id="new-admin-name"
             type="text"
@@ -1066,23 +1070,18 @@ export default function App() {
       </div>
 
       {adminFormMessage && (
-        <div className="admin-message success">
-          {adminFormMessage}
-        </div>
+        <div className="admin-message success">{adminFormMessage}</div>
       )}
 
       {administratorError && (
-        <div className="admin-message error">
-          {administratorError}
-        </div>
+        <div className="admin-message error">{administratorError}</div>
       )}
 
       <div className="admin-list-heading">
         <h3>Current administrators</h3>
-
         <button
           className="icon-btn"
-          onClick={loadAdministrators}
+          onClick={() => void loadAdministrators()}
           disabled={administratorsLoading}
           aria-label="Refresh administrators"
         >
@@ -1091,25 +1090,18 @@ export default function App() {
       </div>
 
       {administratorsLoading && (
-        <div className="empty">
-          Loading administrators...
-        </div>
+        <div className="empty">Loading administrators...</div>
       )}
 
       {!administratorsLoading &&
         administrators.length === 0 &&
         !administratorError && (
-          <div className="empty">
-            No administrators found.
-          </div>
+          <div className="empty">No administrators found.</div>
         )}
 
       {!administratorsLoading &&
         administrators.map(administrator => (
-          <div
-            className="admin-person"
-            key={administrator.telegram_id}
-          >
+          <div className="admin-person" key={administrator.telegram_id}>
             <div className="admin-person-info">
               <div className="admin-person-avatar">
                 <User size={20} />
@@ -1117,17 +1109,11 @@ export default function App() {
 
               <div>
                 <b>{administrator.display_name}</b>
-
-                <span>
-                  ID: {administrator.telegram_id}
-                </span>
-
+                <span>ID: {administrator.telegram_id}</span>
                 <small>
                   Added:{' '}
                   {administrator.created_at
-                    ? new Date(
-                        administrator.created_at
-                      ).toLocaleDateString()
+                    ? new Date(administrator.created_at).toLocaleDateString()
                     : 'Unknown'}
                 </small>
               </div>
@@ -1139,9 +1125,7 @@ export default function App() {
               disabled={
                 removingAdminId === administrator.telegram_id
               }
-              onClick={() =>
-                removeAdministrator(administrator)
-              }
+              onClick={() => void removeAdministrator(administrator)}
             >
               {removingAdminId === administrator.telegram_id
                 ? <RefreshCw size={17} />
@@ -1154,6 +1138,252 @@ export default function App() {
         <ShieldCheck size={18} />
         Only the owner can add or remove administrators.
         The owner account cannot be removed here.
+      </div>
+    </section>
+  );
+
+  // SERIES MANAGEMENT SCREEN
+
+  const renderSeriesManagement = () => (
+    <section className="profile admin-panel">
+      <button
+        className="icon-btn"
+        onClick={() => setAdminSection('main')}
+      >
+        <ArrowLeft size={18} />
+        Back to Admin Panel
+      </button>
+
+      <div className="admin-heading">
+        <div className="admin-avatar">
+          <Film size={32} />
+        </div>
+
+        <span className="eyebrow">A.N. ENTERTAINMENT</span>
+        <h2>Series Management</h2>
+        <p>Add and manage MiniDrama content</p>
+      </div>
+
+      <div className="admin-card">
+        <div className="admin-card-head">
+          {editingSeriesId ? <Edit3 size={21} /> : <Plus size={21} />}
+          <b>{editingSeriesId ? 'Edit series' : 'Add new series'}</b>
+        </div>
+
+        <form className="admin-form" onSubmit={saveManagedSeries}>
+          <label>Series title *</label>
+          <input
+            value={seriesForm.title}
+            onChange={event => updateSeriesField('title', event.target.value)}
+            placeholder="Enter series title"
+            maxLength={200}
+            required
+          />
+
+          <label>Description</label>
+          <textarea
+            value={seriesForm.description}
+            onChange={event => updateSeriesField('description', event.target.value)}
+            placeholder="Series description"
+            rows={4}
+          />
+
+          <label>Poster URL</label>
+          <input
+            type="url"
+            value={seriesForm.poster_url}
+            onChange={event => updateSeriesField('poster_url', event.target.value)}
+            placeholder="https://..."
+          />
+
+          <label>Number of episodes *</label>
+          <input
+            type="number"
+            min="1"
+            max="10000"
+            value={seriesForm.episodes_count}
+            onChange={event => updateSeriesField('episodes_count', event.target.value)}
+            required
+          />
+
+          <label>Genre</label>
+          <input
+            value={seriesForm.genre}
+            onChange={event => updateSeriesField('genre', event.target.value)}
+            placeholder="Drama"
+          />
+
+          <label>Language</label>
+          <input
+            value={seriesForm.language}
+            onChange={event => updateSeriesField('language', event.target.value)}
+          />
+
+          <label>Audio language</label>
+          <input
+            value={seriesForm.audio_language}
+            onChange={event => updateSeriesField('audio_language', event.target.value)}
+          />
+
+          <label>Subtitle language</label>
+          <input
+            value={seriesForm.subtitle_language}
+            onChange={event => updateSeriesField('subtitle_language', event.target.value)}
+          />
+
+          <label>Release year</label>
+          <input
+            type="number"
+            min="1888"
+            max="2200"
+            value={seriesForm.release_year}
+            onChange={event => updateSeriesField('release_year', event.target.value)}
+            placeholder="2026"
+          />
+
+          <label>Rating (0–10)</label>
+          <input
+            type="number"
+            min="0"
+            max="10"
+            step="0.1"
+            value={seriesForm.rating}
+            onChange={event => updateSeriesField('rating', event.target.value)}
+            placeholder="8.5"
+          />
+
+          <label>Status</label>
+          <select
+            value={seriesForm.status}
+            onChange={event => updateSeriesField('status', event.target.value)}
+          >
+            <option value="published">Published</option>
+            <option value="draft">Draft</option>
+            <option value="coming_soon">Coming soon</option>
+            <option value="completed">Completed</option>
+          </select>
+
+          <label>Country</label>
+          <input
+            value={seriesForm.country}
+            onChange={event => updateSeriesField('country', event.target.value)}
+            placeholder="South Korea"
+          />
+
+          <label>Age rating</label>
+          <input
+            value={seriesForm.age_rating}
+            onChange={event => updateSeriesField('age_rating', event.target.value)}
+            placeholder="16+"
+          />
+
+          <label className="admin-checkbox-label">
+            <input
+              type="checkbox"
+              checked={seriesForm.is_premium}
+              onChange={event => updateSeriesField('is_premium', event.target.checked)}
+            />
+            Premium series
+          </label>
+
+          <button
+            className="primary wide"
+            type="submit"
+            disabled={seriesSaving}
+          >
+            <Save size={17} />
+            {seriesSaving
+              ? 'Saving...'
+              : editingSeriesId
+                ? 'Save changes'
+                : 'Create series'}
+          </button>
+
+          {editingSeriesId && (
+            <button
+              className="icon-btn"
+              type="button"
+              onClick={resetSeriesForm}
+            >
+              Cancel editing
+            </button>
+          )}
+        </form>
+      </div>
+
+      {seriesMessage && (
+        <div className="admin-message success">{seriesMessage}</div>
+      )}
+
+      {seriesError && (
+        <div className="admin-message error">{seriesError}</div>
+      )}
+
+      <div className="admin-list-heading">
+        <h3>Existing series</h3>
+
+        <button
+          className="icon-btn"
+          onClick={() => void loadManagedSeries()}
+          disabled={managedSeriesLoading}
+          aria-label="Refresh series"
+        >
+          <RefreshCw size={17} />
+        </button>
+      </div>
+
+      {managedSeriesLoading && (
+        <div className="empty">Loading series...</div>
+      )}
+
+      {!managedSeriesLoading && managedSeries.length === 0 && (
+        <div className="empty">No series found.</div>
+      )}
+
+      {!managedSeriesLoading &&
+        managedSeries.map(item => (
+          <div className="admin-person" key={item.id}>
+            <div className="admin-person-info">
+              <div className="admin-person-avatar">
+                <Film size={20} />
+              </div>
+
+              <div>
+                <b>{item.title}</b>
+                <span>{item.genre || 'Drama'} · {item.episodes_count || 1} episodes</span>
+                <small>{item.status || 'Unknown'}</small>
+              </div>
+            </div>
+
+            <div className="admin-series-actions">
+              <button
+                className="icon-btn"
+                aria-label={`Edit ${item.title}`}
+                onClick={() => startEditSeries(item)}
+              >
+                <Edit3 size={17} />
+              </button>
+
+              {adminInfo?.role === 'owner' && (
+                <button
+                  className="admin-delete"
+                  aria-label={`Delete ${item.title}`}
+                  disabled={deletingSeriesId === item.id}
+                  onClick={() => void deleteManagedSeries(item)}
+                >
+                  {deletingSeriesId === item.id
+                    ? <RefreshCw size={17} />
+                    : <Trash2 size={17} />}
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+
+      <div className="admin-note">
+        <ShieldCheck size={18} />
+        Administrators can create and edit series.
+        Only the owner can delete series.
       </div>
     </section>
   );
@@ -1175,20 +1405,21 @@ export default function App() {
           <div className="admin-card">
             <Shield size={36} />
             <h2>Administrator access required</h2>
-            <p>
-              Your Telegram account does not have administrator
-              permissions.
-            </p>
+            <p>Your Telegram account does not have administrator permissions.</p>
           </div>
         </section>
       );
     }
 
     if (
-      adminInfo.role === 'owner' &&
-      adminSection === 'administrators'
+      adminSection === 'administrators' &&
+      adminInfo.role === 'owner'
     ) {
       return renderAdministrators();
+    }
+
+    if (adminSection === 'series') {
+      return renderSeriesManagement();
     }
 
     const isOwner = adminInfo.role === 'owner';
@@ -1208,17 +1439,9 @@ export default function App() {
             <ShieldCheck size={32} />
           </div>
 
-          <span className="eyebrow">
-            A.N. ENTERTAINMENT
-          </span>
-
+          <span className="eyebrow">A.N. ENTERTAINMENT</span>
           <h2>MiniDrama Admin</h2>
-
-          <p>
-            {isOwner
-              ? 'Owner control panel'
-              : 'Administrator workspace'}
-          </p>
+          <p>{isOwner ? 'Owner control panel' : 'Administrator workspace'}</p>
         </div>
 
         <div className="admin-card">
@@ -1239,9 +1462,7 @@ export default function App() {
 
           <div className="admin-detail">
             <span>Role</span>
-            <b className="admin-role">
-              {isOwner ? 'OWNER' : 'ADMIN'}
-            </b>
+            <b className="admin-role">{isOwner ? 'OWNER' : 'ADMIN'}</b>
           </div>
 
           <div className="admin-detail">
@@ -1250,17 +1471,19 @@ export default function App() {
           </div>
         </div>
 
-        <h3 className="admin-section-title">
-          Management
-        </h3>
+        <h3 className="admin-section-title">Management</h3>
 
         <div className="admin-grid">
-          <div className="admin-feature">
+          <button
+            type="button"
+            className="admin-feature admin-feature-button"
+            onClick={openSeriesManagement}
+          >
             <Film size={25} />
             <b>Series</b>
             <span>Content management</span>
-            <small>Coming soon</small>
-          </div>
+            <small>Open management</small>
+          </button>
 
           <div className="admin-feature">
             <Play size={25} />
@@ -1315,9 +1538,7 @@ export default function App() {
           )}
         </div>
 
-        {adminError && (
-          <div className="empty">{adminError}</div>
-        )}
+        {adminError && <div className="empty">{adminError}</div>}
 
         <button
           className="primary wide"
@@ -1325,9 +1546,7 @@ export default function App() {
           disabled={adminChecking}
         >
           <RefreshCw size={16} />
-          {adminChecking
-            ? 'Checking...'
-            : 'Refresh access'}
+          {adminChecking ? 'Checking...' : 'Refresh access'}
         </button>
       </section>
     );
@@ -1338,17 +1557,13 @@ export default function App() {
       <header>
         <div className="brand">
           <div className="brand-mark">M</div>
-
           <div>
             <b>MINIDRAMA</b>
             <small>SHORT STORIES. BIG EMOTIONS.</small>
           </div>
         </div>
 
-        <button
-          className="icon-btn"
-          aria-label="Language"
-        >
+        <button className="icon-btn" aria-label="Language">
           <Globe2 size={19} />
         </button>
       </header>
@@ -1361,9 +1576,7 @@ export default function App() {
             {(telegramUser?.first_name || 'G')[0]}
           </div>
 
-          <h2>
-            {telegramUser?.first_name || 'Guest viewer'}
-          </h2>
+          <h2>{telegramUser?.first_name || 'Guest viewer'}</h2>
 
           <p>
             {telegramUser?.username
@@ -1372,40 +1585,31 @@ export default function App() {
           </p>
 
           {authStatus === 'verified' && (
-            <p className="muted">
-              Telegram account verified
-            </p>
+            <p className="muted">Telegram account verified</p>
           )}
 
           {authStatus === 'checking' && (
-            <p className="muted">
-              Verifying Telegram account...
-            </p>
+            <p className="muted">Verifying Telegram account...</p>
           )}
 
           {authStatus === 'error' && (
             <p className="muted">
-              Telegram verification failed.
-              Reopen MiniDrama through Telegram.
+              Telegram verification failed. Reopen MiniDrama through Telegram.
             </p>
           )}
 
           <div className="premium-card">
             <Crown />
-
             <div>
               <b>MiniDrama Premium</b>
               <span>
-                Unlock every episode and enjoy
-                uninterrupted stories.
+                Unlock every episode and enjoy uninterrupted stories.
               </span>
             </div>
 
             <button
               onClick={() =>
-                alert(
-                  'Payments will be connected in the next development stage.'
-                )
+                alert('Payments will be connected in the next development stage.')
               }
             >
               Explore
@@ -1413,9 +1617,7 @@ export default function App() {
           </div>
 
           {adminChecking && (
-            <p className="muted">
-              Checking administrator access...
-            </p>
+            <p className="muted">Checking administrator access...</p>
           )}
 
           {adminInfo && (
@@ -1445,76 +1647,54 @@ export default function App() {
           )}
 
           {adminError && (
-            <p className="muted">
-              Admin error: {adminError}
-            </p>
+            <p className="muted">Admin error: {adminError}</p>
           )}
 
           <p className="muted">Language · English</p>
-
           <p className="muted">
-            Watched episodes and account settings
-            will appear here.
+            Watched episodes and account settings will appear here.
           </p>
         </section>
       ) : (
         <>
           <section className="hero">
             <div className="hero-copy">
-              <span className="eyebrow">
-                FEATURED SERIES · NEW
-              </span>
+              <span className="eyebrow">FEATURED SERIES · NEW</span>
 
               <h1>
                 Stories that<br />
                 keep you watching.
               </h1>
 
-              <p>
-                Discover bite-sized dramas from around the world.
-              </p>
+              <p>Discover bite-sized dramas from around the world.</p>
 
               <button
                 className="primary"
-                onClick={() =>
-                  series[0] && open(series[0])
-                }
+                onClick={() => series[0] && open(series[0])}
               >
                 <Play size={16} fill="currentColor" />
                 Start watching
               </button>
             </div>
 
-            {series[0]?.poster && (
-              <img src={series[0].poster} alt="" />
-            )}
+            {series[0]?.poster && <img src={series[0].poster} alt="" />}
           </section>
 
           <section className="content">
             <div className="section-head">
               <div>
-                <span className="eyebrow">
-                  HANDPICKED FOR YOU
-                </span>
-
-                <h2>
-                  {tab === 'Favorites'
-                    ? 'Your watchlist'
-                    : 'Trending now'}
-                </h2>
+                <span className="eyebrow">HANDPICKED FOR YOU</span>
+                <h2>{tab === 'Favorites' ? 'Your watchlist' : 'Trending now'}</h2>
               </div>
 
-              <span className="count">
-                {shown.length} titles
-              </span>
+              <span className="count">{shown.length} titles</span>
             </div>
 
             <div className="search">
               <Search size={17} />
-
               <input
                 value={query}
-                onChange={e => setQuery(e.target.value)}
+                onChange={event => setQuery(event.target.value)}
                 placeholder="Search series"
               />
             </div>
@@ -1531,17 +1711,9 @@ export default function App() {
               ))}
             </div>
 
-            {favoriteError && (
-              <div className="empty">
-                {favoriteError}
-              </div>
-            )}
+            {favoriteError && <div className="empty">{favoriteError}</div>}
 
-            {loading && (
-              <div className="empty">
-                Loading series...
-              </div>
-            )}
+            {loading && <div className="empty">Loading series...</div>}
 
             {!loading && loadError && (
               <div className="empty">
@@ -1550,95 +1722,77 @@ export default function App() {
               </div>
             )}
 
-            {!loading &&
-              !loadError &&
-              shown.length === 0 && (
-                <div className="empty">
-                  {tab === 'Favorites'
-                    ? favorites.length === 0
-                      ? 'Your watchlist is empty.'
-                      : 'No matching favorites found.'
-                    : 'No series found.'}
-                </div>
-              )}
+            {!loading && !loadError && shown.length === 0 && (
+              <div className="empty">
+                {tab === 'Favorites'
+                  ? favorites.length === 0
+                    ? 'Your watchlist is empty.'
+                    : 'No matching favorites found.'
+                  : 'No series found.'}
+              </div>
+            )}
 
-            {!loading &&
-              !loadError &&
-              shown.length > 0 && (
-                <div className="grid">
-                  {shown.map(s => (
-                    <article
-                      className="series"
-                      key={s.id}
-                      onClick={() => open(s)}
-                    >
-                      <div className="poster">
-                        {s.poster ? (
-                          <img
-                            src={s.poster}
-                            alt={s.title}
-                          />
-                        ) : (
-                          <div className="empty-poster">
-                            <Play size={28} />
-                            <span>MINIDRAMA</span>
-                          </div>
-                        )}
+            {!loading && !loadError && shown.length > 0 && (
+              <div className="grid">
+                {shown.map(s => (
+                  <article
+                    className="series"
+                    key={s.id}
+                    onClick={() => open(s)}
+                  >
+                    <div className="poster">
+                      {s.poster ? (
+                        <img src={s.poster} alt={s.title} />
+                      ) : (
+                        <div className="empty-poster">
+                          <Play size={28} />
+                          <span>MINIDRAMA</span>
+                        </div>
+                      )}
 
-                        {s.premium && (
-                          <span className="premium-tag">
-                            <Crown size={11} />
-                            PREMIUM
-                          </span>
-                        )}
-
-                        <button
-                          className="save"
-                          aria-label={
-                            favorites.includes(s.id)
-                              ? 'Remove from favorites'
-                              : 'Save to favorites'
-                          }
-                          disabled={favoriteBusy.includes(s.id)}
-                          onClick={e => {
-                            e.stopPropagation();
-                            toggleFav(s.id);
-                          }}
-                        >
-                          <Bookmark
-                            size={16}
-                            fill={
-                              favorites.includes(s.id)
-                                ? 'currentColor'
-                                : 'none'
-                            }
-                          />
-                        </button>
-
-                        <span className="ep-count">
-                          {s.episodes} episodes
+                      {s.premium && (
+                        <span className="premium-tag">
+                          <Crown size={11} />
+                          PREMIUM
                         </span>
-                      </div>
+                      )}
 
-                      <div className="series-meta">
-                        <b>{s.title}</b>
+                      <button
+                        className="save"
+                        aria-label={
+                          favorites.includes(s.id)
+                            ? 'Remove from favorites'
+                            : 'Save to favorites'
+                        }
+                        disabled={favoriteBusy.includes(s.id)}
+                        onClick={event => {
+                          event.stopPropagation();
+                          void toggleFav(s.id);
+                        }}
+                      >
+                        <Bookmark
+                          size={16}
+                          fill={favorites.includes(s.id) ? 'currentColor' : 'none'}
+                        />
+                      </button>
 
-                        <span>
-                          {s.genre}
-                          {s.releaseYear
-                            ? ` · ${s.releaseYear}`
-                            : ''}
-                          {s.country
-                            ? ` · ${s.country}`
-                            : ''}
-                          {' · ★ '}
-                          {s.rating}
-                        </span>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
+                      <span className="ep-count">{s.episodes} episodes</span>
+                    </div>
+
+                    <div className="series-meta">
+                      <b>{s.title}</b>
+                      <span>
+                        {s.genre}
+                        {s.releaseYear ? ` · ${s.releaseYear}` : ''}
+                        {s.country ? ` · ${s.country}` : ''}
+                        {' · ★ '}
+                        {s.rating}
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </section>
         </>
       )}
@@ -1654,10 +1808,7 @@ export default function App() {
             key={name}
             className={tab === name ? 'nav-active' : ''}
             onClick={() => {
-              setTab(
-                name === 'Discover' ? 'Home' : name
-              );
-
+              setTab(name === 'Discover' ? 'Home' : name);
               setAdminSection('main');
               setGenre('All');
               setQuery('');
@@ -1672,14 +1823,8 @@ export default function App() {
 
       {selected && (
         <div className="modal" onClick={closeSeries}>
-          <div
-            className="sheet"
-            onClick={e => e.stopPropagation()}
-          >
-            <button
-              className="close"
-              onClick={closeSeries}
-            >
+          <div className="sheet" onClick={event => event.stopPropagation()}>
+            <button className="close" onClick={closeSeries}>
               <X />
             </button>
 
@@ -1707,27 +1852,15 @@ export default function App() {
               <p>{selected.description}</p>
 
               <div className="series-info">
-                <span>
-                  Audio: {selected.audioLanguage}
-                </span>
-
-                <span>
-                  Subtitles: {selected.subtitleLanguage}
-                </span>
-
-                {selected.ageRating && (
-                  <span>{selected.ageRating}</span>
-                )}
-
-                {selected.status && (
-                  <span>{selected.status}</span>
-                )}
+                <span>Audio: {selected.audioLanguage}</span>
+                <span>Subtitles: {selected.subtitleLanguage}</span>
+                {selected.ageRating && <span>{selected.ageRating}</span>}
+                {selected.status && <span>{selected.status}</span>}
               </div>
 
               <div className="episode-row">
                 <div>
                   <b>Episode {episode}</b>
-
                   <small>
                     <Clock3 size={12} />
                     {selected.minutes}
@@ -1735,16 +1868,12 @@ export default function App() {
                 </div>
 
                 <span>
-                  {selected.premium
-                    ? 'Premium series'
-                    : 'Free preview'}
+                  {selected.premium ? 'Premium series' : 'Free preview'}
                 </span>
               </div>
 
               {episodeLoading && (
-                <div className="empty">
-                  Loading episode...
-                </div>
+                <div className="empty">Loading episode...</div>
               )}
 
               <video
@@ -1756,18 +1885,18 @@ export default function App() {
                 playsInline
                 preload="metadata"
                 onTimeUpdate={handleVideoProgress}
-                onPause={e => {
-                  saveWatchHistory(
+                onPause={event => {
+                  void saveWatchHistory(
                     selected.id,
                     episode,
-                    e.currentTarget.currentTime
+                    event.currentTarget.currentTime
                   );
                 }}
-                onEnded={e => {
-                  saveWatchHistory(
+                onEnded={event => {
+                  void saveWatchHistory(
                     selected.id,
                     episode,
-                    e.currentTarget.currentTime
+                    event.currentTarget.currentTime
                   );
                 }}
               >
@@ -1786,9 +1915,7 @@ export default function App() {
                 className="primary wide"
                 onClick={() => {
                   if (selected.premium) {
-                    alert(
-                      'Premium checkout will be enabled with Telegram Stars.'
-                    );
+                    alert('Premium checkout will be enabled with Telegram Stars.');
                     return;
                   }
 
@@ -1804,16 +1931,12 @@ export default function App() {
                     }
 
                     video.play().catch(error =>
-                      console.error(
-                        'Playback error:',
-                        error
-                      )
+                      console.error('Playback error:', error)
                     );
                   }
                 }}
               >
                 <Play size={16} fill="currentColor" />
-
                 {selected.premium
                   ? 'Unlock episode'
                   : resumePosition > 0
@@ -1822,25 +1945,16 @@ export default function App() {
               </button>
 
               <div className="episode-list">
-                {Array.from(
-                  { length: selected.episodes },
-                  (_, i) => (
-                    <button
-                      className={
-                        episode === i + 1
-                          ? 'ep-active'
-                          : ''
-                      }
-                      key={i}
-                      disabled={episodeLoading}
-                      onClick={() =>
-                        loadEpisode(selected.id, i + 1)
-                      }
-                    >
-                      EP {i + 1}
-                    </button>
-                  )
-                )}
+                {Array.from({ length: selected.episodes }, (_, index) => (
+                  <button
+                    className={episode === index + 1 ? 'ep-active' : ''}
+                    key={index}
+                    disabled={episodeLoading}
+                    onClick={() => void loadEpisode(selected.id, index + 1)}
+                  >
+                    EP {index + 1}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
@@ -1849,3 +1963,4 @@ export default function App() {
     </div>
   );
 }
+
