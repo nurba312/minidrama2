@@ -925,4 +925,51 @@ nav button.nav-active {
   flex-shrink: 0;
 }
 
+/* SERIES MANAGEMENT */
+
+.admin-series-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.admin-form textarea,
+.admin-form select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px solid #39393f;
+  background: #09090b;
+  color: #fff;
+  font: inherit;
+  outline: none;
+}
+
+.admin-form textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.admin-form textarea:focus,
+.admin-form select:focus {
+  border-color: #A00010;
+}
+
+.admin-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #aaa;
+}
+
+.admin-form .admin-checkbox-label input {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  accent-color: #A00010;
+}
+
+
 
