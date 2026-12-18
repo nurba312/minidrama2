@@ -24,7 +24,9 @@ import {
   Users,
   Settings,
   ArrowLeft,
-  RefreshCw
+  RefreshCw,
+  Plus,
+  Trash2
 } from 'lucide-react';
 
 declare global {
@@ -50,6 +52,15 @@ type AdminInfo = {
   name: string;
   role: 'owner' | 'admin';
   permissions: string[];
+};
+
+type Administrator = {
+  id: number;
+  telegram_id: string;
+  display_name: string;
+  role: string;
+  created_at: string;
+  created_by: string;
 };
 
 type Series = {
@@ -93,6 +104,7 @@ export default function App() {
   const [episodeLoading, setEpisodeLoading] = useState(false);
 
   // VIDEO RESUME
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [resumePosition, setResumePosition] = useState(0);
   const [resumeReady, setResumeReady] = useState(false);
@@ -100,6 +112,7 @@ export default function App() {
   const savingProgress = useRef(false);
 
   // TELEGRAM AUTH
+
   const [telegramUser, setTelegramUser] =
     useState<TelegramUser | null>(null);
 
@@ -107,13 +120,53 @@ export default function App() {
     useState<AuthStatus>('checking');
 
   // ADMIN ACCESS
+
   const [adminInfo, setAdminInfo] =
     useState<AdminInfo | null>(null);
 
   const [adminChecking, setAdminChecking] = useState(false);
   const [adminError, setAdminError] = useState('');
 
+  // ADMINISTRATOR MANAGEMENT
+
+  const [adminSection, setAdminSection] = useState<
+    'main' | 'administrators'
+  >('main');
+
+  const [administrators, setAdministrators] =
+    useState<Administrator[]>([]);
+
+  const [administratorsLoading, setAdministratorsLoading] =
+    useState(false);
+
+  const [administratorError, setAdministratorError] =
+    useState('');
+
+  const [newAdminId, setNewAdminId] = useState('');
+  const [newAdminName, setNewAdminName] = useState('');
+
+  const [addingAdmin, setAddingAdmin] = useState(false);
+  const [removingAdminId, setRemovingAdminId] = useState('');
+
+  const [adminFormMessage, setAdminFormMessage] = useState('');
+
+  // API HELPER
+
+  const getTelegramHeaders = () => {
+    const initData = window.Telegram?.WebApp?.initData;
+
+    if (!initData) {
+      throw new Error('Telegram session missing. Reopen MiniDrama.');
+    }
+
+    return {
+      Authorization: `tma ${initData}`,
+      'Content-Type': 'application/json'
+    };
+  };
+
   // TELEGRAM AUTHENTICATION
+
   useEffect(() => {
     let active = true;
 
@@ -171,6 +224,7 @@ export default function App() {
   }, []);
 
   // CHECK ADMIN ROLE
+
   useEffect(() => {
     if (authStatus !== 'verified') {
       setAdminInfo(null);
@@ -185,16 +239,10 @@ export default function App() {
       setAdminError('');
 
       try {
-        const initData = window.Telegram?.WebApp?.initData;
-
-        if (!initData) {
-          throw new Error('Telegram session missing');
-        }
+        const headers = getTelegramHeaders();
 
         const response = await fetch(`${API_URL}/admin/me`, {
-          headers: {
-            Authorization: `tma ${initData}`
-          }
+          headers
         });
 
         if (response.status === 403) {
@@ -248,6 +296,7 @@ export default function App() {
   }, [authStatus]);
 
   // LOAD FAVORITES
+
   useEffect(() => {
     if (authStatus !== 'verified') return;
 
@@ -255,16 +304,10 @@ export default function App() {
 
     const loadFavorites = async () => {
       try {
-        const initData = window.Telegram?.WebApp?.initData;
-
-        if (!initData) {
-          throw new Error('Telegram session missing');
-        }
+        const headers = getTelegramHeaders();
 
         const response = await fetch(`${API_URL}/favorites`, {
-          headers: {
-            Authorization: `tma ${initData}`
-          }
+          headers
         });
 
         if (!response.ok) {
@@ -300,6 +343,7 @@ export default function App() {
   }, [authStatus]);
 
   // LOAD SERIES
+
   useEffect(() => {
     let active = true;
 
@@ -353,6 +397,7 @@ export default function App() {
   }, []);
 
   // LOAD GENRES
+
   useEffect(() => {
     let active = true;
 
@@ -389,21 +434,14 @@ export default function App() {
   }, []);
 
   // REFRESH ADMIN STATUS
+
   const refreshAdminStatus = async () => {
     setAdminChecking(true);
     setAdminError('');
 
     try {
-      const initData = window.Telegram?.WebApp?.initData;
-
-      if (!initData) {
-        throw new Error('Telegram session missing');
-      }
-
       const response = await fetch(`${API_URL}/admin/me`, {
-        headers: {
-          Authorization: `tma ${initData}`
-        }
+        headers: getTelegramHeaders()
       });
 
       if (response.status === 403) {
@@ -445,7 +483,178 @@ export default function App() {
     }
   };
 
+  // LOAD ADMINISTRATORS
+
+  const loadAdministrators = async () => {
+    if (adminInfo?.role !== 'owner') return;
+
+    setAdministratorsLoading(true);
+    setAdministratorError('');
+    setAdminFormMessage('');
+
+    try {
+      const response = await fetch(
+        `${API_URL}/admin/administrators`,
+        {
+          headers: getTelegramHeaders()
+        }
+      );
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          result.detail || 'Unable to load administrators'
+        );
+      }
+
+      setAdministrators(result.administrators || []);
+    } catch (error) {
+      console.error('Administrator loading error:', error);
+
+      setAdministratorError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to load administrators'
+      );
+    } finally {
+      setAdministratorsLoading(false);
+    }
+  };
+
+  // OPEN ADMINISTRATORS
+
+  const openAdministrators = () => {
+    if (adminInfo?.role !== 'owner') return;
+
+    setAdminSection('administrators');
+    setAdminFormMessage('');
+    setAdministratorError('');
+    setNewAdminId('');
+    setNewAdminName('');
+
+    void loadAdministrators();
+  };
+
+  // ADD ADMINISTRATOR
+
+  const createAdministrator = async (
+    event: SyntheticEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+
+    if (adminInfo?.role !== 'owner') return;
+
+    const telegramId = newAdminId.trim();
+    const displayName = newAdminName.trim();
+
+    if (!/^\d+$/.test(telegramId)) {
+      setAdministratorError('Telegram ID must contain digits only.');
+      return;
+    }
+
+    if (!displayName) {
+      setAdministratorError('Enter the administrator name.');
+      return;
+    }
+
+    setAddingAdmin(true);
+    setAdministratorError('');
+    setAdminFormMessage('');
+
+    try {
+      const response = await fetch(
+        `${API_URL}/admin/administrators`,
+        {
+          method: 'POST',
+          headers: getTelegramHeaders(),
+          body: JSON.stringify({
+            telegram_id: telegramId,
+            display_name: displayName
+          })
+        }
+      );
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          result.detail || 'Unable to add administrator'
+        );
+      }
+
+      setNewAdminId('');
+      setNewAdminName('');
+      setAdminFormMessage('Administrator successfully added.');
+
+      await loadAdministrators();
+    } catch (error) {
+      console.error('Administrator creation error:', error);
+
+      setAdministratorError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to add administrator'
+      );
+    } finally {
+      setAddingAdmin(false);
+    }
+  };
+
+  // REMOVE ADMINISTRATOR
+
+  const removeAdministrator = async (
+    administrator: Administrator
+  ) => {
+    if (adminInfo?.role !== 'owner') return;
+
+    const confirmed = window.confirm(
+      `Revoke administrator access for ${administrator.display_name} (${administrator.telegram_id})?`
+    );
+
+    if (!confirmed) return;
+
+    setRemovingAdminId(administrator.telegram_id);
+    setAdministratorError('');
+    setAdminFormMessage('');
+
+    try {
+      const response = await fetch(
+        `${API_URL}/admin/administrators/${encodeURIComponent(
+          administrator.telegram_id
+        )}`,
+        {
+          method: 'DELETE',
+          headers: getTelegramHeaders()
+        }
+      );
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          result.detail || 'Unable to remove administrator'
+        );
+      }
+
+      setAdminFormMessage('Administrator access revoked.');
+
+      await loadAdministrators();
+    } catch (error) {
+      console.error('Administrator deletion error:', error);
+
+      setAdministratorError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to remove administrator'
+      );
+    } finally {
+      setRemovingAdminId('');
+    }
+  };
+
   // SAVE OR REMOVE FAVORITE
+
   const toggleFav = async (id: string) => {
     if (authStatus !== 'verified') {
       setFavoriteError(
@@ -470,11 +679,7 @@ export default function App() {
     setFavoriteError('');
 
     try {
-      const initData = window.Telegram?.WebApp?.initData;
-
-      if (!initData) {
-        throw new Error('Telegram session missing');
-      }
+      const headers = getTelegramHeaders();
 
       const response = await fetch(
         wasFavorite
@@ -482,10 +687,7 @@ export default function App() {
           : `${API_URL}/favorites`,
         {
           method: wasFavorite ? 'DELETE' : 'POST',
-          headers: {
-            Authorization: `tma ${initData}`,
-            'Content-Type': 'application/json'
-          },
+          headers,
           ...(wasFavorite
             ? {}
             : {
@@ -525,6 +727,7 @@ export default function App() {
   };
 
   // LOAD WATCH HISTORY
+
   const loadWatchHistory = async (
     seriesId: string,
     episodeNumber: number
@@ -536,19 +739,11 @@ export default function App() {
     }
 
     try {
-      const initData = window.Telegram?.WebApp?.initData;
-
-      if (!initData) {
-        throw new Error('Telegram session missing');
-      }
+      const headers = getTelegramHeaders();
 
       const response = await fetch(
         `${API_URL}/watch-history/${encodeURIComponent(seriesId)}/${episodeNumber}`,
-        {
-          headers: {
-            Authorization: `tma ${initData}`
-          }
-        }
+        { headers }
       );
 
       if (!response.ok) {
@@ -575,6 +770,7 @@ export default function App() {
   };
 
   // SAVE WATCH HISTORY
+
   const saveWatchHistory = async (
     seriesId: string,
     episodeNumber: number,
@@ -594,16 +790,11 @@ export default function App() {
     savingProgress.current = true;
 
     try {
-      const initData = window.Telegram?.WebApp?.initData;
-
-      if (!initData) return;
+      const headers = getTelegramHeaders();
 
       const response = await fetch(`${API_URL}/watch-history`, {
         method: 'POST',
-        headers: {
-          Authorization: `tma ${initData}`,
-          'Content-Type': 'application/json'
-        },
+        headers,
         body: JSON.stringify({
           series_id: seriesId,
           episode_number: episodeNumber,
@@ -628,6 +819,7 @@ export default function App() {
   };
 
   // VIDEO PROGRESS
+
   const handleVideoProgress = (
     event: SyntheticEvent<HTMLVideoElement>
   ) => {
@@ -649,6 +841,7 @@ export default function App() {
   };
 
   // RESTORE VIDEO POSITION
+
   useEffect(() => {
     if (
       !resumeReady ||
@@ -698,6 +891,7 @@ export default function App() {
   ]);
 
   // FILTER CATALOG
+
   const shown = useMemo(
     () => series.filter(s =>
       (tab !== 'Favorites' || favorites.includes(s.id)) &&
@@ -708,6 +902,7 @@ export default function App() {
   );
 
   // LOAD EPISODE
+
   const loadEpisode = async (
     seriesId: string,
     episodeNumber: number
@@ -743,6 +938,7 @@ export default function App() {
   };
 
   // OPEN SERIES
+
   const open = async (s: Series) => {
     setSelected(s);
     setEpisode(1);
@@ -776,6 +972,7 @@ export default function App() {
   };
 
   // CLOSE SERIES
+
   const closeSeries = () => {
     if (selected && videoRef.current) {
       saveWatchHistory(
@@ -793,7 +990,176 @@ export default function App() {
     setResumeReady(false);
   };
 
+  // ADMINISTRATORS SCREEN
+
+  const renderAdministrators = () => (
+    <section className="profile admin-panel">
+      <button
+        className="icon-btn"
+        onClick={() => setAdminSection('main')}
+      >
+        <ArrowLeft size={18} />
+        Back to Admin Panel
+      </button>
+
+      <div className="admin-heading">
+        <div className="admin-avatar">
+          <Users size={32} />
+        </div>
+
+        <span className="eyebrow">
+          A.N. ENTERTAINMENT
+        </span>
+
+        <h2>Administrators</h2>
+
+        <p>Manage access to MiniDrama</p>
+      </div>
+
+      <div className="admin-card">
+        <div className="admin-card-head">
+          <Plus size={21} />
+          <b>Add administrator</b>
+        </div>
+
+        <form
+          className="admin-form"
+          onSubmit={createAdministrator}
+        >
+          <label htmlFor="new-admin-id">
+            Telegram ID
+          </label>
+
+          <input
+            id="new-admin-id"
+            type="text"
+            inputMode="numeric"
+            value={newAdminId}
+            onChange={event => setNewAdminId(event.target.value)}
+            placeholder="Enter Telegram ID"
+            required
+          />
+
+          <label htmlFor="new-admin-name">
+            Display name
+          </label>
+
+          <input
+            id="new-admin-name"
+            type="text"
+            value={newAdminName}
+            onChange={event => setNewAdminName(event.target.value)}
+            placeholder="Enter administrator name"
+            maxLength={80}
+            required
+          />
+
+          <button
+            className="primary wide"
+            type="submit"
+            disabled={addingAdmin}
+          >
+            <Plus size={17} />
+            {addingAdmin ? 'Adding...' : 'Add administrator'}
+          </button>
+        </form>
+      </div>
+
+      {adminFormMessage && (
+        <div className="admin-message success">
+          {adminFormMessage}
+        </div>
+      )}
+
+      {administratorError && (
+        <div className="admin-message error">
+          {administratorError}
+        </div>
+      )}
+
+      <div className="admin-list-heading">
+        <h3>Current administrators</h3>
+
+        <button
+          className="icon-btn"
+          onClick={loadAdministrators}
+          disabled={administratorsLoading}
+          aria-label="Refresh administrators"
+        >
+          <RefreshCw size={17} />
+        </button>
+      </div>
+
+      {administratorsLoading && (
+        <div className="empty">
+          Loading administrators...
+        </div>
+      )}
+
+      {!administratorsLoading &&
+        administrators.length === 0 &&
+        !administratorError && (
+          <div className="empty">
+            No administrators found.
+          </div>
+        )}
+
+      {!administratorsLoading &&
+        administrators.map(administrator => (
+          <div
+            className="admin-person"
+            key={administrator.telegram_id}
+          >
+            <div className="admin-person-info">
+              <div className="admin-person-avatar">
+                <User size={20} />
+              </div>
+
+              <div>
+                <b>{administrator.display_name}</b>
+
+                <span>
+                  ID: {administrator.telegram_id}
+                </span>
+
+                <small>
+                  Added:{' '}
+                  {administrator.created_at
+                    ? new Date(
+                        administrator.created_at
+                      ).toLocaleDateString()
+                    : 'Unknown'}
+                </small>
+              </div>
+            </div>
+
+            <button
+              className="admin-delete"
+              aria-label={`Remove ${administrator.display_name}`}
+              disabled={
+                removingAdminId === administrator.telegram_id
+              }
+              onClick={() =>
+                removeAdministrator(administrator)
+              }
+            >
+              {removingAdminId === administrator.telegram_id
+                ? <RefreshCw size={17} />
+                : <Trash2 size={17} />}
+            </button>
+          </div>
+        ))}
+
+      <div className="admin-note">
+        <ShieldCheck size={18} />
+        Only the owner can add or remove administrators.
+        The owner account cannot be removed here.
+      </div>
+    </section>
+  );
+
   // ADMIN PANEL
+
   const renderAdminPanel = () => {
     if (!adminInfo) {
       return (
@@ -816,6 +1182,13 @@ export default function App() {
           </div>
         </section>
       );
+    }
+
+    if (
+      adminInfo.role === 'owner' &&
+      adminSection === 'administrators'
+    ) {
+      return renderAdministrators();
     }
 
     const isOwner = adminInfo.role === 'owner';
@@ -898,12 +1271,16 @@ export default function App() {
 
           {isOwner && (
             <>
-              <div className="admin-feature">
+              <button
+                type="button"
+                className="admin-feature admin-feature-button"
+                onClick={openAdministrators}
+              >
                 <Users size={25} />
                 <b>Administrators</b>
                 <span>Manage admin access</span>
-                <small>Coming soon</small>
-              </div>
+                <small>Open management</small>
+              </button>
 
               <div className="admin-feature">
                 <Settings size={25} />
@@ -1057,7 +1434,10 @@ export default function App() {
 
               <button
                 className="primary"
-                onClick={() => setTab('Admin')}
+                onClick={() => {
+                  setAdminSection('main');
+                  setTab('Admin');
+                }}
               >
                 Open
               </button>
@@ -1065,9 +1445,9 @@ export default function App() {
           )}
 
           {adminError && (
-           <p className="muted">
-             Admin error: {adminError}
-           </p>
+            <p className="muted">
+              Admin error: {adminError}
+            </p>
           )}
 
           <p className="muted">Language · English</p>
@@ -1278,6 +1658,7 @@ export default function App() {
                 name === 'Discover' ? 'Home' : name
               );
 
+              setAdminSection('main');
               setGenre('All');
               setQuery('');
               setFavoriteError('');
