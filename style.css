@@ -775,3 +775,154 @@ nav button.nav-active {
     grid-template-columns: 1fr;
   }
 }
+/* ADMINISTRATOR MANAGEMENT */
+
+.admin-feature-button {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,.12);
+}
+
+.admin-feature-button:hover {
+  border-color: #A00010;
+}
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-form label {
+  color: #aaa;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.admin-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px solid #39393f;
+  background: #09090b;
+  color: #fff;
+  font: inherit;
+  outline: none;
+}
+
+.admin-form input:focus {
+  border-color: #A00010;
+}
+
+.admin-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 28px 0 14px;
+}
+
+.admin-list-heading h3 {
+  margin: 0;
+}
+
+.admin-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 1px solid #35353b;
+  border-radius: 16px;
+  background: #19191e;
+}
+
+.admin-person-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.admin-person-info > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.admin-person-info span,
+.admin-person-info small {
+  color: #999;
+  overflow-wrap: anywhere;
+}
+
+.admin-person-avatar {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #29292f;
+  color: #A00010;
+}
+
+.admin-delete {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(160,0,16,.4);
+  border-radius: 12px;
+  background: rgba(160,0,16,.12);
+  color: #e44;
+  cursor: pointer;
+}
+
+.admin-delete:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+.admin-message {
+  padding: 13px 15px;
+  margin-top: 12px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.admin-message.success {
+  background: rgba(50,190,120,.12);
+  color: #55d99a;
+}
+
+.admin-message.error {
+  background: rgba(220,50,50,.12);
+  color: #ff7777;
+}
+
+.admin-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 15px;
+  margin-top: 18px;
+  border-radius: 14px;
+  background: #19191e;
+  color: #aaa;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-note svg {
+  color: #A00010;
+  flex-shrink: 0;
+}
+
+
