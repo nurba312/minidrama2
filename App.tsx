@@ -1065,9 +1065,9 @@ export default function App() {
           )}
 
           {adminError && (
-            <p className="muted">
-              Admin status could not be checked.
-            </p>
+           <p className="muted">
+             Admin error: {adminError}
+           </p>
           )}
 
           <p className="muted">Language · English</p>
