@@ -619,3 +619,159 @@ nav button.nav-active {
     padding-right: 10px;
   }
 }
+
+
+/* MINIDRAMA ADMIN PANEL */
+
+.admin-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 28px 0;
+  padding: 18px;
+  border: 1px solid #38383d;
+  border-radius: 18px;
+  background: #17171b;
+}
+
+.admin-entry > div {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.admin-entry svg,
+.admin-card-head svg,
+.admin-heading svg {
+  color: #A00010;
+}
+
+.admin-entry span {
+  display: block;
+  margin-top: 5px;
+  color: #99999f;
+  font-size: 13px;
+}
+
+.admin-heading {
+  text-align: center;
+  padding: 30px 0;
+}
+
+.admin-avatar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 18px;
+  border-radius: 24px;
+  background: #19191e;
+  border: 1px solid #38383d;
+}
+
+.admin-card {
+  margin: 18px 0;
+  padding: 20px;
+  border: 1px solid #38383d;
+  border-radius: 18px;
+  background: #17171b;
+}
+
+.admin-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.admin-detail {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #303036;
+  font-size: 14px;
+}
+
+.admin-detail span {
+  color: #99999f;
+}
+
+.admin-role,
+.admin-status {
+  color: #d5d5d8;
+}
+
+.admin-status {
+  color: #62d69b;
+}
+
+.admin-section-title {
+  margin: 30px 0 15px;
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-feature {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 140px;
+  padding: 17px;
+  border: 1px solid #38383d;
+  border-radius: 17px;
+  background: #17171b;
+}
+
+.admin-feature svg {
+  color: #A00010;
+}
+
+.admin-feature span {
+  color: #99999f;
+  font-size: 12px;
+}
+
+.admin-feature small {
+  color: #A00010;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.permission-list {
+  display: grid;
+  gap: 12px;
+}
+
+.permission-list div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #c7c7cc;
+  font-size: 13px;
+}
+
+.permission-list svg {
+  color: #62d69b;
+  flex-shrink: 0;
+}
+
+.admin-panel .icon-btn {
+  margin-bottom: 18px;
+}
+
+.admin-panel .primary {
+  margin-top: 16px;
+}
+
+@media (max-width: 380px) {
+  .admin-grid {
+    grid-template-columns: 1fr;
+  }
+}
