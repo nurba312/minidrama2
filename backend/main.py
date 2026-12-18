@@ -21,7 +21,7 @@ logger = logging.getLogger("minidrama")
 
 app = FastAPI(
     title="MiniDrama API",
-    version="0.5.0"
+    version="0.6.0"
 )
 
 
@@ -55,7 +55,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -311,7 +311,6 @@ def admin_me(
 # ADMINISTRATOR MANAGEMENT
 # OWNER ONLY
 
-
 class AdminCreateRequest(BaseModel):
     telegram_id: str
     display_name: str
@@ -496,6 +495,307 @@ def delete_administrator(
         )
 
 
+# SERIES MANAGEMENT
+# ADMINS: READ, CREATE, UPDATE
+# OWNER: READ, CREATE, UPDATE, DELETE
+
+class SeriesCreateRequest(BaseModel):
+    title: str
+    description: str = ""
+    poster_url: str = ""
+    video_url: str = ""
+    episodes_count: int = 1
+    language: str = "Drama"
+    genre: str = "Drama"
+    audio_language: str = "Russian"
+    subtitle_language: str = "English"
+    release_year: int | None = None
+    rating: float | None = None
+    status: str = "published"
+    country: str = ""
+    age_rating: str = ""
+    is_premium: bool = False
+
+
+class SeriesUpdateRequest(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    poster_url: str | None = None
+    video_url: str | None = None
+    episodes_count: int | None = None
+    language: str | None = None
+    genre: str | None = None
+    audio_language: str | None = None
+    subtitle_language: str | None = None
+    release_year: int | None = None
+    rating: float | None = None
+    status: str | None = None
+    country: str | None = None
+    age_rating: str | None = None
+    is_premium: bool | None = None
+
+
+def validate_series_values(values: dict):
+    if "title" in values:
+        title = values["title"]
+
+        if not isinstance(title, str) or not title.strip():
+            raise HTTPException(
+                status_code=400,
+                detail="Series title is required"
+            )
+
+        if len(title.strip()) > 200:
+            raise HTTPException(
+                status_code=400,
+                detail="Series title is too long"
+            )
+
+        values["title"] = title.strip()
+
+    if "episodes_count" in values:
+        count = values["episodes_count"]
+
+        if count is not None and not 1 <= count <= 10000:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid episode count"
+            )
+
+    if "release_year" in values:
+        year = values["release_year"]
+
+        if year is not None and not 1888 <= year <= 2200:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid release year"
+            )
+
+    if "rating" in values:
+        rating = values["rating"]
+
+        if rating is not None and not 0 <= rating <= 10:
+            raise HTTPException(
+                status_code=400,
+                detail="Rating must be between 0 and 10"
+            )
+
+    for field in (
+        "description",
+        "poster_url",
+        "video_url",
+        "language",
+        "genre",
+        "audio_language",
+        "subtitle_language",
+        "status",
+        "country",
+        "age_rating"
+    ):
+        value = values.get(field)
+
+        if isinstance(value, str):
+            values[field] = value.strip()
+
+    return values
+
+
+@app.get("/admin/series")
+def list_series(
+    admin: dict = Depends(get_admin_user)
+):
+    db = get_supabase()
+
+    try:
+        result = (
+            db.table("series")
+            .select("*")
+            .order("created_at", desc=True)
+            .execute()
+        )
+
+        return {
+            "ok": True,
+            "series": result.data or []
+        }
+
+    except Exception:
+        logger.exception("Series list loading failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load series"
+        )
+
+
+@app.post("/admin/series")
+def create_series(
+    request: SeriesCreateRequest,
+    admin: dict = Depends(get_admin_user)
+):
+    values = validate_series_values(
+        request.dict(exclude_unset=True)
+    )
+
+    if not values.get("title"):
+        raise HTTPException(
+            status_code=400,
+            detail="Series title is required"
+        )
+
+    db = get_supabase()
+
+    try:
+        result = (
+            db.table("series")
+            .insert(values)
+            .execute()
+        )
+
+        if not result.data:
+            raise HTTPException(
+                status_code=500,
+                detail="Series was not created"
+            )
+
+        created = result.data[0]
+
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": admin["id"],
+            "action": "series_created",
+            "details": {
+                "series_id": created.get("id"),
+                "title": created.get("title")
+            }
+        }).execute()
+
+        return {
+            "ok": True,
+            "series": created
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        logger.exception("Series creation failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to create series"
+        )
+
+
+@app.put("/admin/series/{series_id}")
+def update_series(
+    series_id: UUID,
+    request: SeriesUpdateRequest,
+    admin: dict = Depends(get_admin_user)
+):
+    values = validate_series_values(
+        request.dict(exclude_unset=True)
+    )
+
+    if not values:
+        raise HTTPException(
+            status_code=400,
+            detail="No changes provided"
+        )
+
+    db = get_supabase()
+
+    try:
+        result = (
+            db.table("series")
+            .update(values)
+            .eq("id", str(series_id))
+            .execute()
+        )
+
+        if not result.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Series not found"
+            )
+
+        updated = result.data[0]
+
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": admin["id"],
+            "action": "series_updated",
+            "details": {
+                "series_id": str(series_id),
+                "fields": list(values.keys())
+            }
+        }).execute()
+
+        return {
+            "ok": True,
+            "series": updated
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        logger.exception("Series update failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to update series"
+        )
+
+
+@app.delete("/admin/series/{series_id}")
+def delete_series(
+    series_id: UUID,
+    owner: dict = Depends(get_owner_user)
+):
+    db = get_supabase()
+
+    try:
+        existing = (
+            db.table("series")
+            .select("id, title")
+            .eq("id", str(series_id))
+            .limit(1)
+            .execute()
+        )
+
+        if not existing.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Series not found"
+            )
+
+        series_record = existing.data[0]
+
+        db.table("series").delete().eq(
+            "id", str(series_id)
+        ).execute()
+
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": owner["id"],
+            "action": "series_deleted",
+            "details": {
+                "series_id": str(series_id),
+                "title": series_record.get("title")
+            }
+        }).execute()
+
+        return {
+            "ok": True,
+            "message": "Series deleted"
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        logger.exception("Series deletion failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to delete series"
+        )
+
+
 # HEALTH
 
 @app.get("/health")
@@ -503,7 +803,7 @@ def health():
     return {
         "ok": True,
         "service": "minidrama-api",
-        "version": "0.5.0"
+        "version": "0.6.0"
     }
 
 
