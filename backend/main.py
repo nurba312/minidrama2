@@ -206,6 +206,33 @@ def get_telegram_user(
 
 # ADMIN ACCESS CONTROL
 
+# ADMIN ACCESS CONTROL
+
+def get_owner_user(
+    user: dict = Depends(get_telegram_user)
+):
+    user_id = str(user["id"])
+
+    if not OWNER_TELEGRAM_ID:
+        raise HTTPException(
+            status_code=503,
+            detail="Owner configuration is missing"
+        )
+
+    if user_id != OWNER_TELEGRAM_ID:
+        raise HTTPException(
+            status_code=403,
+            detail="Owner access required"
+        )
+
+    return {
+        "id": user_id,
+        "name": "A.N",
+        "role": "owner",
+        "permissions": ["all"]
+    }
+
+
 def get_admin_user(
     user: dict = Depends(get_telegram_user)
 ):
@@ -225,10 +252,31 @@ def get_admin_user(
             "permissions": ["all"]
         }
 
-    if user_id in ADMIN_TELEGRAM_IDS:
+    db = get_supabase()
+
+    try:
+        result = (
+            db.table("admin_users")
+            .select("telegram_id, display_name, role")
+            .eq("telegram_id", user_id)
+            .eq("role", "admin")
+            .limit(1)
+            .execute()
+        )
+
+        if not result.data:
+            raise HTTPException(
+                status_code=403,
+                detail="Administrator access denied"
+            )
+
+        admin_record = result.data[0]
+
         return {
             "id": user_id,
-            "name": user.get("first_name", "Admin"),
+            "name": admin_record.get("display_name") or user.get(
+                "first_name", "Admin"
+            ),
             "role": "admin",
             "permissions": [
                 "series.read",
@@ -240,10 +288,15 @@ def get_admin_user(
             ]
         }
 
-    raise HTTPException(
-        status_code=403,
-        detail="Administrator access denied"
-    )
+    except HTTPException:
+        raise
+
+    except Exception:
+        logger.exception("Admin verification failed")
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to verify administrator access"
+        )
 
 
 @app.get("/admin/me")
@@ -254,7 +307,6 @@ def admin_me(
         "ok": True,
         "admin": admin
     }
-
 
 # HEALTH
 
