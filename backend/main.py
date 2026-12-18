@@ -796,6 +796,349 @@ def delete_series(
         )
 
 
+# EPISODES MANAGEMENT
+# ADMINS: READ, CREATE, UPDATE
+# OWNER: READ, CREATE, UPDATE, DELETE
+
+class EpisodeCreateRequest(BaseModel):
+    series_id: UUID
+    episode_number: int
+    title: str
+    video_url: str
+    subtitle_url: str = ""
+    duration_seconds: int | None = None
+
+
+class EpisodeUpdateRequest(BaseModel):
+    episode_number: int | None = None
+    title: str | None = None
+    video_url: str | None = None
+    subtitle_url: str | None = None
+    duration_seconds: int | None = None
+
+
+def validate_episode_values(values: dict):
+    if "episode_number" in values:
+        number = values["episode_number"]
+        if number is not None and not 1 <= number <= 10000:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid episode number"
+            )
+
+    if "title" in values:
+        title = values["title"]
+        if not isinstance(title, str) or not title.strip():
+            raise HTTPException(
+                status_code=400,
+                detail="Episode title is required"
+            )
+        if len(title.strip()) > 200:
+            raise HTTPException(
+                status_code=400,
+                detail="Episode title is too long"
+            )
+        values["title"] = title.strip()
+
+    for field in ("video_url", "subtitle_url"):
+        if field in values:
+            value = values[field]
+            if value is not None:
+                value = value.strip()
+                if len(value) > 2048:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"{field} is too long"
+                    )
+                values[field] = value
+
+    if "duration_seconds" in values:
+        duration = values["duration_seconds"]
+        if duration is not None and not 0 <= duration <= 86400:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid episode duration"
+            )
+
+    return values
+
+
+def check_episode_series(db, series_id: str):
+    result = (
+        db.table("series")
+        .select("id")
+        .eq("id", series_id)
+        .limit(1)
+        .execute()
+    )
+
+    if not result.data:
+        raise HTTPException(
+            status_code=404,
+            detail="Series not found"
+        )
+
+
+@app.get("/admin/series/{series_id}/episodes")
+def list_episodes(
+    series_id: UUID,
+    admin: dict = Depends(get_admin_user)
+):
+    db = get_supabase()
+
+    try:
+        check_episode_series(db, str(series_id))
+
+        result = (
+            db.table("episodes")
+            .select("*")
+            .eq("series_id", str(series_id))
+            .order("episode_number")
+            .execute()
+        )
+
+        return {
+            "ok": True,
+            "episodes": result.data or []
+        }
+
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Episode list loading failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load episodes"
+        )
+
+
+@app.post("/admin/episodes")
+def create_episode(
+    request: EpisodeCreateRequest,
+    admin: dict = Depends(get_admin_user)
+):
+    values = validate_episode_values(
+        request.dict(exclude_unset=True)
+    )
+
+    if not values.get("title"):
+        raise HTTPException(
+            status_code=400,
+            detail="Episode title is required"
+        )
+
+    if not values.get("video_url"):
+        raise HTTPException(
+            status_code=400,
+            detail="Video URL is required"
+        )
+
+    db = get_supabase()
+
+    try:
+        series_id = str(values["series_id"])
+        check_episode_series(db, series_id)
+
+        existing = (
+            db.table("episodes")
+            .select("id")
+            .eq("series_id", series_id)
+            .eq("episode_number", values["episode_number"])
+            .limit(1)
+            .execute()
+        )
+
+        if existing.data:
+            raise HTTPException(
+                status_code=409,
+                detail="This episode number already exists"
+            )
+
+        result = (
+            db.table("episodes")
+            .insert(values)
+            .execute()
+        )
+
+        if not result.data:
+            raise HTTPException(
+                status_code=500,
+                detail="Episode was not created"
+            )
+
+        created = result.data[0]
+
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": admin["id"],
+            "action": "episode_created",
+            "details": {
+                "episode_id": created.get("id"),
+                "series_id": series_id,
+                "episode_number": created.get("episode_number")
+            }
+        }).execute()
+
+        return {
+            "ok": True,
+            "episode": created
+        }
+
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Episode creation failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to create episode"
+        )
+
+
+@app.put("/admin/episodes/{episode_id}")
+def update_episode(
+    episode_id: int,
+    request: EpisodeUpdateRequest,
+    admin: dict = Depends(get_admin_user)
+):
+    values = validate_episode_values(
+        request.dict(exclude_unset=True)
+    )
+
+    if not values:
+        raise HTTPException(
+            status_code=400,
+            detail="No changes provided"
+        )
+
+    db = get_supabase()
+
+    try:
+        existing = (
+            db.table("episodes")
+            .select("*")
+            .eq("id", episode_id)
+            .limit(1)
+            .execute()
+        )
+
+        if not existing.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Episode not found"
+            )
+
+        current = existing.data[0]
+
+        if "episode_number" in values:
+            duplicate = (
+                db.table("episodes")
+                .select("id")
+                .eq("series_id", current["series_id"])
+                .eq("episode_number", values["episode_number"])
+                .neq("id", episode_id)
+                .limit(1)
+                .execute()
+            )
+
+            if duplicate.data:
+                raise HTTPException(
+                    status_code=409,
+                    detail="This episode number already exists"
+                )
+
+        result = (
+            db.table("episodes")
+            .update(values)
+            .eq("id", episode_id)
+            .execute()
+        )
+
+        if not result.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Episode not found"
+            )
+
+        updated = result.data[0]
+
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": admin["id"],
+            "action": "episode_updated",
+            "details": {
+                "episode_id": episode_id,
+                "fields": list(values.keys())
+            }
+        }).execute()
+
+        return {
+            "ok": True,
+            "episode": updated
+        }
+
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Episode update failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to update episode"
+        )
+
+
+@app.delete("/admin/episodes/{episode_id}")
+def delete_episode(
+    episode_id: int,
+    owner: dict = Depends(get_owner_user)
+):
+    db = get_supabase()
+
+    try:
+        existing = (
+            db.table("episodes")
+            .select("id, series_id, episode_number, title")
+            .eq("id", episode_id)
+            .limit(1)
+            .execute()
+        )
+
+        if not existing.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Episode not found"
+            )
+
+        episode_record = existing.data[0]
+
+        db.table("episodes").delete().eq(
+            "id", episode_id
+        ).execute()
+
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": owner["id"],
+            "action": "episode_deleted",
+            "details": {
+                "episode_id": episode_id,
+                "series_id": episode_record.get("series_id"),
+                "episode_number": episode_record.get("episode_number"),
+                "title": episode_record.get("title")
+            }
+        }).execute()
+
+        return {
+            "ok": True,
+            "message": "Episode deleted"
+        }
+
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Episode deletion failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to delete episode"
+        )
+
+
+
 # HEALTH
 
 @app.get("/health")
