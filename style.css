@@ -971,5 +971,78 @@ nav button.nav-active {
   accent-color: #A00010;
 }
 
+/* EPISODE MANAGEMENT */
 
+.admin-select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px solid #39393f;
+  background: #09090b;
+  color: #fff;
+  font: inherit;
+  outline: none;
+}
 
+.admin-select:focus {
+  border-color: #A00010;
+}
+
+.admin-form input[type="file"] {
+  padding: 12px;
+  color: #bdbdc4;
+  font-size: 13px;
+}
+
+.admin-form input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #292930;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-upload-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #35353b;
+  border-radius: 12px;
+  background: #101014;
+}
+
+.admin-upload-row span {
+  min-width: 0;
+  flex: 1;
+  color: #bdbdc4;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 13px;
+  border: 1px solid #484850;
+  border-radius: 10px;
+  background: #24242b;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondary-button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
