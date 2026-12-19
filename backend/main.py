@@ -1761,22 +1761,57 @@ MINIDRAMA_WEBAPP_URL = os.getenv(
     "https://minidrama2-ashen.vercel.app"
 ).strip()
 
+BOT_TEXTS = {
+    "ru": {
+        "welcome": "Добро пожаловать в MiniDrama! 🎬\n\nСмотри короткие сериалы, открывай новые истории и продолжай просмотр в любое время.",
+        "open": "🎬 Открыть MiniDrama",
+        "language": "🌐 Язык",
+        "help_button": "❔ Помощь",
+        "help": "MiniDrama — платформа коротких сериалов.\n\nОткрой приложение, чтобы смотреть сериалы и управлять своим профилем.",
+        "choose_language": "Выбери язык MiniDrama:"
+    },
+    "ky": {
+        "welcome": "MiniDrama'га кош келиңиз! 🎬\n\nКыска сериалдарды көрүп, жаңы окуяларды ачыңыз.",
+        "open": "🎬 MiniDrama ачуу",
+        "language": "🌐 Тил",
+        "help_button": "❔ Жардам",
+        "help": "MiniDrama — кыска сериалдар платформасы.\n\nСериалдарды көрүү жана профилди башкаруу үчүн колдонмону ачыңыз.",
+        "choose_language": "MiniDrama тилин тандаңыз:"
+    },
+    "en": {
+        "welcome": "Welcome to MiniDrama! 🎬\n\nWatch short series, discover new stories and continue watching anytime.",
+        "open": "🎬 Open MiniDrama",
+        "language": "🌐 Language",
+        "help_button": "❔ Help",
+        "help": "MiniDrama is a short-series platform.\n\nOpen the app to watch series and manage your profile.",
+        "choose_language": "Choose your MiniDrama language:"
+    },
+    "fr": {
+        "welcome": "Bienvenue sur MiniDrama ! 🎬\n\nRegardez des mini-séries et découvrez de nouvelles histoires.",
+        "open": "🎬 Ouvrir MiniDrama",
+        "language": "🌐 Langue",
+        "help_button": "❔ Aide",
+        "help": "MiniDrama est une plateforme de mini-séries.\n\nOuvrez l’application pour regarder des séries et gérer votre profil.",
+        "choose_language": "Choisissez la langue de MiniDrama :"
+    },
+    "es": {
+        "welcome": "¡Bienvenido a MiniDrama! 🎬\n\nMira miniseries, descubre nuevas historias y continúa viendo cuando quieras.",
+        "open": "🎬 Abrir MiniDrama",
+        "language": "🌐 Idioma",
+        "help_button": "❔ Ayuda",
+        "help": "MiniDrama es una plataforma de miniseries.\n\nAbre la aplicación para ver series y administrar tu perfil.",
+        "choose_language": "Elige el idioma de MiniDrama:"
+    }
+}
 
-def send_telegram_message(chat_id: int, text: str, reply_markup: dict | None = None):
+
+def telegram_api(method: str, payload: dict):
     if not BOT_TOKEN:
         logger.error("Telegram bot token is not configured")
-        return False
-
-    payload = {
-        "chat_id": chat_id,
-        "text": text,
-        "disable_web_page_preview": True
-    }
-    if reply_markup:
-        payload["reply_markup"] = reply_markup
+        return None
 
     request = urllib.request.Request(
-        f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+        f"https://api.telegram.org/bot{BOT_TOKEN}/{method}",
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST"
@@ -1784,10 +1819,55 @@ def send_telegram_message(chat_id: int, text: str, reply_markup: dict | None = N
     try:
         with urllib.request.urlopen(request, timeout=8) as response:
             result = json.loads(response.read().decode("utf-8"))
-            return bool(result.get("ok"))
+            return result if result.get("ok") else None
     except Exception:
-        logger.exception("Telegram message delivery failed")
-        return False
+        logger.exception("Telegram API call failed: %s", method)
+        return None
+
+
+def send_telegram_message(chat_id: int, text: str, reply_markup: dict | None = None):
+    payload = {
+        "chat_id": chat_id,
+        "text": text,
+        "disable_web_page_preview": True
+    }
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+    return telegram_api("sendMessage", payload) is not None
+
+
+def telegram_main_menu(language: str):
+    texts = BOT_TEXTS.get(language, BOT_TEXTS["ru"])
+    return {
+        "inline_keyboard": [
+            [{
+                "text": texts["open"],
+                "web_app": {"url": MINIDRAMA_WEBAPP_URL}
+            }],
+            [
+                {"text": texts["language"], "callback_data": "bot:language"},
+                {"text": texts["help_button"], "callback_data": "bot:help"}
+            ]
+        ]
+    }
+
+
+def telegram_language_menu():
+    return {
+        "inline_keyboard": [
+            [
+                {"text": "Кыргызча 🇰🇬", "callback_data": "bot:setlang:ky"},
+                {"text": "Русский 🇷🇺", "callback_data": "bot:setlang:ru"}
+            ],
+            [
+                {"text": "English 🇬🇧", "callback_data": "bot:setlang:en"},
+                {"text": "Français 🇫🇷", "callback_data": "bot:setlang:fr"}
+            ],
+            [
+                {"text": "Español 🇪🇸", "callback_data": "bot:setlang:es"}
+            ]
+        ]
+    }
 
 
 @app.post("/telegram/webhook")
@@ -1797,19 +1877,39 @@ def telegram_bot_webhook(
 ):
     if not TELEGRAM_WEBHOOK_SECRET:
         logger.error("TELEGRAM_WEBHOOK_SECRET is not configured")
-        raise HTTPException(
-            status_code=503,
-            detail="Telegram webhook is not configured"
-        )
+        raise HTTPException(status_code=503, detail="Telegram webhook is not configured")
 
-    if not hmac.compare_digest(
-        x_telegram_bot_api_secret_token,
-        TELEGRAM_WEBHOOK_SECRET
-    ):
-        raise HTTPException(
-            status_code=403,
-            detail="Invalid Telegram webhook secret"
-        )
+    if not hmac.compare_digest(x_telegram_bot_api_secret_token, TELEGRAM_WEBHOOK_SECRET):
+        raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret")
+
+    callback = update.get("callback_query")
+    if isinstance(callback, dict):
+        callback_id = callback.get("id")
+        callback_data = callback.get("data", "")
+        callback_message = callback.get("message") or {}
+        chat_id = (callback_message.get("chat") or {}).get("id")
+
+        if callback_id:
+            telegram_api("answerCallbackQuery", {"callback_query_id": callback_id})
+
+        if chat_id and callback_data == "bot:language":
+            send_telegram_message(
+                chat_id,
+                BOT_TEXTS["ru"]["choose_language"],
+                telegram_language_menu()
+            )
+        elif chat_id and callback_data == "bot:help":
+            send_telegram_message(chat_id, BOT_TEXTS["ru"]["help"])
+        elif chat_id and callback_data.startswith("bot:setlang:"):
+            language = callback_data.rsplit(":", 1)[-1]
+            if language in BOT_TEXTS:
+                texts = BOT_TEXTS[language]
+                send_telegram_message(
+                    chat_id,
+                    texts["welcome"],
+                    telegram_main_menu(language)
+                )
+        return {"ok": True}
 
     message = update.get("message") or update.get("edited_message")
     if not isinstance(message, dict):
@@ -1817,40 +1917,30 @@ def telegram_bot_webhook(
 
     chat = message.get("chat") or {}
     chat_id = chat.get("id")
-    chat_type = chat.get("type")
-    text_value = (message.get("text") or "").strip()
-
-    if not chat_id or chat_type != "private" or not text_value:
+    if not chat_id or chat.get("type") != "private":
         return {"ok": True}
 
-    command = text_value.split(maxsplit=1)[0].split("@", 1)[0].lower()
+    text_value = (message.get("text") or "").strip()
+    command = text_value.split(maxsplit=1)[0].split("@", 1)[0].lower() if text_value else ""
 
-    if command == "/start":
-        send_telegram_message(
-            chat_id,
-            "Добро пожаловать в MiniDrama! 🎬\n\n"
-            "Смотри короткие сериалы, открывай новые истории "
-            "и продолжай просмотр в любое время.",
-            {
-                "inline_keyboard": [[
-                    {
-                        "text": "🎬 Открыть MiniDrama",
-                        "web_app": {"url": MINIDRAMA_WEBAPP_URL}
-                    }
-                ]]
-            }
-        )
+    if command in ("/start", "/menu"):
+        language = (message.get("from") or {}).get("language_code", "ru").lower()
+        if language not in BOT_TEXTS:
+            language = "ru"
+        texts = BOT_TEXTS[language]
+        send_telegram_message(chat_id, texts["welcome"], telegram_main_menu(language))
     elif command in ("/help", "/about"):
+        send_telegram_message(chat_id, BOT_TEXTS["ru"]["help"], telegram_main_menu("ru"))
+    elif command in ("/language", "/lang"):
         send_telegram_message(
             chat_id,
-            "MiniDrama — платформа коротких сериалов.\n\n"
-            "Нажми «Открыть MiniDrama», чтобы перейти в приложение. "
-            "Чат поддержки подключим следующим этапом."
+            BOT_TEXTS["ru"]["choose_language"],
+            telegram_language_menu()
         )
     else:
         send_telegram_message(
             chat_id,
-            "Чтобы открыть MiniDrama, используй команду /start."
+            "Чтобы открыть меню MiniDrama, отправь /start."
         )
 
     return {"ok": True}
