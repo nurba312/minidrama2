@@ -486,7 +486,7 @@ export default function AdminEpisodes({
         <h2>{t('episodesManagement')}</h2>
 
         <p>
-          Add videos, subtitles and manage episodes
+          {t('episodeIntro')}
         </p>
       </div>
 
@@ -498,11 +498,11 @@ export default function AdminEpisodes({
 
         {seriesLoading ? (
           <div className="empty">
-            Loading series...
+            {t('loadingSeriesShort')}
           </div>
         ) : series.length === 0 ? (
           <div className="empty">
-            No series found. Create a series first.
+            {t('noSeriesCreate')}
           </div>
         ) : (
           <select
@@ -535,8 +535,8 @@ export default function AdminEpisodes({
 
               <b>
                 {editingId !== null
-                  ? 'Редактировать эпизод'
-                  : 'Добавить эпизод'}
+                  ? t('editEpisodeLabel')
+                  : t('addEpisodeLabel')}
               </b>
             </div>
 
@@ -573,7 +573,7 @@ export default function AdminEpisodes({
               />
 
               <label>
-                Video file (MP4, MOV, M4V, WEBM)
+                {t('videoFile')}
               </label>
 
               <input
@@ -601,8 +601,8 @@ export default function AdminEpisodes({
                       : <Upload size={16} />}
 
                     {uploading
-                      ? 'Загрузка...'
-                      : 'Загрузить видео'}
+                      ? t('uploading')
+                      : t('uploadVideoLabel')}
                   </button>
                 </div>
               )}
@@ -623,7 +623,7 @@ export default function AdminEpisodes({
               />
 
               <label>
-                English subtitles URL (VTT)
+                {t('subtitleLink')} (VTT)
               </label>
 
               <input
@@ -662,10 +662,10 @@ export default function AdminEpisodes({
                 <Save size={17} />
 
                 {loading
-                  ? 'Сохранение...'
+                  ? t('savingEpisode')
                   : editingId !== null
-                    ? 'Сохранить изменения'
-                    : 'Создать эпизод'}
+                    ? t('saveEpisodeChanges')
+                    : t('createEpisode')}
               </button>
 
               {editingId !== null && (
@@ -674,7 +674,7 @@ export default function AdminEpisodes({
                   type="button"
                   onClick={resetForm}
                 >
-                  Cancel editing
+                  {t('cancelEditingEpisode')}
                 </button>
               )}
             </form>
@@ -709,13 +709,13 @@ export default function AdminEpisodes({
 
           {episodesLoading && (
             <div className="empty">
-              Loading episodes...
+              {t('loadingEpisodes')}
             </div>
           )}
 
           {!episodesLoading && episodes.length === 0 && (
             <div className="empty">
-              No episodes yet. Add the first episode above.
+              {t('noEpisodes')}
             </div>
           )}
 
@@ -738,17 +738,17 @@ export default function AdminEpisodes({
                     <span>
                       {item.duration_seconds
                         ? `${Math.floor(item.duration_seconds / 60)} min`
-                        : 'Длительность не указана'}
+                        : t('durationMissing')}
                     </span>
 
                     <small>
                       {item.video_url
-                        ? 'Видео добавлено'
-                        : 'Видео отсутствует'}
+                        ? t('videoAdded')
+                        : t('videoMissing')}
 
                       {item.subtitle_url
-                        ? ' · Subtitles added'
-                        : ' · No subtitles'}
+                        ? ` · ${t('subtitlesAdded')}`
+                        : ` · ${t('noSubtitles')}`}
                     </small>
                   </div>
                 </div>
@@ -784,8 +784,7 @@ export default function AdminEpisodes({
 
       <div className="admin-note">
         <ShieldCheck size={18} />
-        Administrators can add and edit episodes.
-        Only the owner can delete episodes.
+        {t('episodePermissions')}
       </div>
     </section>
   );
