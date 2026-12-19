@@ -1917,11 +1917,23 @@ def telegram_bot_webhook(
 
     chat = message.get("chat") or {}
     chat_id = chat.get("id")
-    if not chat_id or chat.get("type") != "private":
+    if not chat_id:
         return {"ok": True}
 
     text_value = (message.get("text") or "").strip()
     command = text_value.split(maxsplit=1)[0].split("@", 1)[0].lower() if text_value else ""
+
+    # Group setup helper: lets the owner retrieve the admin group's chat ID.
+    if chat.get("type") in ("group", "supergroup"):
+        if command == "/groupid":
+            send_telegram_message(
+                chat_id,
+                f"MiniDrama admin group ID: {chat_id}"
+            )
+        return {"ok": True}
+
+    if chat.get("type") != "private":
+        return {"ok": True}
 
     if command in ("/start", "/menu"):
         language = (message.get("from") or {}).get("language_code", "ru").lower()
