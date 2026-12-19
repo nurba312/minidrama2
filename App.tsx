@@ -156,6 +156,77 @@ const translations: Record<AppLanguage, Record<string, string>> = {
   }
 };
 
+
+const extraTranslations: Record<AppLanguage, Record<string, string>> = {
+  ky: {
+    guest: 'Конок көрүүчү', adminPanel: 'Администратор панели', ownerAccess: 'Ээсинин мүмкүнчүлүгү',
+    administratorAccess: 'Администратор мүмкүнчүлүгү', checkingAdmin: 'Администратор мүмкүнчүлүгү текшерилүүдө...',
+    checkingPlatform: 'Платформанын абалы текшерилүүдө...', announcements: 'Жаңылыктар',
+    news: 'Жаңылыктар', newEpisodes: 'Жаңы эпизоддор', maintenanceCategory: 'Техникалык тейлөө',
+    management: 'Башкаруу', series: 'Сериалдар', contentManagement: 'Контентти башкаруу',
+    openSection: 'Бөлүмдү ачуу', episodesLabel: 'Эпизоддор', videoSubtitles: 'Видео жана субтитрлер',
+    statistics: 'Статистика', viewerActivity: 'Көрүүчүлөр жана контент активдүүлүгү',
+    openStatistics: 'Статистиканы ачуу', administrators: 'Администраторлор',
+    accessManagement: 'Мүмкүнчүлүктөрдү башкаруу', systemSettings: 'Системанын жөндөөлөрү',
+    platformOverview: 'Платформанын абалы жана активдүүлүк', openSettings: 'Жөндөөлөрдү ачуу',
+    yourPermissions: 'Сиздин укуктарыңыз', ownerFullAccess: 'Ээсинин толук мүмкүнчүлүгү. Сиз платформаны, администраторлорду жана системанын жөндөөлөрүн башкара аласыз.',
+    checking: 'Текшерилүүдө...', refreshAccess: 'Мүмкүнчүлүктү жаңылоо',
+    start: 'Башталышы', end: 'Аякташы', notSpecified: 'Көрсөтүлгөн эмес'
+  },
+  ru: {
+    checkingAdmin: 'Проверяем права администратора...', checkingPlatform: 'Проверяем состояние платформы...',
+    news: 'Новости', newEpisodes: 'Новые эпизоды', maintenanceCategory: 'Техобслуживание',
+    management: 'Управление', series: 'Сериалы', contentManagement: 'Управление контентом',
+    openSection: 'Открыть раздел', episodesLabel: 'Эпизоды', videoSubtitles: 'Видео и субтитры',
+    statistics: 'Статистика', viewerActivity: 'Зрители и активность контента',
+    openStatistics: 'Открыть статистику', administrators: 'Администраторы',
+    accessManagement: 'Управление доступом', systemSettings: 'Настройки системы',
+    platformOverview: 'Обзор платформы и активность', openSettings: 'Открыть настройки',
+    yourPermissions: 'Ваши права', ownerFullAccess: 'Полный доступ владельца. Вы можете управлять платформой, администраторами и настройками системы.',
+    checking: 'Проверка...', refreshAccess: 'Обновить доступ',
+    start: 'Начало', end: 'Окончание', notSpecified: 'Не указано'
+  },
+  en: {
+    checkingAdmin: 'Checking administrator access...', checkingPlatform: 'Checking platform status...',
+    news: 'News', newEpisodes: 'New episodes', maintenanceCategory: 'Maintenance',
+    management: 'Management', series: 'Series', contentManagement: 'Content management',
+    openSection: 'Open section', episodesLabel: 'Episodes', videoSubtitles: 'Videos and subtitles',
+    statistics: 'Statistics', viewerActivity: 'Viewers and content activity',
+    openStatistics: 'Open statistics', administrators: 'Administrators',
+    accessManagement: 'Access management', systemSettings: 'System settings',
+    platformOverview: 'Platform overview and activity', openSettings: 'Open settings',
+    yourPermissions: 'Your permissions', ownerFullAccess: 'Full owner access. You can manage the platform, administrators, and system settings.',
+    checking: 'Checking...', refreshAccess: 'Refresh access',
+    start: 'Start', end: 'End', notSpecified: 'Not specified'
+  },
+  fr: {
+    checkingAdmin: 'Vérification des droits administrateur...', checkingPlatform: 'Vérification de l’état de la plateforme...',
+    news: 'Actualités', newEpisodes: 'Nouveaux épisodes', maintenanceCategory: 'Maintenance',
+    management: 'Gestion', series: 'Séries', contentManagement: 'Gestion du contenu',
+    openSection: 'Ouvrir la section', episodesLabel: 'Épisodes', videoSubtitles: 'Vidéos et sous-titres',
+    statistics: 'Statistiques', viewerActivity: 'Audience et activité du contenu',
+    openStatistics: 'Ouvrir les statistiques', administrators: 'Administrateurs',
+    accessManagement: 'Gestion des accès', systemSettings: 'Paramètres système',
+    platformOverview: 'Vue d’ensemble et activité', openSettings: 'Ouvrir les paramètres',
+    yourPermissions: 'Vos autorisations', ownerFullAccess: 'Accès complet du propriétaire. Vous pouvez gérer la plateforme, les administrateurs et les paramètres système.',
+    checking: 'Vérification...', refreshAccess: 'Actualiser les accès',
+    start: 'Début', end: 'Fin', notSpecified: 'Non indiqué'
+  },
+  es: {
+    checkingAdmin: 'Comprobando los permisos de administrador...', checkingPlatform: 'Comprobando el estado de la plataforma...',
+    news: 'Noticias', newEpisodes: 'Nuevos episodios', maintenanceCategory: 'Mantenimiento',
+    management: 'Administración', series: 'Series', contentManagement: 'Gestión de contenido',
+    openSection: 'Abrir sección', episodesLabel: 'Episodios', videoSubtitles: 'Vídeos y subtítulos',
+    statistics: 'Estadísticas', viewerActivity: 'Audiencia y actividad del contenido',
+    openStatistics: 'Abrir estadísticas', administrators: 'Administradores',
+    accessManagement: 'Gestión de acceso', systemSettings: 'Configuración del sistema',
+    platformOverview: 'Resumen y actividad de la plataforma', openSettings: 'Abrir configuración',
+    yourPermissions: 'Tus permisos', ownerFullAccess: 'Acceso completo del propietario. Puedes administrar la plataforma, los administradores y la configuración del sistema.',
+    checking: 'Comprobando...', refreshAccess: 'Actualizar acceso',
+    start: 'Inicio', end: 'Fin', notSpecified: 'No especificado'
+  }
+};
+
 function detectAppLanguage(): AppLanguage {
   try {
     const saved = window.localStorage.getItem('minidrama-language');
@@ -339,7 +410,7 @@ export default function App() {
   const [tab, setTab] = useState('Home');
   const [appLanguage, setAppLanguage] = useState<AppLanguage>(detectAppLanguage);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
-  const t = (key: string) => translations[appLanguage][key] || translations.en[key] || key;
+  const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || key;
   const changeAppLanguage = (language: AppLanguage) => {
     setAppLanguage(language);
     window.localStorage.setItem('minidrama-language', language);
@@ -1490,7 +1561,7 @@ export default function App() {
         onClick={() => setAdminSection('main')}
       >
         <ArrowLeft size={18} />
-        Back to Admin Panel
+        {t('adminPanel')}
       </button>
 
       <div className="admin-heading">
@@ -2337,7 +2408,7 @@ export default function App() {
           <div className="admin-heading">
             <div className="admin-avatar"><Megaphone size={32} /></div>
             <span className="eyebrow">УПРАВЛЕНИЕ КОНТЕНТОМ</span>
-            <h2>Объявления</h2>
+            <h2>{t('announcements')}</h2>
             <p>Создание, публикация и управление объявлениями MiniDrama</p>
           </div>
           <form className="admin-card" onSubmit={saveAnnouncement} style={{ display: 'grid', gap: 12 }}>
@@ -2429,7 +2500,7 @@ export default function App() {
           </div>
         </div>
 
-        <h3 className="admin-section-title">Управление</h3>
+        <h3 className="admin-section-title">{t('management')}</h3>
 
         <div className="admin-grid">
           <button
@@ -2438,9 +2509,9 @@ export default function App() {
             onClick={openSeriesManagement}
           >
             <Film size={25} />
-            <b>Сериалы</b>
-            <span>Управление контентом</span>
-            <small>Открыть раздел</small>
+            <b>{t('series')}</b>
+            <span>{t('contentManagement')}</span>
+            <small>{t('openSection')}</small>
           </button>
 
           <button
@@ -2449,8 +2520,8 @@ export default function App() {
             onClick={openAnnouncements}
           >
             <Megaphone size={25} />
-            <b>Объявления</b>
-            <span>Новости и сообщения зрителям</span>
+            <b>{t('announcements')}</b>
+            <span>{t('news')} и сообщения зрителям</span>
             <small>Открыть раздел</small>
           </button>
 
@@ -2460,8 +2531,8 @@ export default function App() {
             onClick={() => setAdminSection('episodes')}
           >
             <Play size={25} />
-            <b>Эпизоды</b>
-            <span>Видео и субтитры</span>
+            <b>{t('episodesLabel')}</b>
+            <span>{t('videoSubtitles')}</span>
             <small>Открыть раздел</small>
           </button>
 
@@ -2473,9 +2544,9 @@ export default function App() {
                 onClick={openStatistics}
               >
                 <Users size={25} />
-                <b>Статистика</b>
-                <span>Зрители и активность контента</span>
-                <small>Открыть статистику</small>
+                <b>{t('statistics')}</b>
+                <span>{t('viewerActivity')}</span>
+                <small>{t('openStatistics')}</small>
               </button>
 
               <button
@@ -2484,8 +2555,8 @@ export default function App() {
                 onClick={openAdministrators}
               >
                 <Users size={25} />
-                <b>Администраторы</b>
-                <span>Управление доступом</span>
+                <b>{t('administrators')}</b>
+                <span>{t('accessManagement')}</span>
                 <small>Открыть раздел</small>
               </button>
 
@@ -2495,9 +2566,9 @@ export default function App() {
                 onClick={openSystemSettings}
               >
                 <Settings size={25} />
-                <b>Настройки системы</b>
-                <span>Обзор платформы и активность</span>
-                <small>Открыть настройки</small>
+                <b>{t('systemSettings')}</b>
+                <span>{t('platformOverview')}</span>
+                <small>{t('openSettings')}</small>
               </button>
             </>
           )}
@@ -2506,13 +2577,12 @@ export default function App() {
         <div className="admin-card">
           <div className="admin-card-head">
             <ShieldCheck size={20} />
-            <b>Ваши права</b>
+            <b>{t('yourPermissions')}</b>
           </div>
 
           {isOwner ? (
             <p className="muted">
-              Полный доступ владельца. Вы можете управлять платформой,
-              администраторами и настройками системы.
+              {t('ownerFullAccess')}
             </p>
           ) : (
             <div className="permission-list">
@@ -2534,20 +2604,20 @@ export default function App() {
           disabled={adminChecking}
         >
           <RefreshCw size={16} />
-          {adminChecking ? 'Проверка...' : 'Обновить доступ'}
+          {adminChecking ? t('checking') : t('refreshAccess')}
         </button>
       </section>
     );
   };
 
   if (maintenanceLoading && authStatus === 'checking') {
-    return <div className="app"><section className="profile"><h1>MiniDrama</h1><p>Проверка состояния платформы...</p></section></div>;
+    return <div className="app"><section className="profile"><h1>MiniDrama</h1><p>{t('checkingPlatform')}</p></section></div>;
   }
 
   if (maintenancePublic?.enabled && !adminInfo && !adminChecking) {
     const formatMaintenanceTime = (value: string | null) => value
       ? new Date(value).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' })
-      : 'Не указано';
+      : t('notSpecified');
     return (
       <div className="app" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
         <section className="profile" style={{ width: '100%', maxWidth: 560 }}>
@@ -2556,8 +2626,8 @@ export default function App() {
           <h1 style={{ fontSize: 'clamp(34px, 9vw, 54px)', margin: '18px 0' }}>{t('maintenance').toUpperCase()}</h1>
           <p style={{ fontSize: 18 }}>{maintenancePublic.message}</p>
           <div className="admin-card" style={{ padding: 20, marginTop: 24, textAlign: 'left' }}>
-            <div className="admin-detail"><span>Начало</span><b>{formatMaintenanceTime(maintenancePublic.starts_at)}</b></div>
-            <div className="admin-detail"><span>Окончание</span><b>{formatMaintenanceTime(maintenancePublic.ends_at)}</b></div>
+            <div className="admin-detail"><span>{t('start')}</span><b>{formatMaintenanceTime(maintenancePublic.starts_at)}</b></div>
+            <div className="admin-detail"><span>{t('end')}</span><b>{formatMaintenanceTime(maintenancePublic.ends_at)}</b></div>
           </div>
           <p className="muted">{t('backLater')}</p>
         </section>
@@ -2603,7 +2673,7 @@ export default function App() {
             {(telegramUser?.first_name || 'G')[0]}
           </div>
 
-          <h2>{telegramUser?.first_name || 'Guest viewer'}</h2>
+          <h2>{telegramUser?.first_name || t('guest')}</h2>
 
           <p>
             {telegramUser?.username
@@ -2644,7 +2714,7 @@ export default function App() {
           </div>
 
           {adminChecking && (
-            <p className="muted">Checking administrator access...</p>
+            <p className="muted">{t('checkingAdmin')}</p>
           )}
 
           {adminInfo && (
@@ -2652,11 +2722,11 @@ export default function App() {
               <div>
                 <ShieldCheck size={24} />
                 <div>
-                  <b>Admin Panel</b>
+                  <b>{t('adminPanel')}</b>
                   <span>
                     {adminInfo.role === 'owner'
-                      ? 'Owner access'
-                      : 'Administrator access'}
+                      ? t('ownerAccess')
+                      : t('administratorAccess')}
                   </span>
                 </div>
               </div>
@@ -2723,7 +2793,7 @@ export default function App() {
                       <b>{item.title}</b>
                     </div>
                     <p style={{ whiteSpace: 'pre-wrap', marginBottom: 8 }}>{item.message}</p>
-                    <small className="muted">{item.category === 'news' ? 'Новости' : item.category === 'new_episodes' ? 'Новые эпизоды' : 'Техобслуживание'}</small>
+                    <small className="muted">{item.category === 'news' ? t('news') : item.category === 'new_episodes' ? t('newEpisodes') : t('maintenanceCategory')}</small>
                   </article>
                 ))}
               </div>
@@ -2733,7 +2803,7 @@ export default function App() {
           <section className="content">
             <div className="section-head">
               <div>
-                <span className="eyebrow">HANDPICKED FOR YOU</span>
+                <span className="eyebrow">{appLanguage === 'ru' ? 'ПОДОБРАНО ДЛЯ ВАС' : appLanguage === 'ky' ? 'СИЗ ҮЧҮН ТАНДАЛДЫ' : appLanguage === 'fr' ? 'SÉLECTIONNÉ POUR VOUS' : appLanguage === 'es' ? 'SELECCIONADO PARA TI' : 'HANDPICKED FOR YOU'}</span>
                 <h2>{tab === 'Favorites' ? t('watchlist') : t('trending')}</h2>
               </div>
 
