@@ -132,6 +132,8 @@ type PlatformStatistics = {
   unique_play_viewers: number;
   top_series: Array<{ series_id: string; title: string; viewer_count: number; saved_positions: number; play_count: number }>;
   top_episodes: Array<{ series_id: string; title: string; episode_number: number; play_count: number }>;
+  daily_plays_7d: Array<{ date: string; count: number }>;
+  daily_plays_30d: Array<{ date: string; count: number }>;
 };
 
 type AuthStatus = 'checking' | 'verified' | 'guest' | 'error';
@@ -1722,6 +1724,54 @@ export default function App() {
                   <b>{platformStatistics.unique_play_viewers}</b>
                   <span>Уникальные зрители</span>
                 </div>
+              </div>
+              <div className="admin-list-heading">
+                <h3>Динамика просмотров за 7 дней</h3>
+              </div>
+              <div className="admin-card" style={{ padding: 16, overflow: 'hidden' }}>
+                <svg viewBox="0 0 340 170" role="img" aria-label="График запусков видео за последние 7 дней" style={{ width: '100%', height: 'auto', display: 'block' }}>
+                  {[25, 65, 105, 145].map(y => <line key={y} x1="8" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" />)}
+                  {platformStatistics.daily_plays_7d.map((item, index, arr) => {
+                    const x = 15 + index * (310 / Math.max(1, arr.length));
+                    const barWidth = 22;
+                    const max = Math.max(1, ...arr.map(day => day.count));
+                    const height = Math.max(item.count > 0 ? 4 : 0, (item.count / max) * 105);
+                    const y = 145 - height;
+                    return (
+                      <g key={item.date}>
+                        <rect x={x} y={y} width={barWidth} height={height} rx="3" fill="url(#episodeBarFront)" />
+                        <text x={x + barWidth / 2} y="162" textAnchor="middle" fill="#b9b9bf" fontSize="9">{item.date.slice(8)}</text>
+                        {item.count > 0 && <text x={x + barWidth / 2} y={Math.max(12, y - 5)} textAnchor="middle" fill="#f1f1f3" fontSize="9">{item.count}</text>}
+                      </g>
+                    );
+                  })}
+                </svg>
+                <small className="muted">Количество запусков видео по дням.</small>
+              </div>
+              <div className="admin-list-heading">
+                <h3>Динамика просмотров за 30 дней</h3>
+              </div>
+              <div className="admin-card" style={{ padding: 16, overflow: 'hidden' }}>
+                <svg viewBox="0 0 340 170" role="img" aria-label="График запусков видео за последние 30 дней" style={{ width: '100%', height: 'auto', display: 'block' }}>
+                  {[25, 65, 105, 145].map(y => <line key={y} x1="8" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" />)}
+                  {platformStatistics.daily_plays_30d.map((item, index, arr) => {
+                    const x = 10 + index * (320 / Math.max(1, arr.length));
+                    const max = Math.max(1, ...arr.map(day => day.count));
+                    const y = 145 - (item.count / max) * 105;
+                    const next = arr[index + 1];
+                    const nextX = next ? 10 + (index + 1) * (320 / Math.max(1, arr.length)) : x;
+                    const nextY = next ? 145 - (next.count / max) * 105 : y;
+                    return (
+                      <g key={item.date}>
+                        {next && <line x1={x} y1={y} x2={nextX} y2={nextY} stroke="#ff8b95" strokeWidth="2.5" strokeLinecap="round" />}
+                        <circle cx={x} cy={y} r="2.8" fill="#ffd1d5" />
+                      </g>
+                    );
+                  })}
+                  <text x="10" y="162" fill="#b9b9bf" fontSize="9">{platformStatistics.daily_plays_30d[0]?.date.slice(5) || ''}</text>
+                  <text x="330" y="162" textAnchor="end" fill="#b9b9bf" fontSize="9">{platformStatistics.daily_plays_30d[29]?.date.slice(5) || ''}</text>
+                </svg>
+                <small className="muted">Линия показывает ежедневные запуски видео за последний месяц.</small>
               </div>
               <div className="admin-list-heading">
                 <h3>Просмотры эпизодов</h3>
