@@ -2358,7 +2358,7 @@ export default function App() {
             <div className="admin-card" key={item.id} style={{ marginBottom: 12 }}>
               <div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status === 'published' ? 'ОПУБЛИКОВАНО' : 'ЧЕРНОВИК'}</span></div>
               <p style={{ whiteSpace: 'pre-wrap' }}>{item.message}</p>
-              <small className="muted">{item.category === 'news' ? 'Новости' : item.category === 'new_episodes' ? 'Новые эпизоды' : 'Техобслуживание'} · {new Date(item.created_at).toLocaleString('ru-RU')}</small>
+              <small className="muted">{item.category === 'news' ? t('announcements') : item.category === 'new_episodes' ? t('episodes') : t('maintenance')} · {new Date(item.created_at).toLocaleString('ru-RU')}</small>
               <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
                 <button type="button" className="secondary" onClick={() => editAnnouncement(item)}><Edit3 size={15} /> Изменить</button>
                 <button type="button" className="secondary" disabled={announcementDeleting === item.id} onClick={() => void deleteAnnouncement(item)}><Trash2 size={15} /> {announcementDeleting === item.id ? 'Удаление...' : 'Удалить'}</button>
@@ -2553,13 +2553,13 @@ export default function App() {
         <section className="profile" style={{ width: '100%', maxWidth: 560 }}>
           <div className="admin-avatar" style={{ margin: '0 auto 24px' }}><Settings size={38} /></div>
           <span className="eyebrow">MINIDRAMA</span>
-          <h1 style={{ fontSize: 'clamp(34px, 9vw, 54px)', margin: '18px 0' }}>ТЕХОБСЛУЖИВАНИЕ</h1>
+          <h1 style={{ fontSize: 'clamp(34px, 9vw, 54px)', margin: '18px 0' }}>{t('maintenance').toUpperCase()}</h1>
           <p style={{ fontSize: 18 }}>{maintenancePublic.message}</p>
           <div className="admin-card" style={{ padding: 20, marginTop: 24, textAlign: 'left' }}>
             <div className="admin-detail"><span>Начало</span><b>{formatMaintenanceTime(maintenancePublic.starts_at)}</b></div>
             <div className="admin-detail"><span>Окончание</span><b>{formatMaintenanceTime(maintenancePublic.ends_at)}</b></div>
           </div>
-          <p className="muted">Пожалуйста, вернитесь позже. Спасибо за понимание.</p>
+          <p className="muted">{t('backLater')}</p>
         </section>
       </div>
     );
@@ -2608,20 +2608,20 @@ export default function App() {
           <p>
             {telegramUser?.username
               ? '@' + telegramUser.username
-              : 'Your personal drama space'}
+               : t('personalSpace')}
           </p>
 
           {authStatus === 'verified' && (
-            <p className="muted">Telegram account verified</p>
+            <p className="muted">{t('verified')}</p>
           )}
 
           {authStatus === 'checking' && (
-            <p className="muted">Verifying Telegram account...</p>
+            <p className="muted">{t('verifying')}</p>
           )}
 
           {authStatus === 'error' && (
             <p className="muted">
-              Telegram verification failed. Reopen MiniDrama through Telegram.
+              {t('verifyFailed')}
             </p>
           )}
 
@@ -2630,7 +2630,7 @@ export default function App() {
             <div>
               <b>{t('premium')}</b>
               <span>
-                Unlock every episode and enjoy uninterrupted stories.
+                {t('premiumDescription')}
               </span>
             </div>
 
@@ -2639,7 +2639,7 @@ export default function App() {
                 alert('Payments will be connected in the next development stage.')
               }
             >
-              Explore
+              {t('explore')}
             </button>
           </div>
 
@@ -2668,7 +2668,7 @@ export default function App() {
                   setTab('Admin');
                 }}
               >
-                Open
+                {t('open')}
               </button>
             </div>
           )}
@@ -2686,21 +2686,20 @@ export default function App() {
         <>
           <section className="hero">
             <div className="hero-copy">
-              <span className="eyebrow">FEATURED SERIES · NEW</span>
+              <span className="eyebrow">{t('featured')}</span>
 
               <h1>
-                Stories that<br />
-                keep you watching.
+                {t('heroTitle')}
               </h1>
 
-              <p>Discover bite-sized dramas from around the world.</p>
+              <p>{t('heroDescription')}</p>
 
               <button
                 className="primary"
                 onClick={() => series[0] && open(series[0])}
               >
                 <Play size={16} fill="currentColor" />
-                Start watching
+                {t('startWatching')}
               </button>
             </div>
 
@@ -2735,10 +2734,10 @@ export default function App() {
             <div className="section-head">
               <div>
                 <span className="eyebrow">HANDPICKED FOR YOU</span>
-                <h2>{tab === 'Favorites' ? 'Your watchlist' : 'Trending now'}</h2>
+                <h2>{tab === 'Favorites' ? t('watchlist') : t('trending')}</h2>
               </div>
 
-              <span className="count">{shown.length} titles</span>
+              <span className="count">{shown.length}</span>
             </div>
 
             <div className="search">
@@ -2764,11 +2763,11 @@ export default function App() {
 
             {favoriteError && <div className="empty">{favoriteError}</div>}
 
-            {loading && <div className="empty">Загрузка сериалов...</div>}
+            {loading && <div className="empty">{t('loadingSeries')}</div>}
 
             {!loading && loadError && (
               <div className="empty">
-                Unable to load series.
+                {t('unableLoad')}
                 <p>{loadError}</p>
               </div>
             )}
@@ -2777,9 +2776,9 @@ export default function App() {
               <div className="empty">
                 {tab === 'Favorites'
                   ? favorites.length === 0
-                    ? 'Your watchlist is empty.'
-                    : 'No matching favorites found.'
-                  : 'No series found.'}
+                    ? t('emptyWatchlist')
+                    : t('noFavorites')
+                  : t('noSeries')}
               </div>
             )}
 
@@ -2911,7 +2910,7 @@ export default function App() {
 
               <div className="episode-row">
                 <div>
-                  <b>Episode {episode}</b>
+                  <b>{t('episode')} {episode}</b>
                   <small>
                     <Clock3 size={12} />
                     {selected.minutes}
@@ -2919,7 +2918,7 @@ export default function App() {
                 </div>
 
                 <span>
-                  {selected.premium ? 'Премиум-сериал' : 'Free preview'}
+                  {selected.premium ? t('premiumSeries') : t('freePreview')}
                 </span>
               </div>
 
@@ -2992,10 +2991,10 @@ export default function App() {
               >
                 <Play size={16} fill="currentColor" />
                 {selected.premium
-                  ? 'Unlock episode'
+                  ? t('unlockEpisode')
                   : resumePosition > 0
-                    ? 'Continue watching'
-                    : 'Play episode'}
+                    ? t('continueWatching')
+                    : t('playEpisode')}
               </button>
 
               <div className="episode-list">
