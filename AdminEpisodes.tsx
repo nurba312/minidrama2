@@ -53,7 +53,7 @@ const emptyForm: EpisodeForm = {
   duration_seconds: ''
 };
 
-export default function AdminEpisodes({
+export default function AdminЭпизоды({
   role,
   onBack,
   apiRequest
@@ -64,8 +64,8 @@ export default function AdminEpisodes({
   const [seriesLoading, setSeriesLoading] = useState(true);
   const [selectedSeriesId, setSelectedSeriesId] = useState('');
 
-  const [episodes, setEpisodes] = useState<Episode[]>([]);
-  const [episodesLoading, setEpisodesLoading] = useState(false);
+  const [episodes, setЭпизоды] = useState<Episode[]>([]);
+  const [episodesLoading, setЭпизодыLoading] = useState(false);
 
   const [form, setForm] = useState<EpisodeForm>({ ...emptyForm });
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -130,13 +130,13 @@ export default function AdminEpisodes({
     };
   }, []);
 
-  const loadEpisodes = async (seriesId: string) => {
+  const loadЭпизоды = async (seriesId: string) => {
     if (!seriesId) {
-      setEpisodes([]);
+      setЭпизоды([]);
       return;
     }
 
-    setEpisodesLoading(true);
+    setЭпизодыLoading(true);
     setError('');
 
     try {
@@ -146,7 +146,7 @@ export default function AdminEpisodes({
 
       const items = (result.episodes || []) as Episode[];
 
-      setEpisodes(items);
+      setЭпизоды(items);
 
       setForm(current =>
         editingId === null
@@ -163,17 +163,17 @@ export default function AdminEpisodes({
           : 'Unable to load episodes.'
       );
 
-      setEpisodes([]);
+      setЭпизоды([]);
     } finally {
-      setEpisodesLoading(false);
+      setЭпизодыLoading(false);
     }
   };
 
   useEffect(() => {
     if (selectedSeriesId) {
-      void loadEpisodes(selectedSeriesId);
+      void loadЭпизоды(selectedSeriesId);
     } else {
-      setEpisodes([]);
+      setЭпизоды([]);
     }
   }, [selectedSeriesId]);
 
@@ -226,7 +226,7 @@ export default function AdminEpisodes({
 
   const uploadVideo = async () => {
     if (!videoFile || !selectedSeriesId) {
-      setError('Choose a video file first.');
+      setError('Сначала выберите видеофайл.');
       return;
     }
 
@@ -244,7 +244,7 @@ export default function AdminEpisodes({
 
     if (!contentType) {
       setError(
-        'Supported video formats: MP4, MOV, M4V and WEBM.'
+        'Поддерживаемые форматы видео: MP4, MOV, M4V и WEBM.'
       );
       return;
     }
@@ -255,7 +255,7 @@ export default function AdminEpisodes({
       !Number.isInteger(episodeNumber) ||
       episodeNumber < 1
     ) {
-      setError('Enter a valid episode number before uploading.');
+      setError('Перед загрузкой укажите корректный номер эпизода.');
       return;
     }
 
@@ -310,13 +310,13 @@ export default function AdminEpisodes({
       setVideoFile(null);
 
       setMessage(
-        'Video uploaded. Save the episode to apply the video URL.'
+        'Видео загружено. Сохраните эпизод, чтобы применить ссылку.'
       );
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Video upload failed.'
+          : 'Не удалось загрузить видео.'
       );
     } finally {
       setUploading(false);
@@ -329,7 +329,7 @@ export default function AdminEpisodes({
     event.preventDefault();
 
     if (!selectedSeriesId) {
-      setError('Select a series first.');
+      setError('Сначала выберите сериал.');
       return;
     }
 
@@ -345,18 +345,18 @@ export default function AdminEpisodes({
       episodeNumber > 10000
     ) {
       setError(
-        'Episode number must be between 1 and 10000.'
+        'Номер эпизода должен быть от 1 до 10000.'
       );
       return;
     }
 
     if (!form.title.trim()) {
-      setError('Episode title is required.');
+      setError('Укажите название эпизода.');
       return;
     }
 
     if (!form.video_url.trim()) {
-      setError('Add a video URL or upload a video file.');
+      setError('Добавьте ссылку на видео или загрузите видеофайл.');
       return;
     }
 
@@ -369,7 +369,7 @@ export default function AdminEpisodes({
       )
     ) {
       setError(
-        'Duration must be between 0 and 86400 seconds.'
+        'Длительность должна быть от 0 до 86400 секунд.'
       );
       return;
     }
@@ -393,7 +393,7 @@ export default function AdminEpisodes({
           body: JSON.stringify(payload)
         });
 
-        setMessage('Episode updated successfully.');
+        setMessage('Эпизод успешно обновлён.');
       } else {
         await apiRequest('/admin/episodes', {
           method: 'POST',
@@ -403,13 +403,13 @@ export default function AdminEpisodes({
           })
         });
 
-        setMessage('Episode created successfully.');
+        setMessage('Эпизод успешно создан.');
       }
 
       setEditingId(null);
       setVideoFile(null);
 
-      await loadEpisodes(selectedSeriesId);
+      await loadЭпизоды(selectedSeriesId);
 
       setForm(current => ({
         ...emptyForm,
@@ -444,13 +444,13 @@ export default function AdminEpisodes({
         method: 'DELETE'
       });
 
-      setMessage('Episode deleted.');
+      setMessage('Эпизод удалён.');
 
       if (editingId === item.id) {
         setEditingId(null);
       }
 
-      await loadEpisodes(selectedSeriesId);
+      await loadЭпизоды(selectedSeriesId);
     } catch (err) {
       setError(
         err instanceof Error
@@ -469,7 +469,7 @@ export default function AdminEpisodes({
         onClick={onBack}
       >
         <ArrowLeft size={18} />
-        Back to Admin Panel
+        Назад в админ-панель
       </button>
 
       <div className="admin-heading">
@@ -484,7 +484,7 @@ export default function AdminEpisodes({
         <h2>Управление эпизодами</h2>
 
         <p>
-          Add videos, subtitles and manage episodes
+          Добавление видео, субтитров и управление эпизодами
         </p>
       </div>
 
@@ -496,11 +496,11 @@ export default function AdminEpisodes({
 
         {seriesLoading ? (
           <div className="empty">
-            Loading series...
+            Загрузка сериалов...
           </div>
         ) : series.length === 0 ? (
           <div className="empty">
-            No series found. Create a series first.
+            Сериалы не найдены. Сначала создайте сериал.
           </div>
         ) : (
           <select
@@ -533,8 +533,8 @@ export default function AdminEpisodes({
 
               <b>
                 {editingId !== null
-                  ? 'Edit episode'
-                  : 'Add new episode'}
+                  ? 'Редактировать эпизод'
+                  : 'Добавить эпизод'}
               </b>
             </div>
 
@@ -571,7 +571,7 @@ export default function AdminEpisodes({
               />
 
               <label>
-                Video file (MP4, MOV, M4V, WEBM)
+                Видеофайл (MP4, MOV, M4V, WEBM)
               </label>
 
               <input
@@ -599,8 +599,8 @@ export default function AdminEpisodes({
                       : <Upload size={16} />}
 
                     {uploading
-                      ? 'Uploading...'
-                      : 'Upload video'}
+                      ? 'Загрузка...'
+                      : 'Загрузить видео'}
                   </button>
                 </div>
               )}
@@ -621,7 +621,7 @@ export default function AdminEpisodes({
               />
 
               <label>
-                English subtitles URL (VTT)
+                Ссылка на английские субтитры (VTT)
               </label>
 
               <input
@@ -660,10 +660,10 @@ export default function AdminEpisodes({
                 <Save size={17} />
 
                 {loading
-                  ? 'Saving...'
+                  ? 'Сохранение...'
                   : editingId !== null
-                    ? 'Save changes'
-                    : 'Create episode'}
+                    ? 'Сохранить изменения'
+                    : 'Создать эпизод'}
               </button>
 
               {editingId !== null && (
@@ -672,7 +672,7 @@ export default function AdminEpisodes({
                   type="button"
                   onClick={resetForm}
                 >
-                  Cancel editing
+                  Отменить редактирование
                 </button>
               )}
             </form>
@@ -696,10 +696,10 @@ export default function AdminEpisodes({
             <button
               className="icon-btn"
               onClick={() =>
-                void loadEpisodes(selectedSeriesId)
+                void loadЭпизоды(selectedSeriesId)
               }
               disabled={episodesLoading}
-              aria-label="Refresh episodes"
+              aria-label="Обновить список эпизодов"
             >
               <RefreshCw size={17} />
             </button>
@@ -707,13 +707,13 @@ export default function AdminEpisodes({
 
           {episodesLoading && (
             <div className="empty">
-              Loading episodes...
+              Загрузка эпизодов...
             </div>
           )}
 
           {!episodesLoading && episodes.length === 0 && (
             <div className="empty">
-              No episodes yet. Add the first episode above.
+              Эпизодов пока нет. Добавьте первый эпизод выше.
             </div>
           )}
 
@@ -730,23 +730,23 @@ export default function AdminEpisodes({
 
                   <div>
                     <b>
-                      EP {item.episode_number}: {item.title}
+                      ЭП {item.episode_number}: {item.title}
                     </b>
 
                     <span>
                       {item.duration_seconds
                         ? `${Math.floor(item.duration_seconds / 60)} min`
-                        : 'Duration not set'}
+                        : 'Длительность не указана'}
                     </span>
 
                     <small>
                       {item.video_url
-                        ? 'Video added'
-                        : 'Video missing'}
+                        ? 'Видео добавлено'
+                        : 'Видео отсутствует'}
 
                       {item.subtitle_url
-                        ? ' · Subtitles added'
-                        : ' · No subtitles'}
+                        ? ' · Субтитры добавлены'
+                        : ' · Без субтитров'}
                     </small>
                   </div>
                 </div>
@@ -754,7 +754,7 @@ export default function AdminEpisodes({
                 <div className="admin-series-actions">
                   <button
                     className="icon-btn"
-                    aria-label={`Edit episode ${item.episode_number}`}
+                    aria-label={`Редактировать эпизод ${item.episode_number}`}
                     onClick={() => startEdit(item)}
                   >
                     <Edit3 size={17} />
@@ -782,8 +782,8 @@ export default function AdminEpisodes({
 
       <div className="admin-note">
         <ShieldCheck size={18} />
-        Administrators can add and edit episodes.
-        Only the owner can delete episodes.
+        Администраторы могут добавлять и редактировать эпизоды.
+        Удалять эпизоды может только владелец.
       </div>
     </section>
   );
