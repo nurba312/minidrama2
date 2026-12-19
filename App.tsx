@@ -1661,6 +1661,15 @@ export default function App() {
     }
 
     if (adminSection === 'statistics' && adminInfo.role === 'owner') {
+      const maxEpisodePlays = Math.max(
+        1,
+        ...(platformStatistics?.top_episodes || []).map(item => item.play_count)
+      );
+      const maxSeriesViewers = Math.max(
+        1,
+        ...(platformStatistics?.top_series || []).map(item => item.viewer_count)
+      );
+
       return (
         <section className="profile admin-panel">
           <button className="icon-btn" onClick={() => setAdminSection('main')}>
@@ -1715,45 +1724,80 @@ export default function App() {
                 </div>
               </div>
               <div className="admin-list-heading">
-                <h3>Самые просматриваемые эпизоды</h3>
+                <h3>График просмотров эпизодов</h3>
               </div>
               {platformStatistics.top_episodes.length === 0 ? (
-                <div className="empty">No video play events recorded yet.</div>
-              ) : platformStatistics.top_episodes.map((item, index) => (
+                <div className="empty">Запусков видео пока нет.</div>
+              ) : (
+                <div className="admin-card" style={{ gap: 16 }}>
+                  {platformStatistics.top_episodes.map((item, index) => (
+                    <div key={`${item.series_id}-${item.episode_number}`} style={{ display: 'grid', gap: 7 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14 }}>
+                        <b style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{index + 1}. {item.title} · эпизод {item.episode_number}</b>
+                        <b style={{ flexShrink: 0 }}>{item.play_count}</b>
+                      </div>
+                      <div style={{ height: 10, background: '#303035', borderRadius: 99, overflow: 'hidden' }}>
+                        <div style={{ width: `${Math.max(3, (item.play_count / maxEpisodePlays) * 100)}%`, height: '100%', background: '#A00010', borderRadius: 99 }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="admin-list-heading">
+                <h3>Популярность сериалов</h3>
+              </div>
+              {platformStatistics.top_series.length === 0 ? (
+                <div className="empty">Данных о просмотрах сериалов пока нет.</div>
+              ) : (
+                <div className="admin-card" style={{ gap: 16 }}>
+                  {platformStatistics.top_series.map((item, index) => (
+                    <div key={item.series_id} style={{ display: 'grid', gap: 7 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14 }}>
+                        <b style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{index + 1}. {item.title}</b>
+                        <b style={{ flexShrink: 0 }}>{item.viewer_count}</b>
+                      </div>
+                      <div style={{ height: 10, background: '#303035', borderRadius: 99, overflow: 'hidden' }}>
+                        <div style={{ width: `${Math.max(3, (item.viewer_count / maxSeriesViewers) * 100)}%`, height: '100%', background: '#A00010', borderRadius: 99 }} />
+                      </div>
+                      <small className="muted">{item.play_count} запусков · {item.saved_positions} сохранённых позиций</small>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {platformStatistics.top_episodes.map((item, index) => (
                 <div className="admin-person" key={`${item.series_id}-${item.episode_number}`}>
                   <div className="admin-person-info">
                     <div className="admin-person-avatar"><Play size={19} /></div>
                     <div>
                       <b>{index + 1}. {item.title}</b>
-                      <span>Episode {item.episode_number}</span>
-                      <small>{item.play_count} plays</small>
+                      <span>Эпизод {item.episode_number}</span>
+                      <small>{item.play_count} запусков</small>
                     </div>
                   </div>
                 </div>
               ))}
               <div className="admin-list-heading">
-                <h3>Популярные сериалы</h3>
                 <button className="icon-btn" onClick={() => void loadPlatformStatistics()} disabled={statisticsLoading} aria-label="Refresh statistics">
                   <RefreshCw size={17} />
                 </button>
               </div>
               {platformStatistics.top_series.length === 0 ? (
-                <div className="empty">No viewing activity recorded yet.</div>
+                <div className="empty">Данных о просмотрах пока нет.</div>
               ) : platformStatistics.top_series.map((item, index) => (
                 <div className="admin-person" key={item.series_id}>
                   <div className="admin-person-info">
                     <div className="admin-person-avatar"><Film size={19} /></div>
                     <div>
                       <b>{index + 1}. {item.title}</b>
-                      <span>{item.viewer_count} known viewers</span>
-                      <small>{item.saved_positions} saved episode positions</small>
+                      <span>{item.viewer_count} зрителей</span>
+                      <small>{item.saved_positions} сохранённых позиций просмотра</small>
                     </div>
                   </div>
                 </div>
               ))}
               <div className="admin-note">
                 <ShieldCheck size={18} />
-                Play counts are recorded when a verified viewer starts an episode. Replays in the same open episode session are counted once.
+                Запуск учитывается, когда авторизованный зритель начинает смотреть эпизод. Повторный запуск в рамках одной открытой сессии считается один раз.
               </div>
             </>
           )}
