@@ -706,6 +706,18 @@ def check_episode_series(db, series_id: str):
             status_code=404,
             detail="Series not found"
         )
+def sync_series_episodes_count(db, series_id: str):
+    result = (
+        db.table("episodes")
+        .select("id", count="exact")
+        .eq("series_id", series_id)
+        .execute()
+    )
+    episodes_count = result.count or 0
+    db.table("series").update({
+        "episodes_count": episodes_count
+    }).eq("id", series_id).execute()
+    return episodes_count
 @app.get("/admin/series/{series_id}/episodes")
 def list_episodes(
     series_id: UUID,
@@ -721,6 +733,7 @@ def list_episodes(
             .order("episode_number")
             .execute()
         )
+        sync_series_episodes_count(db, str(series_id))
         return {
             "ok": True,
             "episodes": result.data or []
@@ -779,6 +792,7 @@ def create_episode(
                 detail="Episode was not created"
             )
         created = result.data[0]
+        sync_series_episodes_count(db, series_id)
         db.table("admin_audit_logs").insert({
             "actor_telegram_id": admin["id"],
             "action": "episode_created",
@@ -899,6 +913,7 @@ def delete_episode(
         db.table("episodes").delete().eq(
             "id", episode_id
         ).execute()
+        sync_series_episodes_count(db, str(episode_record["series_id"]))
         db.table("admin_audit_logs").insert({
             "actor_telegram_id": owner["id"],
             "action": "episode_deleted",
