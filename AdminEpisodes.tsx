@@ -43,6 +43,7 @@ type Props = {
   role: 'owner' | 'admin';
   onBack: () => void;
   apiRequest: (path: string, options?: RequestInit) => Promise<any>;
+  t: (key: string) => string;
 };
 
 const emptyForm: EpisodeForm = {
@@ -56,7 +57,8 @@ const emptyForm: EpisodeForm = {
 export default function AdminEpisodes({
   role,
   onBack,
-  apiRequest
+  apiRequest,
+  t
 }: Props) {
   const isOwner = role === 'owner';
 
@@ -481,7 +483,7 @@ export default function AdminEpisodes({
           A.N. ENTERTAINMENT
         </span>
 
-        <h2>Управление эпизодами</h2>
+        <h2>{t('episodesManagement')}</h2>
 
         <p>
           Add videos, subtitles and manage episodes
@@ -491,7 +493,7 @@ export default function AdminEpisodes({
       <div className="admin-card">
         <div className="admin-card-head">
           <Film size={21} />
-          <b>Выберите сериал</b>
+          <b>{t('selectSeries')}</b>
         </div>
 
         {seriesLoading ? (
@@ -542,7 +544,7 @@ export default function AdminEpisodes({
               className="admin-form"
               onSubmit={saveEpisode}
             >
-              <label>Номер эпизода *</label>
+              <label>{t('episodeNumber')} *</label>
 
               <input
                 type="number"
@@ -558,14 +560,14 @@ export default function AdminEpisodes({
                 required
               />
 
-              <label>Название эпизода *</label>
+              <label>{t('episodeTitle')} *</label>
 
               <input
                 value={form.title}
                 onChange={event =>
                   updateField('title', event.target.value)
                 }
-                placeholder="Episode title"
+                placeholder={t('episodeTitle')}
                 maxLength={200}
                 required
               />
@@ -605,7 +607,7 @@ export default function AdminEpisodes({
                 </div>
               )}
 
-              <label>Ссылка на видео *</label>
+              <label>{t('videoLink')} *</label>
 
               <input
                 type="url"
@@ -636,7 +638,7 @@ export default function AdminEpisodes({
                 placeholder="https://..."
               />
 
-              <label>Длительность в секундах</label>
+              <label>{t('durationSeconds')}</label>
 
               <input
                 type="number"
@@ -691,7 +693,7 @@ export default function AdminEpisodes({
           )}
 
           <div className="admin-list-heading">
-            <h3>Эпизоды</h3>
+            <h3>{t('episodesList')}</h3>
 
             <button
               className="icon-btn"
@@ -699,7 +701,7 @@ export default function AdminEpisodes({
                 void loadEpisodes(selectedSeriesId)
               }
               disabled={episodesLoading}
-              aria-label="Refresh episodes"
+              aria-label={t('refresh')}
             >
               <RefreshCw size={17} />
             </button>
@@ -754,7 +756,7 @@ export default function AdminEpisodes({
                 <div className="admin-series-actions">
                   <button
                     className="icon-btn"
-                    aria-label={`Edit episode ${item.episode_number}`}
+                    aria-label={`${t('editEpisode')} ${item.episode_number}`}
                     onClick={() => startEdit(item)}
                   >
                     <Edit3 size={17} />
@@ -763,7 +765,7 @@ export default function AdminEpisodes({
                   {isOwner && (
                     <button
                       className="admin-delete"
-                      aria-label={`Delete episode ${item.episode_number}`}
+                      aria-label={`${t('deleteEpisode')} ${item.episode_number}`}
                       disabled={deletingId === item.id}
                       onClick={() =>
                         void deleteEpisode(item)
