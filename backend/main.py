@@ -822,6 +822,71 @@ def admin_statistics(
             detail="Unable to load platform statistics"
         )
 
+class MaintenanceSettingsRequest(BaseModel):
+    enabled: bool
+    message: str = "MiniDrama временно на техобслуживании."
+    starts_at: str | None = None
+    ends_at: str | None = None
+
+
+def get_maintenance_settings(db):
+    result = (
+        db.table("platform_settings")
+        .select("maintenance_enabled, maintenance_message, maintenance_start, maintenance_end, updated_at")
+        .eq("id", 1)
+        .limit(1)
+        .execute()
+    )
+    row = result.data[0] if result.data else {}
+    return {
+        "enabled": bool(row.get("maintenance_enabled", False)),
+        "message": row.get("maintenance_message") or "MiniDrama временно на техобслуживании.",
+        "starts_at": row.get("maintenance_start"),
+        "ends_at": row.get("maintenance_end"),
+        "updated_at": row.get("updated_at")
+    }
+
+
+@app.get("/maintenance")
+def public_maintenance_status():
+    try:
+        return {"ok": True, "maintenance": get_maintenance_settings(get_supabase())}
+    except Exception:
+        logger.exception("Maintenance status loading failed")
+        raise HTTPException(status_code=503, detail="Maintenance status unavailable")
+
+
+@app.get("/admin/system/maintenance")
+def admin_get_maintenance(owner: dict = Depends(get_owner_user)):
+    try:
+        return {"ok": True, "maintenance": get_maintenance_settings(get_supabase())}
+    except Exception:
+        logger.exception("Maintenance settings loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load maintenance settings")
+
+
+@app.put("/admin/system/maintenance")
+def admin_update_maintenance(
+    payload: MaintenanceSettingsRequest,
+    owner: dict = Depends(get_owner_user)
+):
+    db = get_supabase()
+    try:
+        db.table("platform_settings").upsert({
+            "id": 1,
+            "maintenance_enabled": payload.enabled,
+            "maintenance_message": payload.message.strip() or "MiniDrama временно на техобслуживании.",
+            "maintenance_start": payload.starts_at,
+            "maintenance_end": payload.ends_at,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_by": str(owner.get("id", ""))
+        }).execute()
+        return {"ok": True, "maintenance": get_maintenance_settings(db)}
+    except Exception:
+        logger.exception("Maintenance settings update failed")
+        raise HTTPException(status_code=500, detail="Unable to update maintenance settings")
+
+
 # OWNER SYSTEM OVERVIEW
 
 @app.get("/admin/system/overview")
