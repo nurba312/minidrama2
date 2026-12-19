@@ -1842,12 +1842,17 @@ export default function App() {
                         <stop offset="100%" stopColor="#210005" />
                       </linearGradient>
                     </defs>
-                    {[35, 75, 115, 155].map(y => (
-                      <line key={y} x1="8" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" />
-                    ))}
+                    {[0, 1, 2, 3].map(tick => {
+                      const step = Math.max(1, Math.ceil(maxEpisodePlays / 3));
+                      const y = 37 + tick * 39;
+                      return <g key={tick}>
+                        <line x1="38" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" />
+                        <text x="30" y={y + 3} textAnchor="end" fill="#b9b9bf" fontSize="10">{step * (3 - tick)}</text>
+                      </g>;
+                    })}
                     {platformStatistics.top_episodes.slice(0, 8).map((item, index) => {
                       const count = platformStatistics.top_episodes.slice(0, 8).length;
-                      const x = 15 + index * (310 / Math.max(1, count));
+                      const x = 42 + index * (290 / Math.max(1, count));
                       const barWidth = Math.min(24, 230 / Math.max(1, count));
                       const height = Math.max(5, (item.play_count / maxEpisodePlays) * 118);
                       const y = 155 - height;
@@ -1862,7 +1867,7 @@ export default function App() {
                     })}
                     <polyline
                       points={platformStatistics.top_episodes.slice(0, 8).map((item, index, arr) => {
-                        const x = 15 + index * (310 / Math.max(1, arr.length));
+                        const x = 42 + index * (290 / Math.max(1, arr.length));
                         const barWidth = Math.min(24, 230 / Math.max(1, arr.length));
                         const y = 155 - Math.max(5, (item.play_count / maxEpisodePlays) * 118);
                         return `${x + barWidth / 2},${Math.max(10, y - 12)}`;
@@ -1870,7 +1875,7 @@ export default function App() {
                       fill="none" stroke="#ff8b95" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
                     />
                     {platformStatistics.top_episodes.slice(0, 8).map((item, index, arr) => {
-                      const x = 15 + index * (310 / Math.max(1, arr.length));
+                      const x = 42 + index * (290 / Math.max(1, arr.length));
                       const barWidth = Math.min(24, 230 / Math.max(1, arr.length));
                       const y = 155 - Math.max(5, (item.play_count / maxEpisodePlays) * 118);
                       return <circle key={`dot-${item.series_id}-${item.episode_number}`} cx={x + barWidth / 2} cy={Math.max(10, y - 12)} r="3" fill="#ffd1d5" />;
@@ -1901,7 +1906,14 @@ export default function App() {
                         <stop offset="100%" stopColor="#210005" />
                       </linearGradient>
                     </defs>
-                    {[35, 75, 115, 155].map(y => <line key={y} x1="8" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" />)}
+                    {[0, 1, 2, 3].map(tick => {
+                      const step = Math.max(1, Math.ceil(maxSeriesViewers / 3));
+                      const y = 37 + tick * 39;
+                      return <g key={tick}>
+                        <line x1="38" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" />
+                        <text x="30" y={y + 3} textAnchor="end" fill="#b9b9bf" fontSize="10">{step * (3 - tick)}</text>
+                      </g>;
+                    })}
                     {platformStatistics.top_series.slice(0, 8).map((item, index, arr) => {
                       const x = 15 + index * (310 / Math.max(1, arr.length));
                       const barWidth = Math.min(34, 230 / Math.max(1, arr.length));
