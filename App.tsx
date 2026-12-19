@@ -109,7 +109,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Stories that keep you watching.', heroDescription: 'Discover bite-sized dramas from around the world.',
     startWatching: 'Start watching', removeFavorite: 'Remove from favorites',
     saveFavorite: 'Save to favorites', audio: 'Audio', subtitles: 'Subtitles',
-    episode: 'Episode', freePreview: 'Free preview', premiumSeries: 'Premium series',
+    episode: 'Episode', freePreview: 'Free preview', premiumSeries: '{t('premiumSeriesLabel')}',
     loadingEpisode: 'Loading episode...', unlockEpisode: 'Unlock episode',
     continueWatching: 'Continue watching', playEpisode: 'Play episode',
     maintenance: 'Under maintenance', backLater: 'Please come back later. Thank you for understanding.'
@@ -268,6 +268,300 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     adminError: 'Error de administrador', paymentsLater: 'Los pagos se conectarán en la siguiente etapa de desarrollo.',
     premiumCheckout: 'El pago Premium estará disponible con Telegram Stars.',
     selectedForYou: 'SELECCIONADO PARA TI', selectedEpisodes: 'EPISODIOS'
+  }
+};
+
+
+const adminTranslations: Record<AppLanguage, Record<string, string>> = {
+  ky: {
+    back: 'Артка', addAdministrator: 'Администратор кошуу', displayName: 'Көрсөтүлүүчү аты',
+    enterTelegramId: 'Telegram ID киргизиңиз', enterAdminName: 'Администратордун атын киргизиңиз',
+    adding: 'Кошулууда...', currentAdministrators: 'Учурдагы администраторлор',
+    loadingAdministrators: 'Администраторлор жүктөлүүдө...', noAdministrators: 'Администраторлор табылган жок.',
+    added: 'Кошулган:', unknown: 'Белгисиз', onlyOwnerAdmins: 'Администраторлорду ээси гана кошо же өчүрө алат. Ээсинин аккаунтун бул жерден өчүрүүгө болбойт.',
+    seriesManagement: 'Сериалдарды башкаруу', addManageContent: 'MiniDrama контентин кошуу жана башкаруу',
+    editSeries: 'Сериалды түзөтүү', addSeries: 'Сериал кошуу', seriesTitle: 'Сериалдын аталышы',
+    description: 'Сүрөттөмө', posterLink: 'Постердин шилтемеси', episodeCount: 'Эпизоддордун саны',
+    genre: 'Жанр', languageLabel: 'Тил', audioLanguage: 'Үн тили', subtitleLanguage: 'Субтитр тили',
+    releaseYear: 'Чыккан жылы', rating: 'Рейтинг (0–10)', status: 'Статус', published: 'Жарыяланган',
+    draft: 'Долбоор', comingSoon: 'Жакында', completed: 'Аяктаган', country: 'Өлкө',
+    ageRating: 'Жаш курак рейтинги', premiumSeriesLabel: 'Премиум сериал', saving: 'Сакталууда...',
+    saveChanges: 'Өзгөртүүлөрдү сактоо', createSeries: 'Сериал түзүү', cancelEditing: 'Түзөтүүнү токтотуу',
+    existingSeries: 'Учурдагы сериалдар', loadingSeriesAdmin: 'Сериалдар жүктөлүүдө...',
+    noSeriesAdmin: 'Сериалдар табылган жок.', episodesWord: 'эпизод', onlyAdminsEdit: 'Администраторлор сериалдарды түзүп жана түзөтө алышат. Сериалдарды ээси гана өчүрө алат.',
+    adminRequired: 'Администратор мүмкүнчүлүгү талап кылынат', noAdminRights: 'Telegram аккаунтуңузда администратор укуктары жок.',
+    ownerManagement: 'ЭЭСИНИН БАШКАРУУСУ', systemSettingsTitle: 'Системанын жөндөөлөрү',
+    systemOverview: 'MiniDrama платформасынын абалы жана акыркы аракеттер', loadingSystem: 'Система маалыматы жүктөлүүдө...',
+    systemStatus: 'Системанын абалы', working: 'Иштеп жатат', notWorking: 'Иштебей жатат',
+    connected: 'Туташкан', error: 'Ката', videoStorage: 'Видео сактагыч',
+    maintenanceMode: 'Техникалык тейлөө режими', maintenanceDescription: 'Көрүүчүлөр тейлөө барагын көрүшөт. Ээлер жана администраторлор панелге жана видео жүктөөгө кире алышат.',
+    loadingSettings: 'Жөндөөлөр жүктөлүүдө...', enableMaintenance: 'Техникалык тейлөөнү күйгүзүү',
+    viewerMessage: 'Көрүүчүлөр үчүн билдирүү', maintenanceStart: 'Тейлөөнүн башталышы',
+    maintenanceEnd: 'Тейлөөнүн аякташы', totalSeries: 'Жалпы сериалдар', totalEpisodes: 'Жалпы эпизоддор',
+    latestActions: 'Акыркы аракеттер', noActions: 'Азырынча аракеттер жок.',
+    ownerOnlyRead: 'Бул бөлүм платформа ээсине гана жеткиликтүү. Маалымат көрүү үчүн гана.',
+    savingMaintenance: 'Сакталууда...', saveMaintenance: 'Тейлөө режимин сактоо',
+    analyticsOwner: 'ЭЭСИНИН АНАЛИТИКАСЫ', statisticsTitle: 'Статистика',
+    viewingActivity: 'Көрүүлөр боюнча платформанын активдүүлүгү', loadingStatistics: 'Статистика жүктөлүүдө...',
+    knownViewers: 'Белгилүү көрүүчүлөр', active7: 'Акыркы 7 күндөгү активдүү көрүүчүлөр',
+    active30: 'Акыркы 30 күндөгү активдүү көрүүчүлөр', savedPositions: 'Сакталган көрүү позициялары',
+    favoritesCount: 'Тандалгандар', totalVideoStarts: 'Видео баштоолордун жалпы саны',
+    uniqueViewers: 'Уникалдуу көрүүчүлөр', viewingDynamics: 'Көрүүлөрдүн динамикасы',
+    days7: '7 күн', days30: '30 күн', videoStarts7: 'Акыркы 7 күндөгү видео баштоолордун саны.',
+    dailyVideoStarts30: 'Акыркы 30 күндөгү күнүмдүк видео баштоолор.',
+    episodeViews: 'Эпизоддордун көрүүлөрү', noVideoStarts: 'Азырынча видео баштоолор жок.',
+    episodePopularity: 'Эпизоддордун популярдуулугу', starts: 'Баштоолор',
+    episodeChart: 'Эпизоддордун баштоолор диаграммасы', episodeChartNote: 'Ар бир тилкенин астында эпизод номери көрсөтүлгөн. Эң көп көрүлгөн 8 эпизодго чейин көрсөтүлөт.',
+    seriesPopularity: 'Сериалдардын популярдуулугу', noSeriesViews: 'Сериал көрүүлөрү боюнча маалымат азырынча жок.',
+    viewersBySeries: 'Сериалдар боюнча көрүүчүлөр', viewers: 'Көрүүчүлөр',
+    seriesChart: 'Сериалдар боюнча көрүүчүлөр диаграммасы', viewerShort: 'көрүүчү',
+    playTrackingNote: 'Кирген көрүүчү эпизодду көрө баштаганда эсептелет. Бир ачык сессиядагы кайталап баштоо бир жолу эсептелет.',
+    backAdmin: 'Администратор панелине кайтуу', contentManagementTitle: 'КОНТЕНТТИ БАШКАРУУ',
+    announcementsManagement: 'MiniDrama жарыяларын түзүү, жарыялоо жана башкаруу',
+    editAnnouncement: 'Жарыяны түзөтүү', newAnnouncement: 'Жаңы жарыя', announcementTitle: 'Аталышы',
+    announcementExample: 'Мисалы: Жаңы сериал жеткиликтүү', announcementText: 'Жарыянын тексти',
+    writeViewerMessage: 'Көрүүчүлөр үчүн билдирүү жазыңыз...', category: 'Категория',
+    announcementStatus: 'Статус', startDisplay: 'Көрсөтүүнүн башталышы (милдеттүү эмес)',
+    endDisplay: 'Көрсөтүүнүн аякташы (милдеттүү эмес)', cancelEdit: 'Түзөтүүнү жокко чыгаруу',
+    allAnnouncements: 'Бардык жарыялар', refresh: 'Жаңылоо', loadingAnnouncements: 'Жарыялар жүктөлүүдө...',
+    noAnnouncements: 'Азырынча жарыялар жок.', publishedStatus: 'ЖАРЫЯЛАНДЫ', draftStatus: 'ДОЛБООР',
+    edit: 'Түзөтүү', deleting: 'Өчүрүлүүдө...', delete: 'Өчүрүү',
+    announcementPermissions: 'Ээлер жана кадимки администраторлор жарыяларды башкарууда бирдей укуктарга ээ.',
+    accountAccess: 'Аккаунтка кирүү', name: 'Аты', role: 'Ролу', confirmed: 'Ырасталды',
+    openSection: 'Бөлүмдү ачуу', remove: 'Өчүрүү', refreshSystem: 'Системанын маалыматын жаңылоо',
+    refreshSeries: 'Сериалдарды жаңылоо', refreshAdministrators: 'Администраторлорду жаңылоо'
+  },
+  ru: {
+    back: 'Назад', addAdministrator: 'Добавить администратора', displayName: 'Отображаемое имя',
+    enterTelegramId: 'Введите Telegram ID', enterAdminName: 'Введите имя администратора',
+    adding: 'Добавление...', currentAdministrators: 'Текущие администраторы',
+    loadingAdministrators: 'Загрузка администраторов...', noAdministrators: 'Администраторы не найдены.',
+    added: 'Добавлен:', unknown: 'Неизвестно', onlyOwnerAdmins: 'Только владелец может добавлять и удалять администраторов. Аккаунт владельца нельзя удалить здесь.',
+    seriesManagement: 'Управление сериалами', addManageContent: 'Добавление и управление контентом MiniDrama',
+    editSeries: 'Редактировать сериал', addSeries: 'Добавить сериал', seriesTitle: 'Название сериала',
+    description: 'Описание', posterLink: 'Ссылка на постер', episodeCount: 'Количество эпизодов',
+    genre: 'Жанр', languageLabel: 'Язык', audioLanguage: 'Язык озвучки', subtitleLanguage: 'Язык субтитров',
+    releaseYear: 'Год выпуска', rating: 'Рейтинг (0–10)', status: 'Статус', published: 'Опубликован',
+    draft: 'Черновик', comingSoon: 'Скоро', completed: 'Завершён', country: 'Страна',
+    ageRating: 'Возрастной рейтинг', premiumSeriesLabel: 'Премиум-сериал', saving: '{t('savingMaintenance')}',
+    saveChanges: 'Сохранить изменения', createSeries: 'Создать сериал', cancelEditing: '{t('cancelEdit')}',
+    existingSeries: 'Существующие сериалы', loadingSeriesAdmin: 'Загрузка сериалов...',
+    noSeriesAdmin: 'Сериалы не найдены.', episodesWord: 'эпизодов', onlyAdminsEdit: 'Администраторы могут создавать и редактировать сериалы. Удалять сериалы может только владелец.',
+    adminRequired: 'Требуется доступ администратора', noAdminRights: 'У вашей учётной записи Telegram нет прав администратора.',
+    ownerManagement: '{t('ownerManagement')}', systemSettingsTitle: 'Настройки системы',
+    systemOverview: 'Обзор платформы MiniDrama и последние действия', loadingSystem: '{t('loadingSystem')}',
+    systemStatus: 'Состояние системы', working: 'Работает', notWorking: 'Не работает',
+    connected: 'Подключено', error: 'Ошибка', videoStorage: 'Видеохранилище',
+    maintenanceMode: 'Режим технического обслуживания', maintenanceDescription: '{t('maintenanceDescription')}',
+    loadingSettings: '{t('loadingSettings')}', enableMaintenance: 'Включить техобслуживание',
+    viewerMessage: 'Сообщение для зрителей', maintenanceStart: 'Начало обслуживания',
+    maintenanceEnd: 'Окончание обслуживания', totalSeries: 'Всего сериалов', totalEpisodes: 'Всего эпизодов',
+    latestActions: 'Последние действия', noActions: 'Действий пока нет.',
+    ownerOnlyRead: '{t('ownerOnlyRead')}',
+    savingMaintenance: 'Сохранение...', saveMaintenance: '{t('saveMaintenance')}',
+    analyticsOwner: '{t('analyticsOwner')}', statisticsTitle: 'Статистика',
+    viewingActivity: 'Активность платформы по данным просмотров', loadingStatistics: '{t('loadingStatistics')}',
+    knownViewers: 'Известные зрители', active7: 'Активные зрители · 7 дней',
+    active30: 'Активные зрители · 30 дней', savedPositions: 'Сохранённые позиции просмотра',
+    favoritesCount: 'Избранное', totalVideoStarts: 'Всего запусков видео',
+    uniqueViewers: 'Уникальные зрители', viewingDynamics: 'Динамика просмотров',
+    days7: '7 дней', days30: '30 дней', videoStarts7: '{t('videoStarts7')}',
+    dailyVideoStarts30: '{t('dailyVideoStarts30')}',
+    episodeViews: 'Просмотры эпизодов', noVideoStarts: 'Запусков видео пока нет.',
+    episodePopularity: 'Популярность эпизодов', starts: 'Запуски',
+    episodeChart: 'Столбчатая диаграмма запусков эпизодов', episodeChartNote: '{t('episodeChartNote')}',
+    seriesPopularity: 'Популярность сериалов', noSeriesViews: 'Данных о просмотрах сериалов пока нет.',
+    viewersBySeries: 'Зрители по сериалам', viewers: 'Зрители',
+    seriesChart: 'Столбчатая диаграмма зрителей по сериалам', viewerShort: 'зр.',
+    playTrackingNote: '{t('playTrackingNote')}',
+    backAdmin: '{t('backAdmin')}', contentManagementTitle: 'УПРАВЛЕНИЕ КОНТЕНТОМ',
+    announcementsManagement: '{t('announcementsManagement')}',
+    editAnnouncement: 'Редактировать объявление', newAnnouncement: 'Новое объявление', announcementTitle: 'Заголовок',
+    announcementExample: 'Например: Новый сериал уже доступен', announcementText: 'Текст объявления',
+    writeViewerMessage: 'Напишите сообщение для зрителей...', category: 'Категория',
+    announcementStatus: 'Статус', startDisplay: 'Начало показа (необязательно)',
+    endDisplay: 'Окончание показа (необязательно)', cancelEdit: 'Отменить редактирование',
+    allAnnouncements: 'Все объявления', refresh: 'Обновить', loadingAnnouncements: '{t('loadingAnnouncements')}',
+    noAnnouncements: '{t('noAnnouncements')}', publishedStatus: 'ОПУБЛИКОВАНО', draftStatus: 'ЧЕРНОВИК',
+    edit: 'Изменить', deleting: 'Удаление...', delete: 'Удалить',
+    announcementPermissions: '{t('announcementPermissions')}',
+    accountAccess: 'Доступ к аккаунту', name: 'Имя', role: 'Роль', confirmed: 'Подтверждён',
+    openSection: 'Открыть раздел', remove: 'Удалить', refreshSystem: 'Обновить сведения о системе',
+    refreshSeries: 'Обновить сериалы', refreshAdministrators: 'Обновить администраторов'
+  },
+  en: {
+    back: 'Back', addAdministrator: 'Add administrator', displayName: 'Display name',
+    enterTelegramId: 'Enter Telegram ID', enterAdminName: 'Enter administrator name',
+    adding: 'Adding...', currentAdministrators: 'Current administrators',
+    loadingAdministrators: 'Loading administrators...', noAdministrators: 'No administrators found.',
+    added: 'Added:', unknown: 'Unknown', onlyOwnerAdmins: 'Only the owner can add or remove administrators. The owner account cannot be removed here.',
+    seriesManagement: 'Series management', addManageContent: 'Add and manage MiniDrama content',
+    editSeries: 'Edit series', addSeries: 'Add series', seriesTitle: 'Series title',
+    description: 'Description', posterLink: 'Poster URL', episodeCount: 'Number of episodes',
+    genre: 'Genre', languageLabel: 'Language', audioLanguage: 'Audio language', subtitleLanguage: 'Subtitle language',
+    releaseYear: 'Release year', rating: 'Rating (0–10)', status: 'Status', published: 'Published',
+    draft: 'Draft', comingSoon: 'Coming soon', completed: 'Completed', country: 'Country',
+    ageRating: 'Age rating', premiumSeriesLabel: 'Premium series', saving: 'Saving...',
+    saveChanges: 'Save changes', createSeries: 'Create series', cancelEditing: '{t('cancelEditing')}',
+    existingSeries: 'Existing series', loadingSeriesAdmin: 'Loading series...',
+    noSeriesAdmin: 'No series found.', episodesWord: 'episodes', onlyAdminsEdit: 'Administrators can create and edit series. Only the owner can delete series.',
+    adminRequired: 'Administrator access required', noAdminRights: 'Your Telegram account does not have administrator permissions.',
+    ownerManagement: 'OWNER MANAGEMENT', systemSettingsTitle: 'System settings',
+    systemOverview: 'MiniDrama platform overview and recent activity', loadingSystem: 'Loading system information...',
+    systemStatus: 'System status', working: 'Online', notWorking: 'Offline',
+    connected: 'Connected', error: 'Error', videoStorage: 'Video storage',
+    maintenanceMode: 'Maintenance mode', maintenanceDescription: 'Viewers will see the maintenance page. Owners and administrators will retain access to the panel and video uploads.',
+    loadingSettings: 'Loading settings...', enableMaintenance: 'Enable maintenance',
+    viewerMessage: 'Message for viewers', maintenanceStart: 'Maintenance start',
+    maintenanceEnd: 'Maintenance end', totalSeries: 'Total series', totalEpisodes: 'Total episodes',
+    latestActions: 'Recent activity', noActions: 'No activity yet.',
+    ownerOnlyRead: 'This section is available only to the platform owner. Information is read-only.',
+    savingMaintenance: 'Saving...', saveMaintenance: 'Save maintenance settings',
+    analyticsOwner: 'OWNER ANALYTICS', statisticsTitle: 'Statistics',
+    viewingActivity: 'Platform activity based on viewing data', loadingStatistics: 'Loading statistics...',
+    knownViewers: 'Known viewers', active7: 'Active viewers · 7 days',
+    active30: 'Active viewers · 30 days', savedPositions: 'Saved watch positions',
+    favoritesCount: 'Favorites', totalVideoStarts: 'Total video starts',
+    uniqueViewers: 'Unique viewers', viewingDynamics: 'Viewing activity',
+    days7: '7 days', days30: '30 days', videoStarts7: 'Video starts over the last 7 days.',
+    dailyVideoStarts30: 'Daily video starts over the last 30 days.',
+    episodeViews: 'Episode views', noVideoStarts: 'No video starts yet.',
+    episodePopularity: 'Episode popularity', starts: 'Starts',
+    episodeChart: 'Episode starts bar chart', episodeChartNote: 'Episode numbers are shown below each bar. Up to 8 most-viewed episodes are displayed.',
+    seriesPopularity: 'Series popularity', noSeriesViews: 'No series viewing data yet.',
+    viewersBySeries: 'Viewers by series', viewers: 'Viewers',
+    seriesChart: 'Viewers by series bar chart', viewerShort: 'viewers',
+    playTrackingNote: 'A play is counted when an authenticated viewer starts an episode. Repeated starts within one open session count once.',
+    backAdmin: '{t('adminPanel')}', contentManagementTitle: 'CONTENT MANAGEMENT',
+    announcementsManagement: 'Create, publish, and manage MiniDrama announcements',
+    editAnnouncement: 'Edit announcement', newAnnouncement: 'New announcement', announcementTitle: 'Title',
+    announcementExample: 'For example: A new series is now available', announcementText: 'Announcement text',
+    writeViewerMessage: 'Write a message for viewers...', category: 'Category',
+    announcementStatus: 'Status', startDisplay: 'Display starts (optional)',
+    endDisplay: 'Display ends (optional)', cancelEdit: 'Cancel editing',
+    allAnnouncements: 'All announcements', refresh: 'Refresh', loadingAnnouncements: 'Loading announcements...',
+    noAnnouncements: 'No announcements yet.', publishedStatus: 'PUBLISHED', draftStatus: 'DRAFT',
+    edit: 'Edit', deleting: 'Deleting...', delete: 'Delete',
+    announcementPermissions: 'Owners and regular administrators have the same announcement permissions.',
+    accountAccess: 'Account access', name: 'Name', role: 'Role', confirmed: 'Verified',
+    openSection: 'Open section', remove: 'Remove', refreshSystem: 'Refresh system overview',
+    refreshSeries: 'Refresh series', refreshAdministrators: 'Refresh administrators'
+  },
+  fr: {
+    back: 'Retour', addAdministrator: 'Ajouter un administrateur', displayName: 'Nom affiché',
+    enterTelegramId: 'Saisissez l’identifiant Telegram', enterAdminName: 'Saisissez le nom de l’administrateur',
+    adding: 'Ajout...', currentAdministrators: 'Administrateurs actuels',
+    loadingAdministrators: 'Chargement des administrateurs...', noAdministrators: 'Aucun administrateur trouvé.',
+    added: 'Ajouté :', unknown: 'Inconnu', onlyOwnerAdmins: 'Seul le propriétaire peut ajouter ou supprimer des administrateurs. Le compte propriétaire ne peut pas être supprimé ici.',
+    seriesManagement: 'Gestion des séries', addManageContent: 'Ajouter et gérer le contenu MiniDrama',
+    editSeries: 'Modifier la série', addSeries: 'Ajouter une série', seriesTitle: 'Titre de la série',
+    description: 'Description', posterLink: 'URL de l’affiche', episodeCount: 'Nombre d’épisodes',
+    genre: 'Genre', languageLabel: 'Langue', audioLanguage: 'Langue audio', subtitleLanguage: 'Langue des sous-titres',
+    releaseYear: 'Année de sortie', rating: 'Note (0–10)', status: 'Statut', published: 'Publié',
+    draft: 'Brouillon', comingSoon: 'Bientôt', completed: 'Terminé', country: 'Pays',
+    ageRating: 'Classification par âge', premiumSeriesLabel: 'Série Premium', saving: 'Enregistrement...',
+    saveChanges: 'Enregistrer les modifications', createSeries: 'Créer la série', cancelEditing: 'Annuler la modification',
+    existingSeries: 'Séries existantes', loadingSeriesAdmin: 'Chargement des séries...',
+    noSeriesAdmin: 'Aucune série trouvée.', episodesWord: 'épisodes', onlyAdminsEdit: 'Les administrateurs peuvent créer et modifier les séries. Seul le propriétaire peut les supprimer.',
+    adminRequired: 'Accès administrateur requis', noAdminRights: 'Votre compte Telegram ne dispose pas des droits administrateur.',
+    ownerManagement: 'GESTION DU PROPRIÉTAIRE', systemSettingsTitle: 'Paramètres système',
+    systemOverview: 'Vue d’ensemble de MiniDrama et activité récente', loadingSystem: 'Chargement des informations système...',
+    systemStatus: 'État du système', working: 'En ligne', notWorking: 'Hors ligne',
+    connected: 'Connecté', error: 'Erreur', videoStorage: 'Stockage vidéo',
+    maintenanceMode: 'Mode maintenance', maintenanceDescription: 'Les spectateurs verront la page de maintenance. Les propriétaires et administrateurs conserveront l’accès au panneau et aux vidéos.',
+    loadingSettings: 'Chargement des paramètres...', enableMaintenance: 'Activer la maintenance',
+    viewerMessage: 'Message pour les spectateurs', maintenanceStart: 'Début de maintenance',
+    maintenanceEnd: 'Fin de maintenance', totalSeries: 'Nombre total de séries', totalEpisodes: 'Nombre total d’épisodes',
+    latestActions: 'Activité récente', noActions: 'Aucune activité pour le moment.',
+    ownerOnlyRead: 'Cette section est réservée au propriétaire de la plateforme. Informations en lecture seule.',
+    savingMaintenance: 'Enregistrement...', saveMaintenance: 'Enregistrer les paramètres de maintenance',
+    analyticsOwner: 'ANALYTIQUE DU PROPRIÉTAIRE', statisticsTitle: 'Statistiques',
+    viewingActivity: 'Activité de la plateforme selon les données de visionnage', loadingStatistics: 'Chargement des statistiques...',
+    knownViewers: 'Spectateurs connus', active7: 'Spectateurs actifs · 7 jours',
+    active30: 'Spectateurs actifs · 30 jours', savedPositions: 'Positions de lecture enregistrées',
+    favoritesCount: 'Favoris', totalVideoStarts: 'Démarrages vidéo au total',
+    uniqueViewers: 'Spectateurs uniques', viewingDynamics: 'Dynamique des visionnages',
+    days7: '7 jours', days30: '30 jours', videoStarts7: 'Démarrages vidéo au cours des 7 derniers jours.',
+    dailyVideoStarts30: 'Démarrages vidéo quotidiens au cours des 30 derniers jours.',
+    episodeViews: 'Vues des épisodes', noVideoStarts: 'Aucun démarrage vidéo pour le moment.',
+    episodePopularity: 'Popularité des épisodes', starts: 'Démarrages',
+    episodeChart: 'Graphique des démarrages par épisode', episodeChartNote: 'Le numéro de chaque épisode apparaît sous la barre. Jusqu’à 8 épisodes les plus regardés sont affichés.',
+    seriesPopularity: 'Popularité des séries', noSeriesViews: 'Aucune donnée de visionnage des séries.',
+    viewersBySeries: 'Spectateurs par série', viewers: 'Spectateurs',
+    seriesChart: 'Graphique des spectateurs par série', viewerShort: 'spect.',
+    playTrackingNote: 'Un démarrage est compté lorsqu’un spectateur connecté lance un épisode. Les redémarrages dans une même session sont comptés une seule fois.',
+    backAdmin: 'Retour au panneau administrateur', contentManagementTitle: 'GESTION DU CONTENU',
+    announcementsManagement: 'Créer, publier et gérer les annonces MiniDrama',
+    editAnnouncement: 'Modifier l’annonce', newAnnouncement: 'Nouvelle annonce', announcementTitle: 'Titre',
+    announcementExample: 'Exemple : Une nouvelle série est disponible', announcementText: 'Texte de l’annonce',
+    writeViewerMessage: 'Écrivez un message pour les spectateurs...', category: 'Catégorie',
+    announcementStatus: 'Statut', startDisplay: 'Début de diffusion (facultatif)',
+    endDisplay: 'Fin de diffusion (facultatif)', cancelEdit: 'Annuler la modification',
+    allAnnouncements: 'Toutes les annonces', refresh: 'Actualiser', loadingAnnouncements: 'Chargement des annonces...',
+    noAnnouncements: 'Aucune annonce pour le moment.', publishedStatus: 'PUBLIÉ', draftStatus: 'BROUILLON',
+    edit: 'Modifier', deleting: 'Suppression...', delete: 'Supprimer',
+    announcementPermissions: 'Les propriétaires et les administrateurs ont les mêmes droits sur les annonces.',
+    accountAccess: 'Accès au compte', name: 'Nom', role: 'Rôle', confirmed: 'Vérifié',
+    openSection: 'Ouvrir la section', remove: 'Supprimer', refreshSystem: 'Actualiser l’état du système',
+    refreshSeries: 'Actualiser les séries', refreshAdministrators: 'Actualiser les administrateurs'
+  },
+  es: {
+    back: 'Volver', addAdministrator: 'Añadir administrador', displayName: 'Nombre visible',
+    enterTelegramId: 'Introduce el ID de Telegram', enterAdminName: 'Introduce el nombre del administrador',
+    adding: 'Añadiendo...', currentAdministrators: 'Administradores actuales',
+    loadingAdministrators: 'Cargando administradores...', noAdministrators: 'No se encontraron administradores.',
+    added: 'Añadido:', unknown: 'Desconocido', onlyOwnerAdmins: 'Solo el propietario puede añadir o eliminar administradores. La cuenta del propietario no se puede eliminar aquí.',
+    seriesManagement: 'Gestión de series', addManageContent: 'Añadir y administrar contenido de MiniDrama',
+    editSeries: 'Editar serie', addSeries: 'Añadir serie', seriesTitle: 'Título de la serie',
+    description: 'Descripción', posterLink: 'URL del póster', episodeCount: 'Número de episodios',
+    genre: 'Género', languageLabel: 'Idioma', audioLanguage: 'Idioma del audio', subtitleLanguage: 'Idioma de los subtítulos',
+    releaseYear: 'Año de estreno', rating: 'Calificación (0–10)', status: 'Estado', published: 'Publicado',
+    draft: 'Borrador', comingSoon: 'Próximamente', completed: 'Completado', country: 'País',
+    ageRating: 'Clasificación por edad', premiumSeriesLabel: 'Serie Premium', saving: 'Guardando...',
+    saveChanges: 'Guardar cambios', createSeries: 'Crear serie', cancelEditing: 'Cancelar edición',
+    existingSeries: 'Series existentes', loadingSeriesAdmin: 'Cargando series...',
+    noSeriesAdmin: 'No se encontraron series.', episodesWord: 'episodios', onlyAdminsEdit: 'Los administradores pueden crear y editar series. Solo el propietario puede eliminar series.',
+    adminRequired: 'Se requiere acceso de administrador', noAdminRights: 'Tu cuenta de Telegram no tiene permisos de administrador.',
+    ownerManagement: 'GESTIÓN DEL PROPIETARIO', systemSettingsTitle: 'Configuración del sistema',
+    systemOverview: 'Resumen de MiniDrama y actividad reciente', loadingSystem: 'Cargando información del sistema...',
+    systemStatus: 'Estado del sistema', working: 'En línea', notWorking: 'Sin conexión',
+    connected: 'Conectado', error: 'Error', videoStorage: 'Almacenamiento de vídeo',
+    maintenanceMode: 'Modo de mantenimiento', maintenanceDescription: 'Los espectadores verán la página de mantenimiento. Los propietarios y administradores conservarán el acceso al panel y a la carga de vídeos.',
+    loadingSettings: 'Cargando configuración...', enableMaintenance: 'Activar mantenimiento',
+    viewerMessage: 'Mensaje para los espectadores', maintenanceStart: 'Inicio del mantenimiento',
+    maintenanceEnd: 'Fin del mantenimiento', totalSeries: 'Total de series', totalEpisodes: 'Total de episodios',
+    latestActions: 'Actividad reciente', noActions: 'Todavía no hay actividad.',
+    ownerOnlyRead: 'Esta sección solo está disponible para el propietario. La información es de solo lectura.',
+    savingMaintenance: 'Guardando...', saveMaintenance: 'Guardar configuración de mantenimiento',
+    analyticsOwner: 'ANÁLISIS DEL PROPIETARIO', statisticsTitle: 'Estadísticas',
+    viewingActivity: 'Actividad de la plataforma según los datos de visualización', loadingStatistics: 'Cargando estadísticas...',
+    knownViewers: 'Espectadores conocidos', active7: 'Espectadores activos · 7 días',
+    active30: 'Espectadores activos · 30 días', savedPositions: 'Posiciones de reproducción guardadas',
+    favoritesCount: 'Favoritos', totalVideoStarts: 'Reproducciones iniciadas en total',
+    uniqueViewers: 'Espectadores únicos', viewingDynamics: 'Actividad de visualización',
+    days7: '7 días', days30: '30 días', videoStarts7: 'Inicios de vídeo durante los últimos 7 días.',
+    dailyVideoStarts30: 'Inicios diarios de vídeo durante los últimos 30 días.',
+    episodeViews: 'Vistas de episodios', noVideoStarts: 'Todavía no hay reproducciones iniciadas.',
+    episodePopularity: 'Popularidad de episodios', starts: 'Inicios',
+    episodeChart: 'Gráfico de inicios por episodio', episodeChartNote: 'El número del episodio aparece debajo de cada barra. Se muestran hasta 8 episodios más vistos.',
+    seriesPopularity: 'Popularidad de series', noSeriesViews: 'Todavía no hay datos de visualización de series.',
+    viewersBySeries: 'Espectadores por serie', viewers: 'Espectadores',
+    seriesChart: 'Gráfico de espectadores por serie', viewerShort: 'espect.',
+    playTrackingNote: 'Se cuenta un inicio cuando un espectador autenticado comienza un episodio. Los inicios repetidos en una sesión abierta cuentan una sola vez.',
+    backAdmin: 'Volver al panel de administración', contentManagementTitle: 'GESTIÓN DE CONTENIDO',
+    announcementsManagement: 'Crear, publicar y administrar anuncios de MiniDrama',
+    editAnnouncement: 'Editar anuncio', newAnnouncement: 'Nuevo anuncio', announcementTitle: 'Título',
+    announcementExample: 'Por ejemplo: Ya está disponible una nueva serie', announcementText: 'Texto del anuncio',
+    writeViewerMessage: 'Escribe un mensaje para los espectadores...', category: 'Categoría',
+    announcementStatus: 'Estado', startDisplay: 'Inicio de publicación (opcional)',
+    endDisplay: 'Fin de publicación (opcional)', cancelEdit: 'Cancelar edición',
+    allAnnouncements: 'Todos los anuncios', refresh: 'Actualizar', loadingAnnouncements: 'Cargando anuncios...',
+    noAnnouncements: 'Todavía no hay anuncios.', publishedStatus: 'PUBLICADO', draftStatus: 'BORRADOR',
+    edit: 'Editar', deleting: 'Eliminando...', delete: 'Eliminar',
+    announcementPermissions: 'Los propietarios y administradores habituales tienen los mismos permisos para los anuncios.',
+    accountAccess: 'Acceso a la cuenta', name: 'Nombre', role: 'Rol', confirmed: 'Verificado',
+    openSection: 'Abrir sección', remove: 'Eliminar', refreshSystem: 'Actualizar información del sistema',
+    refreshSeries: 'Actualizar series', refreshAdministrators: 'Actualizar administradores'
   }
 };
 
@@ -454,7 +748,7 @@ export default function App() {
   const [tab, setTab] = useState('Home');
   const [appLanguage, setAppLanguage] = useState<AppLanguage>(detectAppLanguage);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
-  const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || key;
+  const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || key;
   const changeAppLanguage = (language: AppLanguage) => {
     setAppLanguage(language);
     window.localStorage.setItem('minidrama-language', language);
@@ -1614,14 +1908,14 @@ export default function App() {
         </div>
 
         <span className="eyebrow">A.N. ENTERTAINMENT</span>
-        <h2>Администраторы</h2>
-        <p>Управление доступом к MiniDrama</p>
+        <h2>{t('administrators')}</h2>
+        <p>{t('accessManagement')} · MiniDrama</p>
       </div>
 
       <div className="admin-card">
         <div className="admin-card-head">
           <Plus size={21} />
-          <b>Add administrator</b>
+          <b>{t('addAdministrator')}</b>
         </div>
 
         <form className="admin-form" onSubmit={createAdministrator}>
@@ -1632,17 +1926,17 @@ export default function App() {
             inputMode="numeric"
             value={newAdminId}
             onChange={event => setNewAdminId(event.target.value)}
-            placeholder="Enter Telegram ID"
+            placeholder={t('enterTelegramId')}
             required
           />
 
-          <label htmlFor="new-admin-name">Display name</label>
+          <label htmlFor="new-admin-name">{t('displayName')}</label>
           <input
             id="new-admin-name"
             type="text"
             value={newAdminName}
             onChange={event => setNewAdminName(event.target.value)}
-            placeholder="Enter administrator name"
+            placeholder={t('enterAdminName')}
             maxLength={80}
             required
           />
@@ -1653,7 +1947,7 @@ export default function App() {
             disabled={addingAdmin}
           >
             <Plus size={17} />
-            {addingAdmin ? 'Добавление...' : 'Добавить администратора'}
+            {addingAdmin ? t('adding') : t('addAdministrator')}
           </button>
         </form>
       </div>
@@ -1667,25 +1961,25 @@ export default function App() {
       )}
 
       <div className="admin-list-heading">
-        <h3>Current administrators</h3>
+        <h3>{t('currentAdministrators')}</h3>
         <button
           className="icon-btn"
           onClick={() => void loadAdministrators()}
           disabled={administratorsLoading}
-          aria-label="Refresh administrators"
+          aria-label={t('refreshAdministrators')}
         >
           <RefreshCw size={17} />
         </button>
       </div>
 
       {administratorsLoading && (
-        <div className="empty">Loading administrators...</div>
+        <div className="empty">{t('loadingAdministrators')}</div>
       )}
 
       {!administratorsLoading &&
         administrators.length === 0 &&
         !administratorError && (
-          <div className="empty">No administrators found.</div>
+          <div className="empty">{t('noAdministrators')}</div>
         )}
 
       {!administratorsLoading &&
@@ -1700,17 +1994,17 @@ export default function App() {
                 <b>{administrator.display_name}</b>
                 <span>ID: {administrator.telegram_id}</span>
                 <small>
-                  Added:{' '}
+                  {t('added')}{' '}
                   {administrator.created_at
                     ? new Date(administrator.created_at).toLocaleDateString()
-                    : 'Неизвестно'}
+                    : t('unknown')}
                 </small>
               </div>
             </div>
 
             <button
               className="admin-delete"
-              aria-label={`Remove ${administrator.display_name}`}
+              aria-label={`${t('remove')} ${administrator.display_name}`}
               disabled={
                 removingAdminId === administrator.telegram_id
               }
@@ -1725,8 +2019,7 @@ export default function App() {
 
       <div className="admin-note">
         <ShieldCheck size={18} />
-        Only the owner can add or remove administrators.
-        The owner account cannot be removed here.
+        {t('onlyOwnerAdmins')}
       </div>
     </section>
   );
@@ -1749,35 +2042,35 @@ export default function App() {
         </div>
 
         <span className="eyebrow">A.N. ENTERTAINMENT</span>
-        <h2>Управление сериалами</h2>
-        <p>Добавление и управление контентом MiniDrama</p>
+        <h2>{t('seriesManagement')}</h2>
+        <p>{t('addManageContent')}</p>
       </div>
 
       <div className="admin-card">
         <div className="admin-card-head">
           {editingSeriesId ? <Edit3 size={21} /> : <Plus size={21} />}
-          <b>{editingSeriesId ? 'Редактировать сериал' : 'Добавить сериал'}</b>
+          <b>{editingSeriesId ? t('editSeries') : t('addSeries')}</b>
         </div>
 
         <form className="admin-form" onSubmit={saveManagedSeries}>
-          <label>Название сериала *</label>
+          <label>{t('seriesTitle')} *</label>
           <input
             value={seriesForm.title}
             onChange={event => updateSeriesField('title', event.target.value)}
-            placeholder="Enter series title"
+            placeholder={t('seriesTitle')}
             maxLength={200}
             required
           />
 
-          <label>Описание</label>
+          <label>{t('description')}</label>
           <textarea
             value={seriesForm.description}
             onChange={event => updateSeriesField('description', event.target.value)}
-            placeholder="Series description"
+            placeholder={t('description')}
             rows={4}
           />
 
-          <label>Ссылка на постер</label>
+          <label>{t('posterLink')}</label>
           <input
             type="url"
             value={seriesForm.poster_url}
@@ -1785,7 +2078,7 @@ export default function App() {
             placeholder="https://..."
           />
 
-          <label>Количество эпизодов *</label>
+          <label>{t('episodeCount')} *</label>
           <input
             type="number"
             min="1"
@@ -1795,32 +2088,32 @@ export default function App() {
             required
           />
 
-          <label>Жанр</label>
+          <label>{t('genre')}</label>
           <input
             value={seriesForm.genre}
             onChange={event => updateSeriesField('genre', event.target.value)}
             placeholder="Drama"
           />
 
-          <label>Язык</label>
+          <label>{t('languageLabel')}</label>
           <input
             value={seriesForm.language}
             onChange={event => updateSeriesField('language', event.target.value)}
           />
 
-          <label>Язык озвучки</label>
+          <label>{t('audioLanguage')}</label>
           <input
             value={seriesForm.audio_language}
             onChange={event => updateSeriesField('audio_language', event.target.value)}
           />
 
-          <label>Язык субтитров</label>
+          <label>{t('subtitleLanguage')}</label>
           <input
             value={seriesForm.subtitle_language}
             onChange={event => updateSeriesField('subtitle_language', event.target.value)}
           />
 
-          <label>Год выпуска</label>
+          <label>{t('releaseYear')}</label>
           <input
             type="number"
             min="1888"
@@ -1830,7 +2123,7 @@ export default function App() {
             placeholder="2026"
           />
 
-          <label>Рейтинг (0–10)</label>
+          <label>{t('rating')}</label>
           <input
             type="number"
             min="0"
@@ -1841,25 +2134,25 @@ export default function App() {
             placeholder="8.5"
           />
 
-          <label>Статус</label>
+          <label>{t('status')}</label>
           <select
             value={seriesForm.status}
             onChange={event => updateSeriesField('status', event.target.value)}
           >
-            <option value="published">Опубликован</option>
-            <option value="draft">Черновик</option>
-            <option value="coming_soon">Скоро</option>
-            <option value="completed">Завершён</option>
+            <option value="published">{t('published')}</option>
+            <option value="draft">{t('draft')}</option>
+            <option value="coming_soon">{t('comingSoon')}</option>
+            <option value="completed">{t('completed')}</option>
           </select>
 
-          <label>Страна</label>
+          <label>{t('country')}</label>
           <input
             value={seriesForm.country}
             onChange={event => updateSeriesField('country', event.target.value)}
             placeholder="South Korea"
           />
 
-          <label>Возрастной рейтинг</label>
+          <label>{t('ageRating')}</label>
           <input
             value={seriesForm.age_rating}
             onChange={event => updateSeriesField('age_rating', event.target.value)}
@@ -1882,10 +2175,10 @@ export default function App() {
           >
             <Save size={17} />
             {seriesSaving
-              ? 'Сохранение...'
+              ? t('saving')
               : editingSeriesId
-                ? 'Сохранить изменения'
-                : 'Создать сериал'}
+                ? t('saveChanges')
+                : t('createSeries')}
           </button>
 
           {editingSeriesId && (
@@ -1909,24 +2202,24 @@ export default function App() {
       )}
 
       <div className="admin-list-heading">
-        <h3>Существующие сериалы</h3>
+        <h3>{t('existingSeries')}</h3>
 
         <button
           className="icon-btn"
           onClick={() => void loadManagedSeries()}
           disabled={managedSeriesLoading}
-          aria-label="Refresh series"
+          aria-label={t('refreshSeries')}
         >
           <RefreshCw size={17} />
         </button>
       </div>
 
       {managedSeriesLoading && (
-        <div className="empty">Загрузка сериалов...</div>
+        <div className="empty">{t('loadingSeriesAdmin')}</div>
       )}
 
       {!managedSeriesLoading && managedSeries.length === 0 && (
-        <div className="empty">Сериалы не найдены.</div>
+        <div className="empty">{t('noSeriesAdmin')}</div>
       )}
 
       {!managedSeriesLoading &&
@@ -1939,7 +2232,7 @@ export default function App() {
 
               <div>
                 <b>{item.title}</b>
-                <span>{item.genre || 'Drama'} · {item.episodes_count || 1} episodes</span>
+                <span>{item.genre || 'Drama'} · {item.episodes_count || 1} {t('episodesWord')}</span>
                 <small>{item.status || 'Неизвестно'}</small>
               </div>
             </div>
@@ -1971,8 +2264,7 @@ export default function App() {
 
       <div className="admin-note">
         <ShieldCheck size={18} />
-        Administrators can create and edit series.
-        Only the owner can delete series.
+        {t('onlyAdminsEdit')}
       </div>
     </section>
   );
@@ -1993,8 +2285,8 @@ export default function App() {
 
           <div className="admin-card">
             <Shield size={36} />
-            <h2>Требуется доступ администратора</h2>
-            <p>У вашей учётной записи Telegram нет прав администратора.</p>
+            <h2>{t('adminRequired')}</h2>
+            <p>{t('noAdminRights')}</p>
           </div>
         </section>
       );
@@ -2027,8 +2319,8 @@ export default function App() {
               <Settings size={32} />
             </div>
             <span className="eyebrow">УПРАВЛЕНИЕ ВЛАДЕЛЬЦА</span>
-            <h2>Настройки системы</h2>
-            <p>Обзор платформы MiniDrama и последние действия</p>
+            <h2>{t('systemSettingsTitle')}</h2>
+            <p>{t('systemOverview')}</p>
           </div>
 
           {systemOverviewLoading && (
@@ -2044,22 +2336,22 @@ export default function App() {
               <div className="admin-card">
                 <div className="admin-card-head">
                   <ShieldCheck size={20} />
-                  <b>Состояние системы</b>
+                  <b>{t('systemStatus')}</b>
                 </div>
                 <div className="admin-detail">
                   <span>API</span>
                   <b className={systemOverview.system_status.api === 'online' ? 'admin-status' : 'admin-error'}>
-                    {systemOverview.system_status.api === 'online' ? 'Работает' : 'Не работает'}
+                    {systemOverview.system_status.api === 'online' ? t('working') : t('notWorking')}
                   </b>
                 </div>
                 <div className="admin-detail">
                   <span>Supabase</span>
                   <b className={systemOverview.system_status.supabase === 'connected' ? 'admin-status' : 'admin-error'}>
-                    {systemOverview.system_status.supabase === 'connected' ? 'Подключено' : 'Ошибка'}
+                    {systemOverview.system_status.supabase === 'connected' ? t('connected') : t('error')}
                   </b>
                 </div>
                 <div className="admin-detail">
-                  <span>Видеохранилище</span>
+                  <span>{t('videoStorage')}</span>
                   <b className={systemOverview.system_status.storage === 'connected' ? 'admin-status' : 'admin-error'}>
                     {systemOverview.system_status.storage === 'connected' ? 'Подключено' : 'Ошибка'}
                   </b>
@@ -2069,25 +2361,25 @@ export default function App() {
               <div className="admin-card" style={{ padding: 18, marginTop: 18 }}>
                 <div className="admin-card-head">
                   <ShieldCheck size={20} />
-                  <b>Режим технического обслуживания</b>
+                  <b>{t('maintenanceMode')}</b>
                 </div>
                 <p className="muted">Зрители увидят страницу обслуживания. Владельцы и администраторы сохранят доступ к панели и загрузке видео.</p>
                 {maintenanceLoading ? <div className="empty">Загрузка настроек...</div> : (
                   <>
                     <label className="admin-detail" style={{ justifyContent: 'space-between', gap: 12 }}>
-                      <span>Включить техобслуживание</span>
+                      <span>{t('enableMaintenance')}</span>
                       <input type="checkbox" checked={maintenanceEnabled} onChange={event => setMaintenanceEnabled(event.target.checked)} />
                     </label>
                     <label className="admin-field">
-                      <span>Сообщение для зрителей</span>
+                      <span>{t('viewerMessage')}</span>
                       <input value={maintenanceMessage} onChange={event => setMaintenanceMessage(event.target.value)} maxLength={180} />
                     </label>
                     <label className="admin-field">
-                      <span>Начало обслуживания</span>
+                      <span>{t('maintenanceStart')}</span>
                       <input type="datetime-local" value={maintenanceStartsAt} onChange={event => setMaintenanceStartsAt(event.target.value)} />
                     </label>
                     <label className="admin-field">
-                      <span>Окончание обслуживания</span>
+                      <span>{t('maintenanceEnd')}</span>
                       <input type="datetime-local" value={maintenanceEndsAt} onChange={event => setMaintenanceEndsAt(event.target.value)} />
                     </label>
                     {maintenanceError && <div className="admin-message error">{maintenanceError}</div>}
@@ -2102,12 +2394,12 @@ export default function App() {
                 <div className="admin-feature">
                   <Film size={24} />
                   <b>{systemOverview.totals.series}</b>
-                  <span>Всего сериалов</span>
+                  <span>{t('totalSeries')}</span>
                 </div>
                 <div className="admin-feature">
                   <Play size={24} />
                   <b>{systemOverview.totals.episodes}</b>
-                  <span>Всего эпизодов</span>
+                  <span>{t('totalEpisodes')}</span>
                 </div>
                 <div className="admin-feature">
                   <Users size={24} />
@@ -2117,19 +2409,19 @@ export default function App() {
               </div>
 
               <div className="admin-list-heading">
-                <h3>Последние действия</h3>
+                <h3>{t('latestActions')}</h3>
                 <button
                   className="icon-btn"
                   onClick={() => void loadSystemOverview()}
                   disabled={systemOverviewLoading}
-                  aria-label="Refresh system overview"
+                  aria-label={t('refreshSystem')}
                 >
                   <RefreshCw size={17} />
                 </button>
               </div>
 
               {systemOverview.recent_activity.length === 0 ? (
-                <div className="empty">Действий пока нет.</div>
+                <div className="empty">{t('noActions')}</div>
               ) : (
                 systemOverview.recent_activity.map(item => (
                   <div className="admin-person" key={item.id}>
@@ -2178,8 +2470,8 @@ export default function App() {
           <div className="admin-heading">
             <div className="admin-avatar"><Users size={32} /></div>
             <span className="eyebrow">АНАЛИТИКА ВЛАДЕЛЬЦА</span>
-            <h2>Статистика</h2>
-            <p>Активность платформы по данным просмотров</p>
+            <h2>{t('statisticsTitle')}</h2>
+            <p>{t('viewingActivity')}</p>
           </div>
           {statisticsLoading && <div className="empty">Загрузка статистики...</div>}
           {statisticsError && <div className="admin-message error">{statisticsError}</div>}
@@ -2189,41 +2481,41 @@ export default function App() {
                 <div className="admin-feature">
                   <Users size={24} />
                   <b>{platformStatistics.known_viewers}</b>
-                  <span>Известные зрители</span>
+                  <span>{t('knownViewers')}</span>
                 </div>
                 <div className="admin-feature">
                   <Clock3 size={24} />
                   <b>{platformStatistics.active_viewers_7d}</b>
-                  <span>Активные зрители · 7 дней</span>
+                  <span>{t('active7')}</span>
                 </div>
                 <div className="admin-feature">
                   <Clock3 size={24} />
                   <b>{platformStatistics.active_viewers_30d}</b>
-                  <span>Активные зрители · 30 дней</span>
+                  <span>{t('active30')}</span>
                 </div>
                 <div className="admin-feature">
                   <Play size={24} />
                   <b>{platformStatistics.saved_watch_positions}</b>
-                  <span>Сохранённые позиции просмотра</span>
+                  <span>{t('savedPositions')}</span>
                 </div>
                 <div className="admin-feature">
                   <Bookmark size={24} />
                   <b>{platformStatistics.favorites}</b>
-                  <span>Избранное</span>
+                  <span>{t('favoritesCount')}</span>
                 </div>
                 <div className="admin-feature">
                   <Play size={24} />
                   <b>{platformStatistics.total_play_events}</b>
-                  <span>Всего запусков видео</span>
+                  <span>{t('totalVideoStarts')}</span>
                 </div>
                 <div className="admin-feature">
                   <Users size={24} />
                   <b>{platformStatistics.unique_play_viewers}</b>
-                  <span>Уникальные зрители</span>
+                  <span>{t('uniqueViewers')}</span>
                 </div>
               </div>
               <div className="admin-list-heading" style={{ alignItems: 'center', gap: 12 }}>
-                <h3>Динамика просмотров</h3>
+                <h3>{t('viewingDynamics')}</h3>
                 <div style={{ display: 'flex', gap: 6, padding: 4, borderRadius: 12, background: '#1a1a1e' }}>
                   <button
                     type="button"
@@ -2237,7 +2529,7 @@ export default function App() {
                       background: statisticsPeriod === '7' ? '#A00010' : 'transparent',
                       fontWeight: 700
                     }}
-                  >7 дней</button>
+                  >{t('days7')}</button>
                   <button
                     type="button"
                     onClick={() => setStatisticsPeriod('30')}
@@ -2250,7 +2542,7 @@ export default function App() {
                       background: statisticsPeriod === '30' ? '#A00010' : 'transparent',
                       fontWeight: 700
                     }}
-                  >30 дней</button>
+                  >{t('days30')}</button>
                 </div>
               </div>
               <div className="admin-card" style={{ padding: 16, overflow: 'hidden' }}>
@@ -2317,15 +2609,15 @@ export default function App() {
                 )}
               </div>
               <div className="admin-list-heading">
-                <h3>Просмотры эпизодов</h3>
+                <h3>{t('episodeViews')}</h3>
               </div>
               {platformStatistics.top_episodes.length === 0 ? (
-                <div className="empty">Запусков видео пока нет.</div>
+                <div className="empty">{t('noVideoStarts')}</div>
               ) : (
                 <div className="admin-card" style={{ padding: 16, overflow: 'hidden' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <b>Популярность эпизодов</b>
-                    <span className="muted" style={{ fontSize: 12 }}>Запуски</span>
+                    <b>{t('episodePopularity')}</b>
+                    <span className="muted" style={{ fontSize: 12 }}>{t('starts')}</span>
                   </div>
                   <svg viewBox="0 0 340 190" role="img" aria-label="Столбчатая диаграмма запусков эпизодов" style={{ width: '100%', height: 'auto', display: 'block' }}>
                     <defs>
@@ -2381,15 +2673,15 @@ export default function App() {
                 </div>
               )}
               <div className="admin-list-heading">
-                <h3>Популярность сериалов</h3>
+                <h3>{t('seriesPopularity')}</h3>
               </div>
               {platformStatistics.top_series.length === 0 ? (
-                <div className="empty">Данных о просмотрах сериалов пока нет.</div>
+                <div className="empty">{t('noSeriesViews')}</div>
               ) : (
                 <div className="admin-card" style={{ padding: 16, overflow: 'hidden' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <b>Зрители по сериалам</b>
-                    <span className="muted" style={{ fontSize: 12 }}>Зрители</span>
+                    <b>{t('viewersBySeries')}</b>
+                    <span className="muted" style={{ fontSize: 12 }}>{t('viewers')}</span>
                   </div>
                   <svg viewBox="0 0 340 190" role="img" aria-label="Столбчатая диаграмма зрителей по сериалам" style={{ width: '100%', height: 'auto', display: 'block' }}>
                     <defs>
@@ -2429,7 +2721,7 @@ export default function App() {
                     {platformStatistics.top_series.slice(0, 8).map((item, index) => (
                       <div key={item.series_id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
                         <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{index + 1}. {item.title}</span>
-                        <b style={{ flexShrink: 0 }}>{item.viewer_count} зр.</b>
+                        <b style={{ flexShrink: 0 }}>{item.viewer_count} {t('viewerShort')}</b>
                       </div>
                     ))}
                   </div>
@@ -2456,27 +2748,27 @@ export default function App() {
             <p>Создание, публикация и управление объявлениями MiniDrama</p>
           </div>
           <form className="admin-card" onSubmit={saveAnnouncement} style={{ display: 'grid', gap: 12 }}>
-            <div className="admin-card-head"><Megaphone size={20} /><b>{announcementEditingId !== null ? 'Редактировать объявление' : 'Новое объявление'}</b></div>
-            <label>Заголовок<input required maxLength={160} value={announcementForm.title} onChange={e => setAnnouncementForm(v => ({ ...v, title: e.target.value }))} placeholder="Например: Новый сериал уже доступен" /></label>
-            <label>Текст объявления<textarea required maxLength={5000} rows={5} value={announcementForm.message} onChange={e => setAnnouncementForm(v => ({ ...v, message: e.target.value }))} placeholder="Напишите сообщение для зрителей..." /></label>
-            <label>Категория<select value={announcementForm.category} onChange={e => setAnnouncementForm(v => ({ ...v, category: e.target.value as AnnouncementForm['category'] }))}><option value="news">Новости</option><option value="new_episodes">Новые эпизоды</option><option value="maintenance">Техобслуживание</option></select></label>
-            <label>Статус<select value={announcementForm.status} onChange={e => setAnnouncementForm(v => ({ ...v, status: e.target.value as AnnouncementForm['status'] }))}><option value="draft">Черновик</option><option value="published">Опубликовано</option></select></label>
-            <label>Начало показа (необязательно)<input type="datetime-local" value={announcementForm.starts_at} onChange={e => setAnnouncementForm(v => ({ ...v, starts_at: e.target.value }))} /></label>
-            <label>Окончание показа (необязательно)<input type="datetime-local" value={announcementForm.ends_at} onChange={e => setAnnouncementForm(v => ({ ...v, ends_at: e.target.value }))} /></label>
+            <div className="admin-card-head"><Megaphone size={20} /><b>{announcementEditingId !== null ? t('editAnnouncement') : t('newAnnouncement')}</b></div>
+            <label>{t('announcementTitle')}<input required maxLength={160} value={announcementForm.title} onChange={e => setAnnouncementForm(v => ({ ...v, title: e.target.value }))} placeholder={t('announcementExample')} /></label>
+            <label>{t('announcementText')}<textarea required maxLength={5000} rows={5} value={announcementForm.message} onChange={e => setAnnouncementForm(v => ({ ...v, message: e.target.value }))} placeholder={t('writeViewerMessage')} /></label>
+            <label>{t('category')}<select value={announcementForm.category} onChange={e => setAnnouncementForm(v => ({ ...v, category: e.target.value as AnnouncementForm['category'] }))}><option value="news">Новости</option><option value="new_episodes">Новые эпизоды</option><option value="maintenance">Техобслуживание</option></select></label>
+            <label>{t('announcementStatus')}<select value={announcementForm.status} onChange={e => setAnnouncementForm(v => ({ ...v, status: e.target.value as AnnouncementForm['status'] }))}><option value="draft">Черновик</option><option value="published">Опубликовано</option></select></label>
+            <label>{t('startDisplay')}<input type="datetime-local" value={announcementForm.starts_at} onChange={e => setAnnouncementForm(v => ({ ...v, starts_at: e.target.value }))} /></label>
+            <label>{t('endDisplay')}<input type="datetime-local" value={announcementForm.ends_at} onChange={e => setAnnouncementForm(v => ({ ...v, ends_at: e.target.value }))} /></label>
             {announcementError && <div className="admin-message error">{announcementError}</div>}
             {announcementMessage && <div className="admin-message">{announcementMessage}</div>}
             <button className="primary wide" type="submit" disabled={announcementSaving}>{announcementSaving ? 'Сохранение...' : announcementEditingId !== null ? 'Сохранить изменения' : 'Создать объявление'}</button>
             {announcementEditingId !== null && <button type="button" className="secondary wide" onClick={() => { setAnnouncementEditingId(null); setAnnouncementForm({ ...emptyAnnouncementForm }); }}>Отменить редактирование</button>}
           </form>
-          <div className="admin-list-heading"><h3>Все объявления</h3><button type="button" onClick={() => void loadAnnouncements()} disabled={announcementsLoading}><RefreshCw size={15} /> Обновить</button></div>
+          <div className="admin-list-heading"><h3>{t('allAnnouncements')}</h3><button type="button" onClick={() => void loadAnnouncements()} disabled={announcementsLoading}><RefreshCw size={15} /> {t('refresh')}</button></div>
           {announcementsLoading ? <div className="empty">Загрузка объявлений...</div> : announcements.length === 0 ? <div className="empty">Объявлений пока нет.</div> : announcements.map(item => (
             <div className="admin-card" key={item.id} style={{ marginBottom: 12 }}>
-              <div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status === 'published' ? 'ОПУБЛИКОВАНО' : 'ЧЕРНОВИК'}</span></div>
+              <div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status === 'published' ? t('publishedStatus') : t('draftStatus')}</span></div>
               <p style={{ whiteSpace: 'pre-wrap' }}>{item.message}</p>
               <small className="muted">{item.category === 'news' ? t('announcements') : item.category === 'new_episodes' ? t('episodes') : t('maintenance')} · {new Date(item.created_at).toLocaleString('ru-RU')}</small>
               <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-                <button type="button" className="secondary" onClick={() => editAnnouncement(item)}><Edit3 size={15} /> Изменить</button>
-                <button type="button" className="secondary" disabled={announcementDeleting === item.id} onClick={() => void deleteAnnouncement(item)}><Trash2 size={15} /> {announcementDeleting === item.id ? 'Удаление...' : 'Удалить'}</button>
+                <button type="button" className="secondary" onClick={() => editAnnouncement(item)}><Edit3 size={15} /> {t('edit')}</button>
+                <button type="button" className="secondary" disabled={announcementDeleting === item.id} onClick={() => void deleteAnnouncement(item)}><Trash2 size={15} /> {announcementDeleting === item.id ? t('deleting') : t('delete')}</button>
               </div>
             </div>
           ))}
@@ -2520,11 +2812,11 @@ export default function App() {
         <div className="admin-card">
           <div className="admin-card-head">
             <ShieldCheck size={22} />
-            <b>Доступ к аккаунту</b>
+            <b>{t('accountAccess')}</b>
           </div>
 
           <div className="admin-detail">
-            <span>Имя</span>
+            <span>{t('name')}</span>
             <b>{adminInfo.name}</b>
           </div>
 
@@ -2534,13 +2826,13 @@ export default function App() {
           </div>
 
           <div className="admin-detail">
-            <span>Роль</span>
+            <span>{t('role')}</span>
             <b className="admin-role">{isOwner ? 'ВЛАДЕЛЕЦ' : 'АДМИНИСТРАТОР'}</b>
           </div>
 
           <div className="admin-detail">
             <span>Статус</span>
-            <b className="admin-status">Подтверждён</b>
+            <b className="admin-status">{t('confirmed')}</b>
           </div>
         </div>
 
