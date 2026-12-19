@@ -395,6 +395,163 @@ def delete_administrator(
             status_code=500,
             detail="Unable to remove administrator"
         )
+# ANNOUNCEMENTS
+class AnnouncementCreateRequest(BaseModel):
+    title: str
+    message: str
+    category: str = "news"
+    status: str = "draft"
+    starts_at: str | None = None
+    ends_at: str | None = None
+
+class AnnouncementUpdateRequest(BaseModel):
+    title: str | None = None
+    message: str | None = None
+    category: str | None = None
+    status: str | None = None
+    starts_at: str | None = None
+    ends_at: str | None = None
+
+def validate_announcement_values(values: dict):
+    if "title" in values:
+        title = values["title"]
+        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 160:
+            raise HTTPException(status_code=400, detail="Заголовок должен содержать от 1 до 160 символов")
+        values["title"] = title.strip()
+    if "message" in values:
+        message = values["message"]
+        if not isinstance(message, str) or not message.strip() or len(message.strip()) > 5000:
+            raise HTTPException(status_code=400, detail="Текст должен содержать от 1 до 5000 символов")
+        values["message"] = message.strip()
+    if "category" in values and values["category"] not in ("news", "new_episodes", "maintenance"):
+        raise HTTPException(status_code=400, detail="Некорректная категория объявления")
+    if "status" in values and values["status"] not in ("draft", "published"):
+        raise HTTPException(status_code=400, detail="Некорректный статус объявления")
+    for field in ("starts_at", "ends_at"):
+        value = values.get(field)
+        if value:
+            try:
+                parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                if parsed.tzinfo is None:
+                    raise ValueError("Timezone is required")
+            except (ValueError, TypeError):
+                raise HTTPException(status_code=400, detail="Укажите корректные дату и время с часовым поясом")
+    if values.get("starts_at") and values.get("ends_at"):
+        start = datetime.fromisoformat(values["starts_at"].replace("Z", "+00:00"))
+        end = datetime.fromisoformat(values["ends_at"].replace("Z", "+00:00"))
+        if end <= start:
+            raise HTTPException(status_code=400, detail="Окончание должно быть позже начала")
+    return values
+
+@app.get("/announcements")
+def public_announcements():
+    db = get_supabase()
+    now = datetime.now(timezone.utc)
+    try:
+        result = (
+            db.table("announcements")
+            .select("id, title, message, category, starts_at, ends_at, published_at")
+            .eq("status", "published")
+            .order("published_at", desc=True)
+            .limit(50)
+            .execute()
+        )
+        visible = []
+        for item in (result.data or []):
+            start = datetime.fromisoformat(item["starts_at"].replace("Z", "+00:00")) if item.get("starts_at") else None
+            end = datetime.fromisoformat(item["ends_at"].replace("Z", "+00:00")) if item.get("ends_at") else None
+            if (start is None or now >= start) and (end is None or now < end):
+                visible.append(item)
+        return {"ok": True, "announcements": visible}
+    except Exception:
+        logger.exception("Public announcements loading failed")
+        raise HTTPException(status_code=500, detail="Не удалось загрузить объявления")
+
+@app.get("/admin/announcements")
+def list_announcements(owner: dict = Depends(get_owner_user)):
+    db = get_supabase()
+    try:
+        result = db.table("announcements").select("*").order("created_at", desc=True).limit(100).execute()
+        return {"ok": True, "announcements": result.data or []}
+    except Exception:
+        logger.exception("Announcement list loading failed")
+        raise HTTPException(status_code=500, detail="Не удалось загрузить объявления")
+
+@app.post("/admin/announcements")
+def create_announcement(request: AnnouncementCreateRequest, owner: dict = Depends(get_owner_user)):
+    values = validate_announcement_values(request.dict(exclude_unset=True))
+    if not values.get("title") or not values.get("message"):
+        raise HTTPException(status_code=400, detail="Заполните заголовок и текст объявления")
+    if values.get("status") == "published":
+        values["published_at"] = datetime.now(timezone.utc).isoformat()
+    values["created_by"] = owner["id"]
+    db = get_supabase()
+    try:
+        result = db.table("announcements").insert(values).execute()
+        if not result.data:
+            raise HTTPException(status_code=500, detail="Объявление не создано")
+        created = result.data[0]
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": owner["id"],
+            "action": "announcement_created",
+            "details": {"announcement_id": created["id"], "title": created["title"]}
+        }).execute()
+        return {"ok": True, "announcement": created}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Announcement creation failed")
+        raise HTTPException(status_code=500, detail="Не удалось создать объявление")
+
+@app.put("/admin/announcements/{announcement_id}")
+def update_announcement(announcement_id: int, request: AnnouncementUpdateRequest, owner: dict = Depends(get_owner_user)):
+    values = validate_announcement_values(request.dict(exclude_unset=True))
+    if not values:
+        raise HTTPException(status_code=400, detail="Нет изменений")
+    db = get_supabase()
+    try:
+        existing = db.table("announcements").select("id, status, published_at").eq("id", announcement_id).limit(1).execute()
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Объявление не найдено")
+        if values.get("status") == "published" and existing.data[0].get("status") != "published":
+            values["published_at"] = datetime.now(timezone.utc).isoformat()
+        if values.get("status") == "draft":
+            values["published_at"] = None
+        result = db.table("announcements").update(values).eq("id", announcement_id).execute()
+        if not result.data:
+            raise HTTPException(status_code=404, detail="Объявление не найдено")
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": owner["id"],
+            "action": "announcement_updated",
+            "details": {"announcement_id": announcement_id, "fields": list(values.keys())}
+        }).execute()
+        return {"ok": True, "announcement": result.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Announcement update failed")
+        raise HTTPException(status_code=500, detail="Не удалось обновить объявление")
+
+@app.delete("/admin/announcements/{announcement_id}")
+def delete_announcement(announcement_id: int, owner: dict = Depends(get_owner_user)):
+    db = get_supabase()
+    try:
+        existing = db.table("announcements").select("id, title").eq("id", announcement_id).limit(1).execute()
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Объявление не найдено")
+        db.table("announcements").delete().eq("id", announcement_id).execute()
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": owner["id"],
+            "action": "announcement_deleted",
+            "details": {"announcement_id": announcement_id, "title": existing.data[0].get("title")}
+        }).execute()
+        return {"ok": True, "message": "Объявление удалено"}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Announcement deletion failed")
+        raise HTTPException(status_code=500, detail="Не удалось удалить объявление")
+
 # SERIES MANAGEMENT
 # ADMINS: READ, CREATE, UPDATE
 # OWNER: READ, CREATE, UPDATE, DELETE
