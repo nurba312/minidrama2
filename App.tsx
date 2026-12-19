@@ -43,6 +43,135 @@ declare global {
 
 const API_URL = 'https://minidrama2-1yfr.vercel.app';
 
+type AppLanguage = 'ky' | 'ru' | 'en' | 'fr' | 'es';
+
+const supportedLanguages: Array<{ code: AppLanguage; label: string; nativeName: string }> = [
+  { code: 'ky', label: 'Кыргызча', nativeName: 'Кыргызча' },
+  { code: 'ru', label: 'Русский', nativeName: 'Русский' },
+  { code: 'en', label: 'English', nativeName: 'English' },
+  { code: 'fr', label: 'Français', nativeName: 'Français' },
+  { code: 'es', label: 'Español', nativeName: 'Español' }
+];
+
+const translations: Record<AppLanguage, Record<string, string>> = {
+  ky: {
+    home: 'Башкы бет', discover: 'Издөө', favorites: 'Тандалгандар', profile: 'Профиль',
+    language: 'Тиркеме тили', guest: 'Конок көрүүчү', personalSpace: 'Сиздин жеке драма мейкиндигиңиз',
+    verified: 'Telegram аккаунту ырасталды', verifying: 'Telegram аккаунту текшерилүүдө...',
+    verifyFailed: 'Telegram текшерүүсү ишке ашкан жок. MiniDrama тиркемесин Telegram аркылуу кайра ачыңыз.',
+    premium: 'MiniDrama Premium', premiumDescription: 'Бардык эпизоддорду ачып, окуяларды үзгүлтүксүз көрүңүз.',
+    explore: 'Көрүү', adminPanel: 'Администратор панели', ownerAccess: 'Ээсинин мүмкүнчүлүгү',
+    administratorAccess: 'Администратор мүмкүнчүлүгү', open: 'Ачуу', trending: 'Азыр популярдуу',
+    watchlist: 'Көрүү тизмеңиз', search: 'Сериал издөө', loadingSeries: 'Сериалдар жүктөлүүдө...',
+    unableLoad: 'Сериалдарды жүктөө мүмкүн болгон жок.', emptyWatchlist: 'Көрүү тизмеңиз бош.',
+    noFavorites: 'Шартка туура келген тандалгандар жок.', noSeries: 'Сериалдар табылган жок.',
+    episodes: 'эпизод', announcements: 'Жаңылыктар', featured: 'СУНУШТАЛГАН СЕРИАЛ · ЖАҢЫ',
+    heroTitle: 'Көрүүнү улантууга шыктандырган окуялар.', heroDescription: 'Дүйнө жүзүндөгү кыска драмаларды көрүңүз.',
+    startWatching: 'Көрө баштоо', removeFavorite: 'Тандалгандардан алып салуу',
+    saveFavorite: 'Тандалгандарга кошуу', audio: 'Үн', subtitles: 'Субтитрлер',
+    episode: 'Эпизод', freePreview: 'Акысыз көрүү', premiumSeries: 'Премиум сериал',
+    loadingEpisode: 'Эпизод жүктөлүүдө...', unlockEpisode: 'Эпизодду ачуу',
+    continueWatching: 'Көрүүнү улантуу', playEpisode: 'Эпизодду ойнотуу',
+    maintenance: 'Техникалык тейлөө', backLater: 'Сураныч, кийинчерээк келиңиз. Түшүнгөнүңүз үчүн рахмат.'
+  },
+  ru: {
+    home: 'Главная', discover: 'Обзор', favorites: 'Избранное', profile: 'Профиль',
+    language: 'Язык приложения', guest: 'Гость', personalSpace: 'Ваше личное пространство MiniDrama',
+    verified: 'Аккаунт Telegram подтверждён', verifying: 'Проверяем аккаунт Telegram...',
+    verifyFailed: 'Не удалось проверить Telegram. Откройте MiniDrama повторно через Telegram.',
+    premium: 'MiniDrama Premium', premiumDescription: 'Откройте все эпизоды и смотрите истории без ограничений.',
+    explore: 'Подробнее', adminPanel: 'Панель администратора', ownerAccess: 'Доступ владельца',
+    administratorAccess: 'Доступ администратора', open: 'Открыть', trending: 'Сейчас популярно',
+    watchlist: 'Ваш список', search: 'Поиск сериалов', loadingSeries: 'Загружаем сериалы...',
+    unableLoad: 'Не удалось загрузить сериалы.', emptyWatchlist: 'Ваш список пока пуст.',
+    noFavorites: 'Подходящих избранных сериалов нет.', noSeries: 'Сериалы не найдены.',
+    episodes: 'эпизодов', announcements: t('announcements'), featured: 'РЕКОМЕНДУЕМ · НОВИНКА',
+    heroTitle: 'Истории, от которых невозможно оторваться.', heroDescription: 'Откройте короткие драмы со всего мира.',
+    startWatching: 'Начать просмотр', removeFavorite: 'Убрать из избранного',
+    saveFavorite: 'Добавить в избранное', audio: 'Озвучка', subtitles: 'Субтитры',
+    episode: 'Эпизод', freePreview: 'Бесплатный просмотр', premiumSeries: t('premiumSeries'),
+    loadingEpisode: 'Загрузка эпизода...', unlockEpisode: 'Открыть эпизод',
+    continueWatching: 'Продолжить просмотр', playEpisode: 'Смотреть эпизод',
+    maintenance: 'Техническое обслуживание', backLater: '{t('backLater')}'
+  },
+  en: {
+    home: 'Home', discover: 'Discover', favorites: 'Favorites', profile: 'Profile',
+    language: 'App language', guest: t('guest'), personalSpace: t('personalSpace'),
+    verified: t('verified'), verifying: t('verifying'),
+    verifyFailed: t('verifyFailed'),
+    premium: 'MiniDrama Premium', premiumDescription: '{t('premiumDescription')}',
+    explore: 'Explore', adminPanel: t('adminPanel'), ownerAccess: t('ownerAccess'),
+    administratorAccess: t('administratorAccess'), open: 'Open', trending: t('trending'),
+    watchlist: t('watchlist'), search: 'Search series', loadingSeries: 'Loading series...',
+    unableLoad: '{t('unableLoad')}', emptyWatchlist: t('emptyWatchlist'),
+    noFavorites: t('noFavorites'), noSeries: t('noSeries'),
+    episodes: 'episodes', announcements: 'Announcements', featured: t('featured'),
+    heroTitle: 'Stories that keep you watching.', heroDescription: '{t('heroDescription')}',
+    startWatching: 'Start watching', removeFavorite: t('removeFavorite'),
+    saveFavorite: t('saveFavorite'), audio: 'Audio', subtitles: 'Subtitles',
+    episode: 'Episode', freePreview: t('freePreview'), premiumSeries: 'Premium series',
+    loadingEpisode: 'Loading episode...', unlockEpisode: t('unlockEpisode'),
+    continueWatching: t('continueWatching'), playEpisode: t('playEpisode'),
+    maintenance: 'Under maintenance', backLater: 'Please come back later. Thank you for understanding.'
+  },
+  fr: {
+    home: 'Accueil', discover: 'Découvrir', favorites: 'Favoris', profile: 'Profil',
+    language: 'Langue de l’application', guest: 'Visiteur', personalSpace: 'Votre espace drama personnel',
+    verified: 'Compte Telegram vérifié', verifying: 'Vérification du compte Telegram...',
+    verifyFailed: 'Échec de la vérification Telegram. Rouvrez MiniDrama depuis Telegram.',
+    premium: 'MiniDrama Premium', premiumDescription: 'Débloquez tous les épisodes et profitez des histoires sans interruption.',
+    explore: 'Découvrir', adminPanel: 'Panneau administrateur', ownerAccess: 'Accès propriétaire',
+    administratorAccess: 'Accès administrateur', open: 'Ouvrir', trending: 'Tendances',
+    watchlist: 'Votre liste', search: 'Rechercher une série', loadingSeries: 'Chargement des séries...',
+    unableLoad: 'Impossible de charger les séries.', emptyWatchlist: 'Votre liste est vide.',
+    noFavorites: 'Aucun favori correspondant.', noSeries: 'Aucune série trouvée.',
+    episodes: 'épisodes', announcements: 'Annonces', featured: 'SÉRIE À LA UNE · NOUVEAU',
+    heroTitle: 'Des histoires captivantes.', heroDescription: 'Découvrez des mini-dramas du monde entier.',
+    startWatching: 'Regarder', removeFavorite: 'Retirer des favoris',
+    saveFavorite: 'Ajouter aux favoris', audio: 'Audio', subtitles: 'Sous-titres',
+    episode: 'Épisode', freePreview: 'Aperçu gratuit', premiumSeries: 'Série Premium',
+    loadingEpisode: 'Chargement de l’épisode...', unlockEpisode: 'Débloquer l’épisode',
+    continueWatching: 'Continuer', playEpisode: 'Lire l’épisode',
+    maintenance: 'Maintenance', backLater: 'Veuillez revenir plus tard. Merci de votre compréhension.'
+  },
+  es: {
+    home: 'Inicio', discover: 'Explorar', favorites: 'Favoritos', profile: 'Perfil',
+    language: 'Idioma de la aplicación', guest: 'Usuario invitado', personalSpace: 'Tu espacio personal de dramas',
+    verified: 'Cuenta de Telegram verificada', verifying: 'Verificando cuenta de Telegram...',
+    verifyFailed: 'No se pudo verificar Telegram. Vuelve a abrir MiniDrama desde Telegram.',
+    premium: 'MiniDrama Premium', premiumDescription: 'Desbloquea todos los episodios y disfruta de historias sin interrupciones.',
+    explore: 'Explorar', adminPanel: 'Panel de administración', ownerAccess: 'Acceso del propietario',
+    administratorAccess: 'Acceso de administrador', open: 'Abrir', trending: 'Tendencias',
+    watchlist: 'Tu lista', search: 'Buscar series', loadingSeries: 'Cargando series...',
+    unableLoad: 'No se pudieron cargar las series.', emptyWatchlist: 'Tu lista está vacía.',
+    noFavorites: 'No hay favoritos que coincidan.', noSeries: 'No se encontraron series.',
+    episodes: 'episodios', announcements: 'Anuncios', featured: 'SERIE DESTACADA · NUEVA',
+    heroTitle: 'Historias que te atrapan.', heroDescription: 'Descubre minidramas de todo el mundo.',
+    startWatching: 'Ver ahora', removeFavorite: 'Quitar de favoritos',
+    saveFavorite: 'Guardar en favoritos', audio: 'Audio', subtitles: 'Subtítulos',
+    episode: 'Episodio', freePreview: 'Vista previa gratis', premiumSeries: 'Serie Premium',
+    loadingEpisode: 'Cargando episodio...', unlockEpisode: 'Desbloquear episodio',
+    continueWatching: 'Seguir viendo', playEpisode: 'Reproducir episodio',
+    maintenance: 'Mantenimiento', backLater: 'Vuelve más tarde. Gracias por tu comprensión.'
+  }
+};
+
+function detectAppLanguage(): AppLanguage {
+  try {
+    const saved = window.localStorage.getItem('minidrama-language');
+    if (saved && supportedLanguages.some(language => language.code === saved)) return saved as AppLanguage;
+    const telegramLanguage = String(window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code || navigator.language || 'ru').toLowerCase();
+    if (telegramLanguage.startsWith('ky')) return 'ky';
+    if (telegramLanguage.startsWith('fr')) return 'fr';
+    if (telegramLanguage.startsWith('es')) return 'es';
+    if (telegramLanguage.startsWith('en')) return 'en';
+  } catch {
+    return 'ru';
+  }
+  return 'ru';
+}
+
+
 type TelegramUser = {
   id: number;
   first_name?: string;
@@ -208,6 +337,14 @@ function mapSeries(item: any): Series {
 export default function App() {
   const [genres, setGenres] = useState<string[]>(['All']);
   const [tab, setTab] = useState('Home');
+  const [appLanguage, setAppLanguage] = useState<AppLanguage>(detectAppLanguage);
+  const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
+  const t = (key: string) => translations[appLanguage][key] || translations.en[key] || key;
+  const changeAppLanguage = (language: AppLanguage) => {
+    setAppLanguage(language);
+    window.localStorage.setItem('minidrama-language', language);
+    setLanguageMenuOpen(false);
+  };
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
 
@@ -2439,9 +2576,23 @@ export default function App() {
           </div>
         </div>
 
-        <button className="icon-btn" aria-label="Language">
-          <Globe2 size={19} />
-        </button>
+        <div className="language-picker">
+          <button className="icon-btn language-trigger" aria-label={t('language')} aria-expanded={languageMenuOpen} onClick={() => setLanguageMenuOpen(value => !value)}>
+            <Globe2 size={19} />
+            <span>{appLanguage.toUpperCase()}</span>
+          </button>
+          {languageMenuOpen && (
+            <div className="language-menu">
+              <span className="language-menu-title">{t('language')}</span>
+              {supportedLanguages.map(language => (
+                <button key={language.code} className={appLanguage === language.code ? 'language-option active' : 'language-option'} onClick={() => changeAppLanguage(language.code)}>
+                  <span>{language.nativeName}</span>
+                  {appLanguage === language.code && <span aria-hidden="true">✓</span>}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </header>
 
       {tab === 'Admin' ? (
@@ -2477,7 +2628,7 @@ export default function App() {
           <div className="premium-card">
             <Crown />
             <div>
-              <b>MiniDrama Premium</b>
+              <b>{t('premium')}</b>
               <span>
                 Unlock every episode and enjoy uninterrupted stories.
               </span>
@@ -2526,7 +2677,7 @@ export default function App() {
             <p className="muted">Admin error: {adminError}</p>
           )}
 
-          <p className="muted">Язык · English</p>
+          <p className="muted">{t('language')} · {supportedLanguages.find(language => language.code === appLanguage)?.nativeName}</p>
           <p className="muted">
             Watched episodes and account settings will appear here.
           </p>
@@ -2595,7 +2746,7 @@ export default function App() {
               <input
                 value={query}
                 onChange={event => setQuery(event.target.value)}
-                placeholder="Search series"
+                placeholder={t('search')}
               />
             </div>
 
@@ -2676,7 +2827,7 @@ export default function App() {
                         />
                       </button>
 
-                      <span className="ep-count">{s.episodes} episodes</span>
+                      <span className="ep-count">{s.episodes} {t('episodes')}</span>
                     </div>
 
                     <div className="series-meta">
@@ -2699,11 +2850,11 @@ export default function App() {
 
       <nav>
         {[
-          { name: 'Home', icon: Home },
-          { name: 'Discover', icon: Compass },
-          { name: 'Favorites', icon: Bookmark },
-          { name: 'Profile', icon: User }
-        ].map(({ name, icon: Icon }) => (
+          { name: 'Home', label: t('home'), icon: Home },
+          { name: 'Discover', label: t('discover'), icon: Compass },
+          { name: 'Favorites', label: t('favorites'), icon: Bookmark },
+          { name: 'Profile', label: t('profile'), icon: User }
+        ].map(({ name, label, icon: Icon }) => (
           <button
             key={name}
             className={tab === name ? 'nav-active' : ''}
@@ -2716,7 +2867,7 @@ export default function App() {
             }}
           >
             <Icon size={20} />
-            <span>{name}</span>
+            <span>{label}</span>
           </button>
         ))}
       </nav>
@@ -2752,8 +2903,8 @@ export default function App() {
               <p>{selected.description}</p>
 
               <div className="series-info">
-                <span>Audio: {selected.audioLanguage}</span>
-                <span>Subtitles: {selected.subtitleLanguage}</span>
+                <span>{t('audio')}: {selected.audioLanguage}</span>
+                <span>{t('subtitles')}: {selected.subtitleLanguage}</span>
                 {selected.ageRating && <span>{selected.ageRating}</span>}
                 {selected.status && <span>{selected.status}</span>}
               </div>
@@ -2773,7 +2924,7 @@ export default function App() {
               </div>
 
               {episodeLoading && (
-                <div className="empty">Loading episode...</div>
+                <div className="empty">{t('loadingEpisode')}</div>
               )}
 
               <video
