@@ -1113,3 +1113,63 @@ nav button.nav-active {
   opacity: .55;
   cursor: wait;
 }
+
+
+/* LANGUAGE SWITCHER */
+.language-picker {
+  position: relative;
+  z-index: 20;
+}
+.language-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 9px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 12px;
+  background: #151519;
+}
+.language-trigger span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .5px;
+}
+.language-menu {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  width: 190px;
+  padding: 8px;
+  border: 1px solid #393940;
+  border-radius: 14px;
+  background: #17171c;
+  box-shadow: 0 14px 35px rgba(0,0,0,.5);
+}
+.language-menu-title {
+  display: block;
+  padding: 8px 10px;
+  color: #92929a;
+  font-size: 11px;
+}
+.language-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #e8e8ec;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+}
+.language-option.active {
+  background: rgba(160,0,16,.2);
+  color: #fff;
+}
+.language-option:active {
+  background: rgba(160,0,16,.32);
+}
