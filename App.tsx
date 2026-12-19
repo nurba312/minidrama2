@@ -227,6 +227,50 @@ const extraTranslations: Record<AppLanguage, Record<string, string>> = {
   }
 };
 
+
+const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
+  ky: {
+    watchedEpisodes: 'Көрүлгөн эпизоддор жана аккаунт жөндөөлөрү бул жерде көрсөтүлөт.',
+    announcementsTitle: 'Жаңылыктар', announcementAudience: 'Жаңылыктар жана көрүүчүлөр үчүн билдирүүлөр',
+    premiumTag: 'ПРЕМИУМ', removeFavoriteLabel: 'Тандалгандардан алып салуу', saveFavoriteLabel: 'Тандалгандарга кошуу',
+    adminError: 'Администратор катасы', paymentsLater: 'Төлөмдөр кийинки иштеп чыгуу этабында кошулат.',
+    premiumCheckout: 'Premium төлөмү Telegram Stars аркылуу жеткиликтүү болот.',
+    selectedForYou: 'СИЗ ҮЧҮН ТАНДАЛДЫ', selectedEpisodes: 'ЭПИЗОД'
+  },
+  ru: {
+    watchedEpisodes: 'Просмотренные эпизоды и настройки аккаунта будут отображаться здесь.',
+    announcementsTitle: 'Объявления', announcementAudience: 'Новости и сообщения для зрителей',
+    premiumTag: 'ПРЕМИУМ', removeFavoriteLabel: 'Убрать из избранного', saveFavoriteLabel: 'Добавить в избранное',
+    adminError: 'Ошибка администратора', paymentsLater: 'Платежи будут подключены на следующем этапе разработки.',
+    premiumCheckout: 'Оплата Premium будет доступна через Telegram Stars.',
+    selectedForYou: 'ПОДОБРАНО ДЛЯ ВАС', selectedEpisodes: 'ЭПИЗОДОВ'
+  },
+  en: {
+    watchedEpisodes: 'Watched episodes and account settings will appear here.',
+    announcementsTitle: 'Announcements', announcementAudience: 'News and messages for viewers',
+    premiumTag: 'PREMIUM', removeFavoriteLabel: 'Remove from favorites', saveFavoriteLabel: 'Save to favorites',
+    adminError: 'Admin error', paymentsLater: 'Payments will be connected in the next development stage.',
+    premiumCheckout: 'Premium checkout will be available with Telegram Stars.',
+    selectedForYou: 'HANDPICKED FOR YOU', selectedEpisodes: 'EPISODES'
+  },
+  fr: {
+    watchedEpisodes: 'Les épisodes regardés et les paramètres du compte apparaîtront ici.',
+    announcementsTitle: 'Annonces', announcementAudience: 'Actualités et messages destinés aux spectateurs',
+    premiumTag: 'PREMIUM', removeFavoriteLabel: 'Retirer des favoris', saveFavoriteLabel: 'Ajouter aux favoris',
+    adminError: 'Erreur administrateur', paymentsLater: 'Les paiements seront connectés lors de la prochaine étape de développement.',
+    premiumCheckout: 'Le paiement Premium sera disponible avec Telegram Stars.',
+    selectedForYou: 'SÉLECTIONNÉ POUR VOUS', selectedEpisodes: 'ÉPISODES'
+  },
+  es: {
+    watchedEpisodes: 'Los episodios vistos y la configuración de la cuenta aparecerán aquí.',
+    announcementsTitle: 'Anuncios', announcementAudience: 'Noticias y mensajes para los espectadores',
+    premiumTag: 'PREMIUM', removeFavoriteLabel: 'Quitar de favoritos', saveFavoriteLabel: 'Guardar en favoritos',
+    adminError: 'Error de administrador', paymentsLater: 'Los pagos se conectarán en la siguiente etapa de desarrollo.',
+    premiumCheckout: 'El pago Premium estará disponible con Telegram Stars.',
+    selectedForYou: 'SELECCIONADO PARA TI', selectedEpisodes: 'EPISODIOS'
+  }
+};
+
 function detectAppLanguage(): AppLanguage {
   try {
     const saved = window.localStorage.getItem('minidrama-language');
@@ -410,7 +454,7 @@ export default function App() {
   const [tab, setTab] = useState('Home');
   const [appLanguage, setAppLanguage] = useState<AppLanguage>(detectAppLanguage);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
-  const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || key;
+  const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || key;
   const changeAppLanguage = (language: AppLanguage) => {
     setAppLanguage(language);
     window.localStorage.setItem('minidrama-language', language);
@@ -2521,8 +2565,8 @@ export default function App() {
           >
             <Megaphone size={25} />
             <b>{t('announcements')}</b>
-            <span>{t('news')} и сообщения зрителям</span>
-            <small>Открыть раздел</small>
+            <span>{t('announcementAudience')}</span>
+            <small>{t('openSection')}</small>
           </button>
 
           <button
@@ -2706,7 +2750,7 @@ export default function App() {
 
             <button
               onClick={() =>
-                alert('Payments will be connected in the next development stage.')
+                alert(t('paymentsLater'))
               }
             >
               {t('explore')}
@@ -2744,13 +2788,11 @@ export default function App() {
           )}
 
           {adminError && (
-            <p className="muted">Admin error: {adminError}</p>
+            <p className="muted">{t('adminError')}: {adminError}</p>
           )}
 
           <p className="muted">{t('language')} · {supportedLanguages.find(language => language.code === appLanguage)?.nativeName}</p>
-          <p className="muted">
-            Watched episodes and account settings will appear here.
-          </p>
+          <p className="muted">{t('watchedEpisodes')}</p>
         </section>
       ) : (
         <>
@@ -2781,7 +2823,7 @@ export default function App() {
               <div className="section-head">
                 <div>
                   <span className="eyebrow">MINIDRAMA UPDATE</span>
-                  <h2>Объявления</h2>
+                  <h2>{t('announcementsTitle')}</h2>
                 </div>
                 <span className="count">{publicAnnouncements.length}</span>
               </div>
@@ -2803,7 +2845,7 @@ export default function App() {
           <section className="content">
             <div className="section-head">
               <div>
-                <span className="eyebrow">{appLanguage === 'ru' ? 'ПОДОБРАНО ДЛЯ ВАС' : appLanguage === 'ky' ? 'СИЗ ҮЧҮН ТАНДАЛДЫ' : appLanguage === 'fr' ? 'SÉLECTIONNÉ POUR VOUS' : appLanguage === 'es' ? 'SELECCIONADO PARA TI' : 'HANDPICKED FOR YOU'}</span>
+                <span className="eyebrow">{t('selectedForYou')}</span>
                 <h2>{tab === 'Favorites' ? t('watchlist') : t('trending')}</h2>
               </div>
 
@@ -2873,7 +2915,7 @@ export default function App() {
                       {s.premium && (
                         <span className="premium-tag">
                           <Crown size={11} />
-                          PREMIUM
+                          {t('premiumTag')}
                         </span>
                       )}
 
@@ -2881,8 +2923,8 @@ export default function App() {
                         className="save"
                         aria-label={
                           favorites.includes(s.id)
-                            ? 'Remove from favorites'
-                            : 'Save to favorites'
+                            ? t('removeFavoriteLabel')
+                            : t('saveFavoriteLabel')
                         }
                         disabled={favoriteBusy.includes(s.id)}
                         onClick={event => {
@@ -2965,7 +3007,7 @@ export default function App() {
               <span className="eyebrow">
                 {selected.genre.toUpperCase()}
                 {' · '}
-                {selected.episodes} EPISODES
+                {selected.episodes} {t('selectedEpisodes')}
               </span>
 
               <h2>{selected.title}</h2>
@@ -3038,7 +3080,7 @@ export default function App() {
                 className="primary wide"
                 onClick={() => {
                   if (selected.premium) {
-                    alert('Premium checkout will be enabled with Telegram Stars.');
+                    alert(t('premiumCheckout'));
                     return;
                   }
 
