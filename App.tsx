@@ -176,6 +176,15 @@ const emptySeriesForm: SeriesForm = {
   is_premium: false
 };
 
+function toLocalDateTimeInput(value: string | null | undefined): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+}
+
 function mapSeries(item: any): Series {
   return {
     id: item.id,
@@ -391,8 +400,8 @@ export default function App() {
       const value = result.maintenance;
       setMaintenanceEnabled(Boolean(value.enabled));
       setMaintenanceMessage(value.message || 'MiniDrama временно на техобслуживании.');
-      setMaintenanceStartsAt(value.starts_at ? new Date(value.starts_at).toISOString().slice(0, 16) : '');
-      setMaintenanceEndsAt(value.ends_at ? new Date(value.ends_at).toISOString().slice(0, 16) : '');
+      setMaintenanceStartsAt(toLocalDateTimeInput(value.starts_at));
+      setMaintenanceEndsAt(toLocalDateTimeInput(value.ends_at));
       setMaintenancePublic(value);
     } catch (error) {
       setMaintenanceError(error instanceof Error ? error.message : 'Ошибка загрузки настроек');
@@ -1003,8 +1012,8 @@ export default function App() {
     setAnnouncementEditingId(item.id);
     setAnnouncementForm({
       title: item.title, message: item.message, category: item.category, status: item.status,
-      starts_at: item.starts_at ? new Date(item.starts_at).toISOString().slice(0, 16) : '',
-      ends_at: item.ends_at ? new Date(item.ends_at).toISOString().slice(0, 16) : ''
+      starts_at: toLocalDateTimeInput(item.starts_at),
+      ends_at: toLocalDateTimeInput(item.ends_at)
     });
     setAnnouncementError(''); setAnnouncementMessage('');
   };
