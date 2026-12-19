@@ -249,6 +249,14 @@ export default function App() {
     useState<SystemOverview | null>(null);
   const [systemOverviewLoading, setSystemOverviewLoading] = useState(false);
   const [systemOverviewError, setSystemOverviewError] = useState('');
+  const [maintenanceEnabled, setMaintenanceEnabled] = useState(false);
+  const [maintenanceMessage, setMaintenanceMessage] = useState('MiniDrama временно на техобслуживании.');
+  const [maintenanceStartsAt, setMaintenanceStartsAt] = useState('');
+  const [maintenanceEndsAt, setMaintenanceEndsAt] = useState('');
+  const [maintenanceSaving, setMaintenanceSaving] = useState(false);
+  const [maintenanceLoading, setMaintenanceLoading] = useState(true);
+  const [maintenanceError, setMaintenanceError] = useState('');
+  const [maintenancePublic, setMaintenancePublic] = useState<{ enabled: boolean; message: string; starts_at: string | null; ends_at: string | null } | null>(null);
 
   const [platformStatistics, setPlatformStatistics] =
     useState<PlatformStatistics | null>(null);
@@ -299,6 +307,63 @@ export default function App() {
     }
 
     return result;
+  };
+
+  // PUBLIC MAINTENANCE STATUS
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_URL}/maintenance`)
+      .then(async response => {
+        if (!response.ok) throw new Error('Не удалось проверить режим обслуживания');
+        return response.json();
+      })
+      .then(result => { if (active) setMaintenancePublic(result.maintenance); })
+      .catch(error => { console.error(error); if (active) setMaintenancePublic({ enabled: false, message: '', starts_at: null, ends_at: null }); })
+      .finally(() => { if (active) setMaintenanceLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const loadMaintenanceSettings = async () => {
+    setMaintenanceLoading(true);
+    setMaintenanceError('');
+    try {
+      const result = await apiRequest('/admin/system/maintenance');
+      const value = result.maintenance;
+      setMaintenanceEnabled(Boolean(value.enabled));
+      setMaintenanceMessage(value.message || 'MiniDrama временно на техобслуживании.');
+      setMaintenanceStartsAt(value.starts_at ? new Date(value.starts_at).toISOString().slice(0, 16) : '');
+      setMaintenanceEndsAt(value.ends_at ? new Date(value.ends_at).toISOString().slice(0, 16) : '');
+      setMaintenancePublic(value);
+    } catch (error) {
+      setMaintenanceError(error instanceof Error ? error.message : 'Ошибка загрузки настроек');
+    } finally {
+      setMaintenanceLoading(false);
+    }
+  };
+
+  const saveMaintenanceSettings = async () => {
+    if (maintenanceStartsAt && maintenanceEndsAt && new Date(maintenanceEndsAt) <= new Date(maintenanceStartsAt)) {
+      setMaintenanceError('Время окончания должно быть позже времени начала.');
+      return;
+    }
+    setMaintenanceSaving(true);
+    setMaintenanceError('');
+    try {
+      const result = await apiRequest('/admin/system/maintenance', {
+        method: 'PUT',
+        body: JSON.stringify({
+          enabled: maintenanceEnabled,
+          message: maintenanceMessage,
+          starts_at: maintenanceStartsAt ? new Date(maintenanceStartsAt).toISOString() : null,
+          ends_at: maintenanceEndsAt ? new Date(maintenanceEndsAt).toISOString() : null
+        })
+      });
+      setMaintenancePublic(result.maintenance);
+    } catch (error) {
+      setMaintenanceError(error instanceof Error ? error.message : 'Не удалось сохранить настройки');
+    } finally {
+      setMaintenanceSaving(false);
+    }
   };
 
   // TELEGRAM AUTHENTICATION
@@ -1602,6 +1667,38 @@ export default function App() {
                 </div>
               </div>
 
+              <div className="admin-card" style={{ padding: 18, marginTop: 18 }}>
+                <div className="admin-card-head">
+                  <ShieldCheck size={20} />
+                  <b>Режим технического обслуживания</b>
+                </div>
+                <p className="muted">Зрители увидят страницу обслуживания. Владельцы и администраторы сохранят доступ к панели и загрузке видео.</p>
+                {maintenanceLoading ? <div className="empty">Загрузка настроек...</div> : (
+                  <>
+                    <label className="admin-detail" style={{ justifyContent: 'space-between', gap: 12 }}>
+                      <span>Включить техобслуживание</span>
+                      <input type="checkbox" checked={maintenanceEnabled} onChange={event => setMaintenanceEnabled(event.target.checked)} />
+                    </label>
+                    <label className="admin-field">
+                      <span>Сообщение для зрителей</span>
+                      <input value={maintenanceMessage} onChange={event => setMaintenanceMessage(event.target.value)} maxLength={180} />
+                    </label>
+                    <label className="admin-field">
+                      <span>Начало обслуживания</span>
+                      <input type="datetime-local" value={maintenanceStartsAt} onChange={event => setMaintenanceStartsAt(event.target.value)} />
+                    </label>
+                    <label className="admin-field">
+                      <span>Окончание обслуживания</span>
+                      <input type="datetime-local" value={maintenanceEndsAt} onChange={event => setMaintenanceEndsAt(event.target.value)} />
+                    </label>
+                    {maintenanceError && <div className="admin-message error">{maintenanceError}</div>}
+                    <button className="primary" onClick={() => void saveMaintenanceSettings()} disabled={maintenanceSaving}>
+                      {maintenanceSaving ? 'Сохранение...' : 'Сохранить режим обслуживания'}
+                    </button>
+                  </>
+                )}
+              </div>
+
               <div className="admin-grid">
                 <div className="admin-feature">
                   <Film size={24} />
@@ -2107,6 +2204,31 @@ export default function App() {
       </section>
     );
   };
+
+  if (maintenanceLoading && authStatus === 'checking') {
+    return <div className="app"><section className="profile"><h1>MiniDrama</h1><p>Проверка состояния платформы...</p></section></div>;
+  }
+
+  if (maintenancePublic?.enabled && !adminInfo && !adminChecking) {
+    const formatMaintenanceTime = (value: string | null) => value
+      ? new Date(value).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' })
+      : 'Не указано';
+    return (
+      <div className="app" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
+        <section className="profile" style={{ width: '100%', maxWidth: 560 }}>
+          <div className="admin-avatar" style={{ margin: '0 auto 24px' }}><Settings size={38} /></div>
+          <span className="eyebrow">MINIDRAMA</span>
+          <h1 style={{ fontSize: 'clamp(34px, 9vw, 54px)', margin: '18px 0' }}>ТЕХОБСЛУЖИВАНИЕ</h1>
+          <p style={{ fontSize: 18 }}>{maintenancePublic.message}</p>
+          <div className="admin-card" style={{ padding: 20, marginTop: 24, textAlign: 'left' }}>
+            <div className="admin-detail"><span>Начало</span><b>{formatMaintenanceTime(maintenancePublic.starts_at)}</b></div>
+            <div className="admin-detail"><span>Окончание</span><b>{formatMaintenanceTime(maintenancePublic.ends_at)}</b></div>
+          </div>
+          <p className="muted">Пожалуйста, вернитесь позже. Спасибо за понимание.</p>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="app">
