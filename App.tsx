@@ -612,6 +612,7 @@ export default function App() {
     if (adminInfo?.role !== 'owner') return;
     setAdminSection('system');
     void loadSystemOverview();
+    void loadMaintenanceSettings();
   };
 
   const loadPlatformStatistics = async () => {
