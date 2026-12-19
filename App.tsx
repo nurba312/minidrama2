@@ -1767,9 +1767,14 @@ export default function App() {
                           <stop offset="100%" stopColor="#65000a" />
                         </linearGradient>
                       </defs>
-                      {[25, 65, 105, 145].map(y => <line key={y} x1="8" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" />)}
+                      {[0, 1, 2, 3, 4].map(tick => {
+                        const max = Math.max(1, ...platformStatistics.daily_plays_7d.map(day => day.count));
+                        const step = Math.max(1, Math.ceil(max / 4));
+                        const y = 25 + tick * 30;
+                        return <g key={tick}><line x1="38" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" /><text x="30" y={y + 3} textAnchor="end" fill="#b9b9bf" fontSize="10">{step * (4 - tick)}</text></g>;
+                      })}
                       {platformStatistics.daily_plays_7d.map((item, index, arr) => {
-                        const x = 15 + index * (310 / Math.max(1, arr.length));
+                        const x = 42 + index * (290 / Math.max(1, arr.length));
                         const barWidth = 22;
                         const max = Math.max(1, ...arr.map(day => day.count));
                         const height = Math.max(item.count > 0 ? 4 : 0, (item.count / max) * 105);
@@ -1777,7 +1782,7 @@ export default function App() {
                         return (
                           <g key={item.date}>
                             <rect x={x} y={y} width={barWidth} height={height} rx="3" fill="url(#dailyPlayBar)" />
-                            <text x={x + barWidth / 2} y="162" textAnchor="middle" fill="#b9b9bf" fontSize="9">{item.date.slice(8)}</text>
+                            <text x={x + barWidth / 2} y="170" textAnchor="middle" fill="#b9b9bf" fontSize="9">{item.date.slice(8)}.{item.date.slice(5, 7)}</text>
                             {item.count > 0 && <text x={x + barWidth / 2} y={Math.max(12, y - 5)} textAnchor="middle" fill="#f1f1f3" fontSize="9">{item.count}</text>}
                           </g>
                         );
