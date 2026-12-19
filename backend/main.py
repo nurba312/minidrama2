@@ -851,7 +851,24 @@ def get_maintenance_settings(db):
 @app.get("/maintenance")
 def public_maintenance_status():
     try:
-        return {"ok": True, "maintenance": get_maintenance_settings(get_supabase())}
+        settings = get_maintenance_settings(get_supabase())
+        now = datetime.now(timezone.utc)
+        starts_at = settings.get("starts_at")
+        ends_at = settings.get("ends_at")
+        active = bool(settings.get("enabled"))
+        if starts_at:
+            start_time = datetime.fromisoformat(starts_at.replace("Z", "+00:00"))
+            if start_time.tzinfo is None:
+                start_time = start_time.replace(tzinfo=timezone.utc)
+            active = active and now >= start_time
+        if ends_at:
+            end_time = datetime.fromisoformat(ends_at.replace("Z", "+00:00"))
+            if end_time.tzinfo is None:
+                end_time = end_time.replace(tzinfo=timezone.utc)
+            active = active and now < end_time
+        settings["enabled"] = active
+        settings["scheduled"] = bool(starts_at or ends_at)
+        return {"ok": True, "maintenance": settings}
     except Exception:
         logger.exception("Maintenance status loading failed")
         raise HTTPException(status_code=503, detail="Maintenance status unavailable")
