@@ -70,7 +70,7 @@ type Series = {
   id: string;
   title: string;
   genre: string;
-  эпизодов: number;
+  episodes: number;
   minutes: string;
   rating: string;
   description: string;
@@ -88,7 +88,7 @@ type SeriesForm = {
   title: string;
   description: string;
   poster_url: string;
-  эпизодов_count: string;
+  episodes_count: string;
   language: string;
   genre: string;
   audio_language: string;
@@ -104,7 +104,7 @@ type SeriesForm = {
 type SystemOverview = {
   totals: {
     series: number;
-    эпизодов: number;
+    episodes: number;
     administrators: number;
   };
   system_status: {
@@ -131,7 +131,7 @@ type PlatformStatistics = {
   total_play_events: number;
   unique_play_viewers: number;
   top_series: Array<{ series_id: string; title: string; viewer_count: number; saved_positions: number; play_count: number }>;
-  top_эпизодов: Array<{ series_id: string; title: string; episode_number: number; play_count: number }>;
+  top_episodes: Array<{ series_id: string; title: string; episode_number: number; play_count: number }>;
 };
 
 type AuthStatus = 'checking' | 'verified' | 'guest' | 'error';
@@ -140,9 +140,9 @@ const emptySeriesForm: SeriesForm = {
   title: '',
   description: '',
   poster_url: '',
-  эпизодов_count: '1',
-  language: 'Драма',
-  genre: 'Драма',
+  episodes_count: '1',
+  language: 'Drama',
+  genre: 'Drama',
   audio_language: 'Russian',
   subtitle_language: 'English',
   release_year: '',
@@ -157,8 +157,8 @@ function mapSeries(item: any): Series {
   return {
     id: item.id,
     title: item.title || 'Untitled',
-    genre: item.genre || 'Драма',
-    эпизодов: item.эпизодов_count || 1,
+    genre: item.genre || 'Drama',
+    episodes: item.episodes_count || 1,
     minutes: '1–3 min',
     rating: item.rating != null ? String(item.rating) : 'New',
     description: item.description || '',
@@ -182,11 +182,11 @@ export default function App() {
   const [selected, setSelected] = useState<Series | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favoriteBusy, setFavoriteBusy] = useState<string[]>([]);
-  const [favoriteОшибка, setFavoriteОшибка] = useState('');
+  const [favoriteError, setFavoriteError] = useState('');
 
   const [episode, setEpisode] = useState(1);
   const [series, setSeries] = useState<Series[]>([]);
-  const [loadОшибка, setLoadОшибка] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
 
   const [videoUrl, setVideoUrl] = useState('');
@@ -216,12 +216,12 @@ export default function App() {
     useState<AdminInfo | null>(null);
 
   const [adminChecking, setAdminChecking] = useState(false);
-  const [adminОшибка, setAdminОшибка] = useState('');
+  const [adminError, setAdminError] = useState('');
 
   // ADMINISTRATOR MANAGEMENT
 
   const [adminSection, setAdminSection] = useState<
-    'main' | 'administrators' | 'series' | 'эпизодов'
+    'main' | 'administrators' | 'series' | 'episodes'
   >('main');
 
   const [administrators, setAdministrators] =
@@ -230,7 +230,7 @@ export default function App() {
   const [administratorsLoading, setAdministratorsLoading] =
     useState(false);
 
-  const [administratorОшибка, setAdministratorОшибка] =
+  const [administratorError, setAdministratorError] =
     useState('');
 
   const [newAdminId, setNewAdminId] = useState('');
@@ -246,18 +246,18 @@ export default function App() {
   const [systemOverview, setSystemOverview] =
     useState<SystemOverview | null>(null);
   const [systemOverviewLoading, setSystemOverviewLoading] = useState(false);
-  const [systemOverviewОшибка, setSystemOverviewОшибка] = useState('');
+  const [systemOverviewError, setSystemOverviewError] = useState('');
 
   const [platformStatistics, setPlatformStatistics] =
     useState<PlatformStatistics | null>(null);
   const [statisticsLoading, setStatisticsLoading] = useState(false);
-  const [statisticsОшибка, setStatisticsОшибка] = useState('');
+  const [statisticsError, setStatisticsError] = useState('');
 
   // SERIES MANAGEMENT
 
   const [managedSeries, setManagedSeries] = useState<any[]>([]);
   const [managedSeriesLoading, setManagedSeriesLoading] = useState(false);
-  const [seriesОшибка, setSeriesОшибка] = useState('');
+  const [seriesError, setSeriesError] = useState('');
   const [seriesMessage, setSeriesMessage] = useState('');
   const [seriesSaving, setSeriesSaving] = useState(false);
   const [deletingSeriesId, setDeletingSeriesId] = useState('');
@@ -271,7 +271,7 @@ export default function App() {
     const initData = window.Telegram?.WebApp?.initData;
 
     if (!initData) {
-      throw new Ошибка('Telegram session missing. Reopen MiniДрама.');
+      throw new Error('Telegram session missing. Reopen MiniDrama.');
     }
 
     return {
@@ -292,7 +292,7 @@ export default function App() {
     const result = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      throw new Ошибка(result.detail || 'Request failed');
+      throw new Error(result.detail || 'Request failed');
     }
 
     return result;
@@ -322,13 +322,13 @@ export default function App() {
         });
 
         if (!response.ok) {
-          throw new Ошибка(`Telegram verification failed: ${response.status}`);
+          throw new Error(`Telegram verification failed: ${response.status}`);
         }
 
         const result = await response.json();
 
         if (!result.ok || !result.user?.id) {
-          throw new Ошибка('Invalid server response');
+          throw new Error('Invalid server response');
         }
 
         if (!active) return;
@@ -357,7 +357,7 @@ export default function App() {
   useEffect(() => {
     if (authStatus !== 'verified') {
       setAdminInfo(null);
-      setAdminОшибка('');
+      setAdminError('');
       return;
     }
 
@@ -365,7 +365,7 @@ export default function App() {
 
     const checkAdmin = async () => {
       setAdminChecking(true);
-      setAdminОшибка('');
+      setAdminError('');
 
       try {
         const result = await apiRequest('/admin/me');
@@ -375,7 +375,7 @@ export default function App() {
           !result.admin ||
           !['owner', 'admin'].includes(result.admin.role)
         ) {
-          throw new Ошибка('Invalid administrator response');
+          throw new Error('Invalid administrator response');
         }
 
         if (!active) return;
@@ -385,14 +385,14 @@ export default function App() {
         if (!active) return;
 
         if (
-          error instanceof Ошибка &&
+          error instanceof Error &&
           error.message.toLowerCase().includes('denied')
         ) {
           setAdminInfo(null);
         } else {
           setAdminInfo(null);
-          setAdminОшибка(
-            error instanceof Ошибка ? error.message : 'Admin verification failed'
+          setAdminError(
+            error instanceof Error ? error.message : 'Admin verification failed'
           );
         }
       } finally {
@@ -421,12 +421,12 @@ export default function App() {
         if (!active) return;
 
         setFavorites(result.favorites || []);
-        setFavoriteОшибка('');
+        setFavoriteError('');
       } catch (error) {
         console.error('Favorites loading error:', error);
 
         if (active) {
-          setFavoriteОшибка('Unable to load favorites. Please try again.');
+          setFavoriteError('Unable to load favorites. Please try again.');
         }
       }
     };
@@ -442,7 +442,7 @@ export default function App() {
 
   const loadSeries = async () => {
     setLoading(true);
-    setLoadОшибка('');
+    setLoadError('');
 
     const { data, error } = await supabase
       .from('series')
@@ -451,7 +451,7 @@ export default function App() {
 
     if (error) {
       console.error('Supabase series error:', error);
-      setLoadОшибка(error.message);
+      setLoadError(error.message);
       setLoading(false);
       return;
     }
@@ -503,15 +503,15 @@ export default function App() {
 
   const refreshAdminStatus = async () => {
     setAdminChecking(true);
-    setAdminОшибка('');
+    setAdminError('');
 
     try {
       const result = await apiRequest('/admin/me');
       setAdminInfo(result.admin);
     } catch (error) {
       setAdminInfo(null);
-      setAdminОшибка(
-        error instanceof Ошибка ? error.message : 'Unable to verify access'
+      setAdminError(
+        error instanceof Error ? error.message : 'Unable to verify access'
       );
     } finally {
       setAdminChecking(false);
@@ -524,14 +524,14 @@ export default function App() {
     if (adminInfo?.role !== 'owner') return;
 
     setSystemOverviewLoading(true);
-    setSystemOverviewОшибка('');
+    setSystemOverviewError('');
 
     try {
       const result = await apiRequest('/admin/system/overview');
       setSystemOverview(result);
     } catch (error) {
-      setSystemOverviewОшибка(
-        error instanceof Ошибка
+      setSystemOverviewError(
+        error instanceof Error
           ? error.message
           : 'Unable to load system overview'
       );
@@ -549,13 +549,13 @@ export default function App() {
   const loadPlatformStatistics = async () => {
     if (adminInfo?.role !== 'owner') return;
     setStatisticsLoading(true);
-    setStatisticsОшибка('');
+    setStatisticsError('');
     try {
       const result = await apiRequest('/admin/statistics');
       setPlatformStatistics(result.statistics);
     } catch (error) {
-      setStatisticsОшибка(
-        error instanceof Ошибка ? error.message : 'Unable to load statistics'
+      setStatisticsError(
+        error instanceof Error ? error.message : 'Unable to load statistics'
       );
     } finally {
       setStatisticsLoading(false);
@@ -574,14 +574,14 @@ export default function App() {
     if (adminInfo?.role !== 'owner') return;
 
     setAdministratorsLoading(true);
-    setAdministratorОшибка('');
+    setAdministratorError('');
 
     try {
       const result = await apiRequest('/admin/administrators');
       setAdministrators(result.administrators || []);
     } catch (error) {
-      setAdministratorОшибка(
-        error instanceof Ошибка ? error.message : 'Unable to load administrators'
+      setAdministratorError(
+        error instanceof Error ? error.message : 'Unable to load administrators'
       );
     } finally {
       setAdministratorsLoading(false);
@@ -593,7 +593,7 @@ export default function App() {
 
     setAdminSection('administrators');
     setAdminFormMessage('');
-    setAdministratorОшибка('');
+    setAdministratorError('');
     setNewAdminId('');
     setNewAdminName('');
 
@@ -613,17 +613,17 @@ export default function App() {
     const displayName = newAdminName.trim();
 
     if (!/^\d+$/.test(telegramId)) {
-      setAdministratorОшибка('Telegram ID must contain digits only.');
+      setAdministratorError('Telegram ID must contain digits only.');
       return;
     }
 
     if (!displayName) {
-      setAdministratorОшибка('Enter the administrator name.');
+      setAdministratorError('Enter the administrator name.');
       return;
     }
 
     setAddingAdmin(true);
-    setAdministratorОшибка('');
+    setAdministratorError('');
     setAdminFormMessage('');
 
     try {
@@ -640,8 +640,8 @@ export default function App() {
       setAdminFormMessage('Administrator successfully added.');
       await loadAdministrators();
     } catch (error) {
-      setAdministratorОшибка(
-        error instanceof Ошибка ? error.message : 'Unable to add administrator'
+      setAdministratorError(
+        error instanceof Error ? error.message : 'Unable to add administrator'
       );
     } finally {
       setAddingAdmin(false);
@@ -660,7 +660,7 @@ export default function App() {
     if (!confirmed) return;
 
     setRemovingAdminId(administrator.telegram_id);
-    setAdministratorОшибка('');
+    setAdministratorError('');
 
     try {
       await apiRequest(
@@ -671,8 +671,8 @@ export default function App() {
       setAdminFormMessage('Administrator access revoked.');
       await loadAdministrators();
     } catch (error) {
-      setAdministratorОшибка(
-        error instanceof Ошибка ? error.message : 'Unable to remove administrator'
+      setAdministratorError(
+        error instanceof Error ? error.message : 'Unable to remove administrator'
       );
     } finally {
       setRemovingAdminId('');
@@ -685,28 +685,28 @@ export default function App() {
     if (!adminInfo) return;
 
     setManagedSeriesLoading(true);
-    setSeriesОшибка('');
+    setSeriesError('');
 
     try {
       const result = await apiRequest('/admin/series');
       setManagedSeries(result.series || []);
     } catch (error) {
-      setSeriesОшибка(
-        error instanceof Ошибка ? error.message : 'Unable to load series'
+      setSeriesError(
+        error instanceof Error ? error.message : 'Unable to load series'
       );
     } finally {
       setManagedSeriesLoading(false);
     }
   };
 
-  const openSeriesУправление = () => {
+  const openSeriesManagement = () => {
     if (!adminInfo) return;
 
     setAdminSection('series');
     setSeriesForm({ ...emptySeriesForm });
     setEditingSeriesId('');
     setSeriesMessage('');
-    setSeriesОшибка('');
+    setSeriesError('');
 
     void loadManagedSeries();
   };
@@ -728,9 +728,9 @@ export default function App() {
       title: item.title || '',
       description: item.description || '',
       poster_url: item.poster_url || '',
-      эпизодов_count: String(item.эпизодов_count || 1),
-      language: item.language || 'Драма',
-      genre: item.genre || 'Драма',
+      episodes_count: String(item.episodes_count || 1),
+      language: item.language || 'Drama',
+      genre: item.genre || 'Drama',
       audio_language: item.audio_language || 'Russian',
       subtitle_language: item.subtitle_language || 'English',
       release_year: item.release_year != null ? String(item.release_year) : '',
@@ -742,14 +742,14 @@ export default function App() {
     });
 
     setSeriesMessage('');
-    setSeriesОшибка('');
+    setSeriesError('');
   };
 
   const resetSeriesForm = () => {
     setEditingSeriesId('');
     setSeriesForm({ ...emptySeriesForm });
     setSeriesMessage('');
-    setSeriesОшибка('');
+    setSeriesError('');
   };
 
   const saveManagedSeries = async (
@@ -760,14 +760,14 @@ export default function App() {
     if (!adminInfo) return;
 
     if (!seriesForm.title.trim()) {
-      setSeriesОшибка('Series title is required.');
+      setSeriesError('Series title is required.');
       return;
     }
 
     const payload = {
       ...seriesForm,
       title: seriesForm.title.trim(),
-      эпизодов_count: Number(seriesForm.эпизодов_count),
+      episodes_count: Number(seriesForm.episodes_count),
       release_year: seriesForm.release_year
         ? Number(seriesForm.release_year)
         : null,
@@ -777,15 +777,15 @@ export default function App() {
     };
 
     if (
-      !Number.isInteger(payload.эпизодов_count) ||
-      payload.эпизодов_count < 1
+      !Number.isInteger(payload.episodes_count) ||
+      payload.episodes_count < 1
     ) {
-      setSeriesОшибка('Эпизод count must be at least 1.');
+      setSeriesError('Episode count must be at least 1.');
       return;
     }
 
     setSeriesSaving(true);
-    setSeriesОшибка('');
+    setSeriesError('');
     setSeriesMessage('');
 
     try {
@@ -809,8 +809,8 @@ export default function App() {
       await loadManagedSeries();
       await loadSeries();
     } catch (error) {
-      setSeriesОшибка(
-        error instanceof Ошибка ? error.message : 'Unable to save series'
+      setSeriesError(
+        error instanceof Error ? error.message : 'Unable to save series'
       );
     } finally {
       setSeriesSaving(false);
@@ -827,7 +827,7 @@ export default function App() {
     if (!confirmed) return;
 
     setDeletingSeriesId(item.id);
-    setSeriesОшибка('');
+    setSeriesError('');
     setSeriesMessage('');
 
     try {
@@ -839,8 +839,8 @@ export default function App() {
       await loadManagedSeries();
       await loadSeries();
     } catch (error) {
-      setSeriesОшибка(
-        error instanceof Ошибка ? error.message : 'Unable to delete series'
+      setSeriesError(
+        error instanceof Error ? error.message : 'Unable to delete series'
       );
     } finally {
       setDeletingSeriesId('');
@@ -851,8 +851,8 @@ export default function App() {
 
   const toggleFav = async (id: string) => {
     if (authStatus !== 'verified') {
-      setFavoriteОшибка(
-        'Please open MiniДрама through Telegram to save favorites.'
+      setFavoriteError(
+        'Please open MiniDrama through Telegram to save favorites.'
       );
       return;
     }
@@ -868,7 +868,7 @@ export default function App() {
     );
 
     setFavoriteBusy(current => [...current, id]);
-    setFavoriteОшибка('');
+    setFavoriteError('');
 
     try {
       await apiRequest(
@@ -889,8 +889,8 @@ export default function App() {
           : current.filter(item => item !== id)
       );
 
-      setFavoriteОшибка(
-        error instanceof Ошибка ? error.message : 'Unable to save favorite.'
+      setFavoriteError(
+        error instanceof Error ? error.message : 'Unable to save favorite.'
       );
     } finally {
       setFavoriteBusy(current => current.filter(item => item !== id));
@@ -1044,7 +1044,7 @@ export default function App() {
 
   // LOAD EPISODE
 
-  const loadЭпизод = async (
+  const loadEpisode = async (
     seriesId: string,
     episodeNumber: number
   ) => {
@@ -1056,14 +1056,14 @@ export default function App() {
     lastSavedProgress.current = 0;
 
     const { data, error } = await supabase
-      .from('эпизодов')
+      .from('episodes')
       .select('video_url, subtitle_url')
       .eq('series_id', seriesId)
       .eq('episode_number', episodeNumber)
       .single();
 
     if (error) {
-      console.error('Эпизод loading error:', error);
+      console.error('Episode loading error:', error);
       setEpisodeLoading(false);
       setResumeReady(true);
       return;
@@ -1090,14 +1090,14 @@ export default function App() {
     lastSavedProgress.current = 0;
 
     const { data, error } = await supabase
-      .from('эпизодов')
+      .from('episodes')
       .select('video_url, subtitle_url')
       .eq('series_id', s.id)
       .eq('episode_number', 1)
       .single();
 
     if (error) {
-      console.error('Эпизод loading error:', error);
+      console.error('Episode loading error:', error);
       setEpisodeLoading(false);
       setResumeReady(true);
       return;
@@ -1138,7 +1138,7 @@ export default function App() {
         onClick={() => setAdminSection('main')}
       >
         <ArrowLeft size={18} />
-        Назад в админ-панель
+        Back to Admin Panel
       </button>
 
       <div className="admin-heading">
@@ -1148,13 +1148,13 @@ export default function App() {
 
         <span className="eyebrow">A.N. ENTERTAINMENT</span>
         <h2>Администраторы</h2>
-        <p>Управление доступом к MiniДрама</p>
+        <p>Управление доступом к MiniDrama</p>
       </div>
 
       <div className="admin-card">
         <div className="admin-card-head">
           <Plus size={21} />
-          <b>Добавить администратора</b>
+          <b>Add administrator</b>
         </div>
 
         <form className="admin-form" onSubmit={createAdministrator}>
@@ -1165,17 +1165,17 @@ export default function App() {
             inputMode="numeric"
             value={newAdminId}
             onChange={event => setNewAdminId(event.target.value)}
-            placeholder="Введите Telegram ID"
+            placeholder="Enter Telegram ID"
             required
           />
 
-          <label htmlFor="new-admin-name">Отображаемое имя</label>
+          <label htmlFor="new-admin-name">Display name</label>
           <input
             id="new-admin-name"
             type="text"
             value={newAdminName}
             onChange={event => setNewAdminName(event.target.value)}
-            placeholder="Введите имя администратора"
+            placeholder="Enter administrator name"
             maxLength={80}
             required
           />
@@ -1195,30 +1195,30 @@ export default function App() {
         <div className="admin-message success">{adminFormMessage}</div>
       )}
 
-      {administratorОшибка && (
-        <div className="admin-message error">{administratorОшибка}</div>
+      {administratorError && (
+        <div className="admin-message error">{administratorError}</div>
       )}
 
       <div className="admin-list-heading">
-        <h3>Текущие администраторы</h3>
+        <h3>Current administrators</h3>
         <button
           className="icon-btn"
           onClick={() => void loadAdministrators()}
           disabled={administratorsLoading}
-          aria-label="Обновить список администраторов"
+          aria-label="Refresh administrators"
         >
           <RefreshCw size={17} />
         </button>
       </div>
 
       {administratorsLoading && (
-        <div className="empty">Загрузка администраторов...</div>
+        <div className="empty">Loading administrators...</div>
       )}
 
       {!administratorsLoading &&
         administrators.length === 0 &&
-        !administratorОшибка && (
-          <div className="empty">Администраторы не найдены.</div>
+        !administratorError && (
+          <div className="empty">No administrators found.</div>
         )}
 
       {!administratorsLoading &&
@@ -1233,7 +1233,7 @@ export default function App() {
                 <b>{administrator.display_name}</b>
                 <span>ID: {administrator.telegram_id}</span>
                 <small>
-                  Добавлен:{' '}
+                  Added:{' '}
                   {administrator.created_at
                     ? new Date(administrator.created_at).toLocaleDateString()
                     : 'Неизвестно'}
@@ -1258,22 +1258,22 @@ export default function App() {
 
       <div className="admin-note">
         <ShieldCheck size={18} />
-        Только владелец может добавлять и удалять администраторов.
-        Учётную запись владельца нельзя удалить здесь.
+        Only the owner can add or remove administrators.
+        The owner account cannot be removed here.
       </div>
     </section>
   );
 
   // SERIES MANAGEMENT SCREEN
 
-  const renderSeriesУправление = () => (
+  const renderSeriesManagement = () => (
     <section className="profile admin-panel">
       <button
         className="icon-btn"
         onClick={() => setAdminSection('main')}
       >
         <ArrowLeft size={18} />
-        Назад в админ-панель
+        Back to Admin Panel
       </button>
 
       <div className="admin-heading">
@@ -1283,7 +1283,7 @@ export default function App() {
 
         <span className="eyebrow">A.N. ENTERTAINMENT</span>
         <h2>Управление сериалами</h2>
-        <p>Добавление и управление контентом MiniДрама</p>
+        <p>Добавление и управление контентом MiniDrama</p>
       </div>
 
       <div className="admin-card">
@@ -1297,7 +1297,7 @@ export default function App() {
           <input
             value={seriesForm.title}
             onChange={event => updateSeriesField('title', event.target.value)}
-            placeholder="Введите название сериала"
+            placeholder="Enter series title"
             maxLength={200}
             required
           />
@@ -1306,7 +1306,7 @@ export default function App() {
           <textarea
             value={seriesForm.description}
             onChange={event => updateSeriesField('description', event.target.value)}
-            placeholder="Описание сериала"
+            placeholder="Series description"
             rows={4}
           />
 
@@ -1323,8 +1323,8 @@ export default function App() {
             type="number"
             min="1"
             max="10000"
-            value={seriesForm.эпизодов_count}
-            onChange={event => updateSeriesField('эпизодов_count', event.target.value)}
+            value={seriesForm.episodes_count}
+            onChange={event => updateSeriesField('episodes_count', event.target.value)}
             required
           />
 
@@ -1332,7 +1332,7 @@ export default function App() {
           <input
             value={seriesForm.genre}
             onChange={event => updateSeriesField('genre', event.target.value)}
-            placeholder="Драма"
+            placeholder="Drama"
           />
 
           <label>Язык</label>
@@ -1405,7 +1405,7 @@ export default function App() {
               checked={seriesForm.is_premium}
               onChange={event => updateSeriesField('is_premium', event.target.checked)}
             />
-            Премиум-сериал
+            Premium series
           </label>
 
           <button
@@ -1427,7 +1427,7 @@ export default function App() {
               type="button"
               onClick={resetSeriesForm}
             >
-              Отменить редактирование
+              Cancel editing
             </button>
           )}
         </form>
@@ -1437,8 +1437,8 @@ export default function App() {
         <div className="admin-message success">{seriesMessage}</div>
       )}
 
-      {seriesОшибка && (
-        <div className="admin-message error">{seriesОшибка}</div>
+      {seriesError && (
+        <div className="admin-message error">{seriesError}</div>
       )}
 
       <div className="admin-list-heading">
@@ -1448,7 +1448,7 @@ export default function App() {
           className="icon-btn"
           onClick={() => void loadManagedSeries()}
           disabled={managedSeriesLoading}
-          aria-label="Обновить список сериалов"
+          aria-label="Refresh series"
         >
           <RefreshCw size={17} />
         </button>
@@ -1472,7 +1472,7 @@ export default function App() {
 
               <div>
                 <b>{item.title}</b>
-                <span>{item.genre || 'Драма'} · {item.эпизодов_count || 1} эпизодов</span>
+                <span>{item.genre || 'Drama'} · {item.episodes_count || 1} episodes</span>
                 <small>{item.status || 'Неизвестно'}</small>
               </div>
             </div>
@@ -1504,8 +1504,8 @@ export default function App() {
 
       <div className="admin-note">
         <ShieldCheck size={18} />
-        Администраторы могут создавать и редактировать сериалы.
-        Только владелец может удалять сериалы.
+        Administrators can create and edit series.
+        Only the owner can delete series.
       </div>
     </section>
   );
@@ -1521,7 +1521,7 @@ export default function App() {
             onClick={() => setTab('Profile')}
           >
             <ArrowLeft size={18} />
-            Назад
+            Back
           </button>
 
           <div className="admin-card">
@@ -1541,7 +1541,7 @@ export default function App() {
     }
 
     if (adminSection === 'series') {
-      return renderSeriesУправление();
+      return renderSeriesManagement();
     }
 
     if (adminSection === 'system' && adminInfo.role === 'owner') {
@@ -1552,7 +1552,7 @@ export default function App() {
             onClick={() => setAdminSection('main')}
           >
             <ArrowLeft size={18} />
-            Назад в админ-панель
+            Back to Admin Panel
           </button>
 
           <div className="admin-heading">
@@ -1561,15 +1561,15 @@ export default function App() {
             </div>
             <span className="eyebrow">УПРАВЛЕНИЕ ВЛАДЕЛЬЦА</span>
             <h2>Настройки системы</h2>
-            <p>Обзор платформы MiniДрама и последние действия</p>
+            <p>Обзор платформы MiniDrama и последние действия</p>
           </div>
 
           {systemOverviewLoading && (
             <div className="empty">Загрузка информации о системе...</div>
           )}
 
-          {systemOverviewОшибка && (
-            <div className="admin-message error">{systemOverviewОшибка}</div>
+          {systemOverviewError && (
+            <div className="admin-message error">{systemOverviewError}</div>
           )}
 
           {systemOverview && (
@@ -1607,7 +1607,7 @@ export default function App() {
                 </div>
                 <div className="admin-feature">
                   <Play size={24} />
-                  <b>{systemOverview.totals.эпизодов}</b>
+                  <b>{systemOverview.totals.episodes}</b>
                   <span>Всего эпизодов</span>
                 </div>
                 <div className="admin-feature">
@@ -1623,7 +1623,7 @@ export default function App() {
                   className="icon-btn"
                   onClick={() => void loadSystemOverview()}
                   disabled={systemOverviewLoading}
-                  aria-label="Обновить состояние системы"
+                  aria-label="Refresh system overview"
                 >
                   <RefreshCw size={17} />
                 </button>
@@ -1640,7 +1640,7 @@ export default function App() {
                       </div>
                       <div>
                         <b>{item.action.replaceAll('_', ' ')}</b>
-                        <span>ID администратора: {item.actor_telegram_id}</span>
+                        <span>Admin ID: {item.actor_telegram_id}</span>
                         <small>
                           {new Date(item.created_at).toLocaleString()}
                         </small>
@@ -1665,7 +1665,7 @@ export default function App() {
         <section className="profile admin-panel">
           <button className="icon-btn" onClick={() => setAdminSection('main')}>
             <ArrowLeft size={18} />
-            Назад в админ-панель
+            Back to Admin Panel
           </button>
           <div className="admin-heading">
             <div className="admin-avatar"><Users size={32} /></div>
@@ -1674,7 +1674,7 @@ export default function App() {
             <p>Активность платформы по данным просмотров</p>
           </div>
           {statisticsLoading && <div className="empty">Загрузка статистики...</div>}
-          {statisticsОшибка && <div className="admin-message error">{statisticsОшибка}</div>}
+          {statisticsError && <div className="admin-message error">{statisticsError}</div>}
           {platformStatistics && (
             <>
               <div className="admin-grid">
@@ -1717,16 +1717,16 @@ export default function App() {
               <div className="admin-list-heading">
                 <h3>Самые просматриваемые эпизоды</h3>
               </div>
-              {platformStatistics.top_эпизодов.length === 0 ? (
-                <div className="empty">Запусков видео пока нет.</div>
-              ) : platformStatistics.top_эпизодов.map((item, index) => (
+              {platformStatistics.top_episodes.length === 0 ? (
+                <div className="empty">No video play events recorded yet.</div>
+              ) : platformStatistics.top_episodes.map((item, index) => (
                 <div className="admin-person" key={`${item.series_id}-${item.episode_number}`}>
                   <div className="admin-person-info">
                     <div className="admin-person-avatar"><Play size={19} /></div>
                     <div>
                       <b>{index + 1}. {item.title}</b>
-                      <span>Эпизод {item.episode_number}</span>
-                      <small>{item.play_count} запусков</small>
+                      <span>Episode {item.episode_number}</span>
+                      <small>{item.play_count} plays</small>
                     </div>
                   </div>
                 </div>
@@ -1738,22 +1738,22 @@ export default function App() {
                 </button>
               </div>
               {platformStatistics.top_series.length === 0 ? (
-                <div className="empty">Данных о просмотрах пока нет.</div>
+                <div className="empty">No viewing activity recorded yet.</div>
               ) : platformStatistics.top_series.map((item, index) => (
                 <div className="admin-person" key={item.series_id}>
                   <div className="admin-person-info">
                     <div className="admin-person-avatar"><Film size={19} /></div>
                     <div>
                       <b>{index + 1}. {item.title}</b>
-                      <span>{item.viewer_count} зрителей</span>
-                      <small>{item.saved_positions} сохранённых позиций</small>
+                      <span>{item.viewer_count} known viewers</span>
+                      <small>{item.saved_positions} saved episode positions</small>
                     </div>
                   </div>
                 </div>
               ))}
               <div className="admin-note">
                 <ShieldCheck size={18} />
-                Запуск учитывается, когда авторизованный зритель начинает смотреть эпизод. Повторное нажатие Play в рамках одной открытой сессии считается один раз.
+                Play counts are recorded when a verified viewer starts an episode. Replays in the same open episode session are counted once.
               </div>
             </>
           )}
@@ -1761,12 +1761,12 @@ export default function App() {
       );
     }
 
-    if (adminSection === 'эпизодов') {
+    if (adminSection === 'episodes') {
       return (
         <AdminEpisodes
           role={adminInfo.role}
           apiRequest={apiRequest}
-          onНазад={() => setAdminSection('main')}
+          onBack={() => setAdminSection('main')}
         />
       );
     }
@@ -1780,7 +1780,7 @@ export default function App() {
           onClick={() => setTab('Profile')}
         >
           <ArrowLeft size={18} />
-          Назад в профиль
+          Back to profile
         </button>
 
         <div className="admin-heading">
@@ -1789,7 +1789,7 @@ export default function App() {
           </div>
 
           <span className="eyebrow">A.N. ENTERTAINMENT</span>
-          <h2>MiniДрама Admin</h2>
+          <h2>MiniDrama Admin</h2>
           <p>{isOwner ? 'Панель управления владельца' : 'Рабочая панель администратора'}</p>
         </div>
 
@@ -1816,7 +1816,7 @@ export default function App() {
 
           <div className="admin-detail">
             <span>Статус</span>
-            <b className="admin-status">Подтверждён</b>
+            <b className="admin-status">Verified</b>
           </div>
         </div>
 
@@ -1826,7 +1826,7 @@ export default function App() {
           <button
             type="button"
             className="admin-feature admin-feature-button"
-            onClick={openSeriesУправление}
+            onClick={openSeriesManagement}
           >
             <Film size={25} />
             <b>Сериалы</b>
@@ -1837,7 +1837,7 @@ export default function App() {
           <button
             type="button"
             className="admin-feature admin-feature-button"
-            onClick={() => setAdminSection('эпизодов')}
+            onClick={() => setAdminSection('episodes')}
           >
             <Play size={25} />
             <b>Эпизоды</b>
@@ -1891,8 +1891,8 @@ export default function App() {
 
           {isOwner ? (
             <p className="muted">
-              Полный доступ владельца. Вы можете управлять платформой,
-              администраторами и настройками системы.
+              Full owner access. You can manage the platform,
+              administrators and system settings.
             </p>
           ) : (
             <div className="permission-list">
@@ -1906,7 +1906,7 @@ export default function App() {
           )}
         </div>
 
-        {adminОшибка && <div className="empty">{adminОшибка}</div>}
+        {adminError && <div className="empty">{adminError}</div>}
 
         <button
           className="primary wide"
@@ -1962,14 +1962,14 @@ export default function App() {
 
           {authStatus === 'error' && (
             <p className="muted">
-              Telegram verification failed. Reopen MiniДрама through Telegram.
+              Telegram verification failed. Reopen MiniDrama through Telegram.
             </p>
           )}
 
           <div className="premium-card">
             <Crown />
             <div>
-              <b>MiniДрама Premium</b>
+              <b>MiniDrama Premium</b>
               <span>
                 Unlock every episode and enjoy uninterrupted stories.
               </span>
@@ -2014,13 +2014,13 @@ export default function App() {
             </div>
           )}
 
-          {adminОшибка && (
-            <p className="muted">Admin error: {adminОшибка}</p>
+          {adminError && (
+            <p className="muted">Admin error: {adminError}</p>
           )}
 
           <p className="muted">Язык · English</p>
           <p className="muted">
-            Watched эпизодов and account settings will appear here.
+            Watched episodes and account settings will appear here.
           </p>
         </section>
       ) : (
@@ -2079,18 +2079,18 @@ export default function App() {
               ))}
             </div>
 
-            {favoriteОшибка && <div className="empty">{favoriteОшибка}</div>}
+            {favoriteError && <div className="empty">{favoriteError}</div>}
 
             {loading && <div className="empty">Загрузка сериалов...</div>}
 
-            {!loading && loadОшибка && (
+            {!loading && loadError && (
               <div className="empty">
                 Unable to load series.
-                <p>{loadОшибка}</p>
+                <p>{loadError}</p>
               </div>
             )}
 
-            {!loading && !loadОшибка && shown.length === 0 && (
+            {!loading && !loadError && shown.length === 0 && (
               <div className="empty">
                 {tab === 'Favorites'
                   ? favorites.length === 0
@@ -2100,7 +2100,7 @@ export default function App() {
               </div>
             )}
 
-            {!loading && !loadОшибка && shown.length > 0 && (
+            {!loading && !loadError && shown.length > 0 && (
               <div className="grid">
                 {shown.map(s => (
                   <article
@@ -2144,7 +2144,7 @@ export default function App() {
                         />
                       </button>
 
-                      <span className="ep-count">{s.эпизодов} эпизодов</span>
+                      <span className="ep-count">{s.episodes} episodes</span>
                     </div>
 
                     <div className="series-meta">
@@ -2180,7 +2180,7 @@ export default function App() {
               setAdminSection('main');
               setGenre('All');
               setQuery('');
-              setFavoriteОшибка('');
+              setFavoriteError('');
             }}
           >
             <Icon size={20} />
@@ -2213,7 +2213,7 @@ export default function App() {
               <span className="eyebrow">
                 {selected.genre.toUpperCase()}
                 {' · '}
-                {selected.эпизодов} EPISODES
+                {selected.episodes} EPISODES
               </span>
 
               <h2>{selected.title}</h2>
@@ -2228,7 +2228,7 @@ export default function App() {
 
               <div className="episode-row">
                 <div>
-                  <b>Эпизод {episode}</b>
+                  <b>Episode {episode}</b>
                   <small>
                     <Clock3 size={12} />
                     {selected.minutes}
@@ -2250,7 +2250,7 @@ export default function App() {
                 className="video-player"
                 src={videoUrl || undefined}
                 controls
-                запусковInline
+                playsInline
                 preload="metadata"
                 onTimeUpdate={handleVideoProgress}
                 onPlay={() => {
@@ -2316,7 +2316,7 @@ export default function App() {
               </button>
 
               <div className="episode-list">
-                {Array.from({ length: selected.эпизодов }, (_, index) => (
+                {Array.from({ length: selected.episodes }, (_, index) => (
                   <button
                     className={episode === index + 1 ? 'ep-active' : ''}
                     key={index}
