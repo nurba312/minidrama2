@@ -128,7 +128,10 @@ type PlatformStatistics = {
   active_viewers_30d: number;
   saved_watch_positions: number;
   favorites: number;
-  top_series: Array<{ series_id: string; title: string; viewer_count: number; saved_positions: number }>;
+  total_play_events: number;
+  unique_play_viewers: number;
+  top_series: Array<{ series_id: string; title: string; viewer_count: number; saved_positions: number; play_count: number }>;
+  top_episodes: Array<{ series_id: string; title: string; episode_number: number; play_count: number }>;
 };
 
 type AuthStatus = 'checking' | 'verified' | 'guest' | 'error';
@@ -197,6 +200,7 @@ export default function App() {
   const [resumeReady, setResumeReady] = useState(false);
   const lastSavedProgress = useRef(0);
   const savingProgress = useRef(false);
+  const countedPlaySession = useRef('');
 
   // TELEGRAM AUTH
 
@@ -959,6 +963,32 @@ export default function App() {
     }
   };
 
+  const recordVideoPlay = async () => {
+    if (
+      authStatus !== 'verified' ||
+      !selected ||
+      !videoUrl ||
+      episodeLoading
+    ) return;
+
+    const sessionKey = `${selected.id}:${episode}`;
+    if (countedPlaySession.current === sessionKey) return;
+    countedPlaySession.current = sessionKey;
+
+    try {
+      await apiRequest('/video-play-events', {
+        method: 'POST',
+        body: JSON.stringify({
+          series_id: selected.id,
+          episode_number: episode
+        })
+      });
+    } catch (error) {
+      countedPlaySession.current = '';
+      console.error('Video play event recording failed:', error);
+    }
+  };
+
   // VIDEO PROGRESS
 
   const handleVideoProgress = (
@@ -1673,7 +1703,34 @@ export default function App() {
                   <b>{platformStatistics.favorites}</b>
                   <span>Favorites</span>
                 </div>
+                <div className="admin-feature">
+                  <Play size={24} />
+                  <b>{platformStatistics.total_play_events}</b>
+                  <span>Total video plays</span>
+                </div>
+                <div className="admin-feature">
+                  <Users size={24} />
+                  <b>{platformStatistics.unique_play_viewers}</b>
+                  <span>Unique viewers</span>
+                </div>
               </div>
+              <div className="admin-list-heading">
+                <h3>Most played episodes</h3>
+              </div>
+              {platformStatistics.top_episodes.length === 0 ? (
+                <div className="empty">No video play events recorded yet.</div>
+              ) : platformStatistics.top_episodes.map((item, index) => (
+                <div className="admin-person" key={`${item.series_id}-${item.episode_number}`}>
+                  <div className="admin-person-info">
+                    <div className="admin-person-avatar"><Play size={19} /></div>
+                    <div>
+                      <b>{index + 1}. {item.title}</b>
+                      <span>Episode {item.episode_number}</span>
+                      <small>{item.play_count} plays</small>
+                    </div>
+                  </div>
+                </div>
+              ))}
               <div className="admin-list-heading">
                 <h3>Popular series</h3>
                 <button className="icon-btn" onClick={() => void loadPlatformStatistics()} disabled={statisticsLoading} aria-label="Refresh statistics">
@@ -1696,7 +1753,7 @@ export default function App() {
               ))}
               <div className="admin-note">
                 <ShieldCheck size={18} />
-                Viewer activity is estimated from saved watch history. It is not a count of video play events or registered accounts.
+                Play counts are recorded when a verified viewer starts an episode. Replays in the same open episode session are counted once.
               </div>
             </>
           )}
@@ -2196,6 +2253,9 @@ export default function App() {
                 playsInline
                 preload="metadata"
                 onTimeUpdate={handleVideoProgress}
+                onPlay={() => {
+                  void recordVideoPlay();
+                }}
                 onPause={event => {
                   void saveWatchHistory(
                     selected.id,
