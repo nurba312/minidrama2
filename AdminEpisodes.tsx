@@ -116,6 +116,23 @@ export default function AdminEpisodes({
     };
   }, []);
 
+  // Find the first available episode number.
+  const getNextEpisodeNumber = (
+    items: Episode[] = episodes
+  ) => {
+    const usedNumbers = new Set(
+      items.map(item => item.episode_number)
+    );
+
+    let nextNumber = 1;
+
+    while (usedNumbers.has(nextNumber)) {
+      nextNumber++;
+    }
+
+    return nextNumber;
+  };
+
   const loadEpisodes = async (seriesId: string) => {
     if (!seriesId) {
       setEpisodes([]);
@@ -130,7 +147,15 @@ export default function AdminEpisodes({
         `/admin/series/${encodeURIComponent(seriesId)}/episodes`
       );
 
-      setEpisodes((result.episodes || []) as Episode[]);
+      const items = (result.episodes || []) as Episode[];
+
+      setEpisodes(items);
+
+      // Automatically suggest the next available number.
+      setForm(current => ({
+        ...current,
+        episode_number: String(getNextEpisodeNumber(items))
+      }));
     } catch (err) {
       setError(
         err instanceof Error
@@ -167,7 +192,7 @@ export default function AdminEpisodes({
 
     setForm({
       ...emptyForm,
-      episode_number: String(episodes.length + 1)
+      episode_number: String(getNextEpisodeNumber())
     });
 
     setVideoFile(null);
@@ -382,15 +407,18 @@ export default function AdminEpisodes({
       }
 
       setEditingId(null);
-
-      setForm({
-        ...emptyForm,
-        episode_number: String(episodeNumber + 1)
-      });
-
       setVideoFile(null);
 
       await loadEpisodes(selectedSeriesId);
+
+      setForm({
+        ...emptyForm,
+        episode_number: String(
+          getNextEpisodeNumber(
+            await getFreshEpisodes(selectedSeriesId)
+          )
+        )
+      });
     } catch (err) {
       setError(
         err instanceof Error
@@ -400,6 +428,17 @@ export default function AdminEpisodes({
     } finally {
       setLoading(false);
     }
+  };
+
+  const getFreshEpisodes = async (seriesId: string) => {
+    const result = await apiRequest(
+      `/admin/series/${encodeURIComponent(seriesId)}/episodes`
+    );
+
+    const items = (result.episodes || []) as Episode[];
+    setEpisodes(items);
+
+    return items;
   };
 
   const deleteEpisode = async (item: Episode) => {
@@ -423,7 +462,7 @@ export default function AdminEpisodes({
       setMessage('Episode deleted.');
 
       if (editingId === item.id) {
-        resetForm();
+        setEditingId(null);
       }
 
       await loadEpisodes(selectedSeriesId);
