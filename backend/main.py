@@ -223,7 +223,12 @@ def get_admin_user(
                 "series.update",
                 "episodes.read",
                 "episodes.create",
-                "episodes.update"
+                "episodes.update",
+                "announcements.read",
+                "announcements.create",
+                "announcements.update",
+                "announcements.publish",
+                "announcements.delete"
             ]
         }
     except HTTPException:
@@ -468,7 +473,7 @@ def public_announcements():
         raise HTTPException(status_code=500, detail="Не удалось загрузить объявления")
 
 @app.get("/admin/announcements")
-def list_announcements(owner: dict = Depends(get_owner_user)):
+def list_announcements(owner: dict = Depends(get_admin_user)):
     db = get_supabase()
     try:
         result = db.table("announcements").select("*").order("created_at", desc=True).limit(100).execute()
@@ -478,7 +483,7 @@ def list_announcements(owner: dict = Depends(get_owner_user)):
         raise HTTPException(status_code=500, detail="Не удалось загрузить объявления")
 
 @app.post("/admin/announcements")
-def create_announcement(request: AnnouncementCreateRequest, owner: dict = Depends(get_owner_user)):
+def create_announcement(request: AnnouncementCreateRequest, owner: dict = Depends(get_admin_user)):
     values = validate_announcement_values(request.dict(exclude_unset=True))
     if not values.get("title") or not values.get("message"):
         raise HTTPException(status_code=400, detail="Заполните заголовок и текст объявления")
@@ -504,7 +509,7 @@ def create_announcement(request: AnnouncementCreateRequest, owner: dict = Depend
         raise HTTPException(status_code=500, detail="Не удалось создать объявление")
 
 @app.put("/admin/announcements/{announcement_id}")
-def update_announcement(announcement_id: int, request: AnnouncementUpdateRequest, owner: dict = Depends(get_owner_user)):
+def update_announcement(announcement_id: int, request: AnnouncementUpdateRequest, owner: dict = Depends(get_admin_user)):
     values = validate_announcement_values(request.dict(exclude_unset=True))
     if not values:
         raise HTTPException(status_code=400, detail="Нет изменений")
@@ -533,7 +538,7 @@ def update_announcement(announcement_id: int, request: AnnouncementUpdateRequest
         raise HTTPException(status_code=500, detail="Не удалось обновить объявление")
 
 @app.delete("/admin/announcements/{announcement_id}")
-def delete_announcement(announcement_id: int, owner: dict = Depends(get_owner_user)):
+def delete_announcement(announcement_id: int, owner: dict = Depends(get_admin_user)):
     db = get_supabase()
     try:
         existing = db.table("announcements").select("id, title").eq("id", announcement_id).limit(1).execute()
