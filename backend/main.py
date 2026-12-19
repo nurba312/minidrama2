@@ -639,6 +639,55 @@ def delete_series(
             status_code=500,
             detail="Unable to delete series"
         )
+# OWNER SYSTEM OVERVIEW
+
+@app.get("/admin/system/overview")
+def admin_system_overview(
+    owner: dict = Depends(get_owner_user)
+):
+    db = get_supabase()
+    try:
+        series_result = (
+            db.table("series")
+            .select("id", count="exact")
+            .execute()
+        )
+        episodes_result = (
+            db.table("episodes")
+            .select("id", count="exact")
+            .execute()
+        )
+        admins_result = (
+            db.table("admin_users")
+            .select("id", count="exact")
+            .eq("role", "admin")
+            .execute()
+        )
+        activity_result = (
+            db.table("admin_audit_logs")
+            .select(
+                "id, actor_telegram_id, action, target_telegram_id, details, created_at"
+            )
+            .order("created_at", desc=True)
+            .limit(20)
+            .execute()
+        )
+        return {
+            "ok": True,
+            "totals": {
+                "series": series_result.count or 0,
+                "episodes": episodes_result.count or 0,
+                "administrators": admins_result.count or 0
+            },
+            "recent_activity": activity_result.data or []
+        }
+    except Exception:
+        logger.exception("System overview loading failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load system overview"
+        )
+
 # EPISODES MANAGEMENT
 class EpisodeCreateRequest(BaseModel):
     series_id: UUID
