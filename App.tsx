@@ -101,6 +101,22 @@ type SeriesForm = {
   is_premium: boolean;
 };
 
+type SystemOverview = {
+  totals: {
+    series: number;
+    episodes: number;
+    administrators: number;
+  };
+  recent_activity: Array<{
+    id: number;
+    actor_telegram_id: string;
+    action: string;
+    target_telegram_id?: string | null;
+    details?: Record<string, unknown> | null;
+    created_at: string;
+  }>;
+};
+
 type AuthStatus = 'checking' | 'verified' | 'guest' | 'error';
 
 const emptySeriesForm: SeriesForm = {
@@ -206,6 +222,13 @@ export default function App() {
   const [removingAdminId, setRemovingAdminId] = useState('');
 
   const [adminFormMessage, setAdminFormMessage] = useState('');
+
+  // SYSTEM SETTINGS OVERVIEW (OWNER ONLY)
+
+  const [systemOverview, setSystemOverview] =
+    useState<SystemOverview | null>(null);
+  const [systemOverviewLoading, setSystemOverviewLoading] = useState(false);
+  const [systemOverviewError, setSystemOverviewError] = useState('');
 
   // SERIES MANAGEMENT
 
@@ -470,6 +493,34 @@ export default function App() {
     } finally {
       setAdminChecking(false);
     }
+  };
+
+  // LOAD SYSTEM OVERVIEW
+
+  const loadSystemOverview = async () => {
+    if (adminInfo?.role !== 'owner') return;
+
+    setSystemOverviewLoading(true);
+    setSystemOverviewError('');
+
+    try {
+      const result = await apiRequest('/admin/system/overview');
+      setSystemOverview(result);
+    } catch (error) {
+      setSystemOverviewError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to load system overview'
+      );
+    } finally {
+      setSystemOverviewLoading(false);
+    }
+  };
+
+  const openSystemSettings = () => {
+    if (adminInfo?.role !== 'owner') return;
+    setAdminSection('system');
+    void loadSystemOverview();
   };
 
   // LOAD ADMINISTRATORS
@@ -1422,6 +1473,97 @@ export default function App() {
       return renderSeriesManagement();
     }
 
+    if (adminSection === 'system' && adminInfo.role === 'owner') {
+      return (
+        <section className="profile admin-panel">
+          <button
+            className="icon-btn"
+            onClick={() => setAdminSection('main')}
+          >
+            <ArrowLeft size={18} />
+            Back to Admin Panel
+          </button>
+
+          <div className="admin-heading">
+            <div className="admin-avatar">
+              <Settings size={32} />
+            </div>
+            <span className="eyebrow">OWNER CONTROLS</span>
+            <h2>System settings</h2>
+            <p>MiniDrama platform overview and recent activity</p>
+          </div>
+
+          {systemOverviewLoading && (
+            <div className="empty">Loading system information...</div>
+          )}
+
+          {systemOverviewError && (
+            <div className="admin-message error">{systemOverviewError}</div>
+          )}
+
+          {systemOverview && (
+            <>
+              <div className="admin-grid">
+                <div className="admin-feature">
+                  <Film size={24} />
+                  <b>{systemOverview.totals.series}</b>
+                  <span>Total series</span>
+                </div>
+                <div className="admin-feature">
+                  <Play size={24} />
+                  <b>{systemOverview.totals.episodes}</b>
+                  <span>Total episodes</span>
+                </div>
+                <div className="admin-feature">
+                  <Users size={24} />
+                  <b>{systemOverview.totals.administrators}</b>
+                  <span>Administrators</span>
+                </div>
+              </div>
+
+              <div className="admin-list-heading">
+                <h3>Recent activity</h3>
+                <button
+                  className="icon-btn"
+                  onClick={() => void loadSystemOverview()}
+                  disabled={systemOverviewLoading}
+                  aria-label="Refresh system overview"
+                >
+                  <RefreshCw size={17} />
+                </button>
+              </div>
+
+              {systemOverview.recent_activity.length === 0 ? (
+                <div className="empty">No activity recorded yet.</div>
+              ) : (
+                systemOverview.recent_activity.map(item => (
+                  <div className="admin-person" key={item.id}>
+                    <div className="admin-person-info">
+                      <div className="admin-person-avatar">
+                        <ShieldCheck size={19} />
+                      </div>
+                      <div>
+                        <b>{item.action.replaceAll('_', ' ')}</b>
+                        <span>Admin ID: {item.actor_telegram_id}</span>
+                        <small>
+                          {new Date(item.created_at).toLocaleString()}
+                        </small>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </>
+          )}
+
+          <div className="admin-note">
+            <ShieldCheck size={18} />
+            This section is visible only to the platform owner. The overview is read-only.
+          </div>
+        </section>
+      );
+    }
+
     if (adminSection === 'episodes') {
       return (
         <AdminEpisodes
@@ -1519,12 +1661,16 @@ export default function App() {
                 <small>Open management</small>
               </button>
 
-              <div className="admin-feature">
+              <button
+                type="button"
+                className="admin-feature admin-feature-button"
+                onClick={openSystemSettings}
+              >
                 <Settings size={25} />
                 <b>System settings</b>
-                <span>Owner controls</span>
-                <small>Coming soon</small>
-              </div>
+                <span>Platform overview and activity</span>
+                <small>Open settings</small>
+              </button>
             </>
           )}
         </div>
