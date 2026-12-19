@@ -122,6 +122,15 @@ type SystemOverview = {
   }>;
 };
 
+type PlatformStatistics = {
+  known_viewers: number;
+  active_viewers_7d: number;
+  active_viewers_30d: number;
+  saved_watch_positions: number;
+  favorites: number;
+  top_series: Array<{ series_id: string; title: string; viewer_count: number; saved_positions: number }>;
+};
+
 type AuthStatus = 'checking' | 'verified' | 'guest' | 'error';
 
 const emptySeriesForm: SeriesForm = {
@@ -234,6 +243,11 @@ export default function App() {
     useState<SystemOverview | null>(null);
   const [systemOverviewLoading, setSystemOverviewLoading] = useState(false);
   const [systemOverviewError, setSystemOverviewError] = useState('');
+
+  const [platformStatistics, setPlatformStatistics] =
+    useState<PlatformStatistics | null>(null);
+  const [statisticsLoading, setStatisticsLoading] = useState(false);
+  const [statisticsError, setStatisticsError] = useState('');
 
   // SERIES MANAGEMENT
 
@@ -526,6 +540,28 @@ export default function App() {
     if (adminInfo?.role !== 'owner') return;
     setAdminSection('system');
     void loadSystemOverview();
+  };
+
+  const loadPlatformStatistics = async () => {
+    if (adminInfo?.role !== 'owner') return;
+    setStatisticsLoading(true);
+    setStatisticsError('');
+    try {
+      const result = await apiRequest('/admin/statistics');
+      setPlatformStatistics(result.statistics);
+    } catch (error) {
+      setStatisticsError(
+        error instanceof Error ? error.message : 'Unable to load statistics'
+      );
+    } finally {
+      setStatisticsLoading(false);
+    }
+  };
+
+  const openStatistics = () => {
+    if (adminInfo?.role !== 'owner') return;
+    setAdminSection('statistics');
+    void loadPlatformStatistics();
   };
 
   // LOAD ADMINISTRATORS
@@ -1594,6 +1630,80 @@ export default function App() {
       );
     }
 
+    if (adminSection === 'statistics' && adminInfo.role === 'owner') {
+      return (
+        <section className="profile admin-panel">
+          <button className="icon-btn" onClick={() => setAdminSection('main')}>
+            <ArrowLeft size={18} />
+            Back to Admin Panel
+          </button>
+          <div className="admin-heading">
+            <div className="admin-avatar"><Users size={32} /></div>
+            <span className="eyebrow">OWNER ANALYTICS</span>
+            <h2>Statistics</h2>
+            <p>Platform activity based on saved viewing data</p>
+          </div>
+          {statisticsLoading && <div className="empty">Loading statistics...</div>}
+          {statisticsError && <div className="admin-message error">{statisticsError}</div>}
+          {platformStatistics && (
+            <>
+              <div className="admin-grid">
+                <div className="admin-feature">
+                  <Users size={24} />
+                  <b>{platformStatistics.known_viewers}</b>
+                  <span>Known viewers</span>
+                </div>
+                <div className="admin-feature">
+                  <Clock3 size={24} />
+                  <b>{platformStatistics.active_viewers_7d}</b>
+                  <span>Active viewers · 7 days</span>
+                </div>
+                <div className="admin-feature">
+                  <Clock3 size={24} />
+                  <b>{platformStatistics.active_viewers_30d}</b>
+                  <span>Active viewers · 30 days</span>
+                </div>
+                <div className="admin-feature">
+                  <Play size={24} />
+                  <b>{platformStatistics.saved_watch_positions}</b>
+                  <span>Saved episode positions</span>
+                </div>
+                <div className="admin-feature">
+                  <Bookmark size={24} />
+                  <b>{platformStatistics.favorites}</b>
+                  <span>Favorites</span>
+                </div>
+              </div>
+              <div className="admin-list-heading">
+                <h3>Popular series</h3>
+                <button className="icon-btn" onClick={() => void loadPlatformStatistics()} disabled={statisticsLoading} aria-label="Refresh statistics">
+                  <RefreshCw size={17} />
+                </button>
+              </div>
+              {platformStatistics.top_series.length === 0 ? (
+                <div className="empty">No viewing activity recorded yet.</div>
+              ) : platformStatistics.top_series.map((item, index) => (
+                <div className="admin-person" key={item.series_id}>
+                  <div className="admin-person-info">
+                    <div className="admin-person-avatar"><Film size={19} /></div>
+                    <div>
+                      <b>{index + 1}. {item.title}</b>
+                      <span>{item.viewer_count} known viewers</span>
+                      <small>{item.saved_positions} saved episode positions</small>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <div className="admin-note">
+                <ShieldCheck size={18} />
+                Viewer activity is estimated from saved watch history. It is not a count of video play events or registered accounts.
+              </div>
+            </>
+          )}
+        </section>
+      );
+    }
+
     if (adminSection === 'episodes') {
       return (
         <AdminEpisodes
@@ -1680,6 +1790,17 @@ export default function App() {
 
           {isOwner && (
             <>
+              <button
+                type="button"
+                className="admin-feature admin-feature-button"
+                onClick={openStatistics}
+              >
+                <Users size={25} />
+                <b>Statistics</b>
+                <span>Viewers and content activity</span>
+                <small>Open statistics</small>
+              </button>
+
               <button
                 type="button"
                 className="admin-feature admin-feature-button"
