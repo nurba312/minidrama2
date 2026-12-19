@@ -672,8 +672,23 @@ def admin_system_overview(
             .limit(20)
             .execute()
         )
+        storage_status = "connected"
+        try:
+            db.storage.from_(STORAGE_BUCKET).list(
+                path="",
+                options={"limit": 1}
+            )
+        except Exception:
+            logger.exception("Video storage health check failed")
+            storage_status = "error"
+
         return {
             "ok": True,
+            "system_status": {
+                "api": "online",
+                "supabase": "connected",
+                "storage": storage_status
+            },
             "totals": {
                 "series": series_result.count or 0,
                 "episodes": episodes_result.count or 0,
