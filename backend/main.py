@@ -1828,7 +1828,7 @@ def telegram_bot_webhook(
     if command == "/start":
         send_telegram_message(
             chat_id,
-            "Добро пожаловать в MiniDrama! 🎬\\n\\n"
+            "Добро пожаловать в MiniDrama! 🎬\n\n"
             "Смотри короткие сериалы, открывай новые истории "
             "и продолжай просмотр в любое время.",
             {
@@ -1843,7 +1843,7 @@ def telegram_bot_webhook(
     elif command in ("/help", "/about"):
         send_telegram_message(
             chat_id,
-            "MiniDrama — платформа коротких сериалов.\\n\\n"
+            "MiniDrama — платформа коротких сериалов.\n\n"
             "Нажми «Открыть MiniDrama», чтобы перейти в приложение. "
             "Чат поддержки подключим следующим этапом."
         )
