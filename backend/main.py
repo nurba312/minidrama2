@@ -639,6 +639,105 @@ def delete_series(
             status_code=500,
             detail="Unable to delete series"
         )
+# OWNER PLATFORM STATISTICS
+
+@app.get("/admin/statistics")
+def admin_statistics(
+    owner: dict = Depends(get_owner_user)
+):
+    db = get_supabase()
+    try:
+        from datetime import datetime, timedelta, timezone
+
+        now = datetime.now(timezone.utc)
+        since_7d = (now - timedelta(days=7)).isoformat()
+        since_30d = (now - timedelta(days=30)).isoformat()
+
+        history_result = (
+            db.table("watch_history")
+            .select("user_id, series_id, episode_number, created_at")
+            .execute()
+        )
+        favorites_result = (
+            db.table("favorites")
+            .select("user_id, series_id")
+            .execute()
+        )
+        series_result = (
+            db.table("series")
+            .select("id, title")
+            .execute()
+        )
+
+        history = history_result.data or []
+        favorites = favorites_result.data or []
+        series_rows = series_result.data or []
+
+        known_viewers = {
+            str(row["user_id"])
+            for row in history + favorites
+            if row.get("user_id") is not None
+        }
+        active_7d = set()
+        active_30d = set()
+        for row in history:
+            user_id = str(row.get("user_id") or "")
+            created_at = row.get("created_at")
+            if not user_id or not created_at:
+                continue
+            if created_at >= since_30d:
+                active_30d.add(user_id)
+            if created_at >= since_7d:
+                active_7d.add(user_id)
+
+        series_by_id = {
+            str(row["id"]): row.get("title") or "Untitled"
+            for row in series_rows
+        }
+        series_viewers = {}
+        series_positions = {}
+        for row in history:
+            series_id = str(row.get("series_id") or "")
+            user_id = str(row.get("user_id") or "")
+            if not series_id:
+                continue
+            series_viewers.setdefault(series_id, set())
+            if user_id:
+                series_viewers[series_id].add(user_id)
+            series_positions[series_id] = series_positions.get(series_id, 0) + 1
+
+        top_series = [
+            {
+                "series_id": series_id,
+                "title": series_by_id.get(series_id, "Deleted series"),
+                "viewer_count": len(viewers),
+                "saved_positions": series_positions.get(series_id, 0)
+            }
+            for series_id, viewers in series_viewers.items()
+        ]
+        top_series.sort(
+            key=lambda item: (item["viewer_count"], item["saved_positions"]),
+            reverse=True
+        )
+
+        return {
+            "ok": True,
+            "statistics": {
+                "known_viewers": len(known_viewers),
+                "active_viewers_7d": len(active_7d),
+                "active_viewers_30d": len(active_30d),
+                "saved_watch_positions": len(history),
+                "favorites": len(favorites),
+                "top_series": top_series[:10]
+            }
+        }
+    except Exception:
+        logger.exception("Platform statistics loading failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load platform statistics"
+        )
+
 # OWNER SYSTEM OVERVIEW
 
 @app.get("/admin/system/overview")
