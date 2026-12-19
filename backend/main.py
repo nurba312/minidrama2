@@ -763,6 +763,42 @@ def admin_statistics(
         ]
         top_episodes.sort(key=lambda item: item["play_count"], reverse=True)
 
+        daily_play_counts = {}
+        for row in plays:
+            started_at = row.get("started_at")
+            if not started_at:
+                continue
+            try:
+                played_at = datetime.fromisoformat(
+                    started_at.replace("Z", "+00:00")
+                )
+                if played_at.tzinfo is None:
+                    played_at = played_at.replace(tzinfo=timezone.utc)
+                day_key = played_at.astimezone(timezone.utc).date().isoformat()
+                daily_play_counts[day_key] = daily_play_counts.get(day_key, 0) + 1
+            except (TypeError, ValueError):
+                continue
+
+        today = now.date()
+        daily_plays_7d = [
+            {
+                "date": (today - timedelta(days=offset)).isoformat(),
+                "count": daily_play_counts.get(
+                    (today - timedelta(days=offset)).isoformat(), 0
+                )
+            }
+            for offset in range(6, -1, -1)
+        ]
+        daily_plays_30d = [
+            {
+                "date": (today - timedelta(days=offset)).isoformat(),
+                "count": daily_play_counts.get(
+                    (today - timedelta(days=offset)).isoformat(), 0
+                )
+            }
+            for offset in range(29, -1, -1)
+        ]
+
         return {
             "ok": True,
             "statistics": {
@@ -774,7 +810,9 @@ def admin_statistics(
                 "total_play_events": len(plays),
                 "unique_play_viewers": len(unique_play_viewers),
                 "top_series": top_series[:10],
-                "top_episodes": top_episodes[:10]
+                "top_episodes": top_episodes[:10],
+                "daily_plays_7d": daily_plays_7d,
+                "daily_plays_30d": daily_plays_30d
             }
         }
     except Exception:
