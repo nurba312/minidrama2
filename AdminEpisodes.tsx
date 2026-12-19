@@ -78,6 +78,20 @@ export default function AdminEpisodes({
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
+  const getNextEpisodeNumber = (items: Episode[] = episodes) => {
+    const usedNumbers = new Set(
+      items.map(item => item.episode_number)
+    );
+
+    let nextNumber = 1;
+
+    while (usedNumbers.has(nextNumber)) {
+      nextNumber++;
+    }
+
+    return nextNumber;
+  };
+
   useEffect(() => {
     let active = true;
 
@@ -116,23 +130,6 @@ export default function AdminEpisodes({
     };
   }, []);
 
-  // Find the first available episode number.
-  const getNextEpisodeNumber = (
-    items: Episode[] = episodes
-  ) => {
-    const usedNumbers = new Set(
-      items.map(item => item.episode_number)
-    );
-
-    let nextNumber = 1;
-
-    while (usedNumbers.has(nextNumber)) {
-      nextNumber++;
-    }
-
-    return nextNumber;
-  };
-
   const loadEpisodes = async (seriesId: string) => {
     if (!seriesId) {
       setEpisodes([]);
@@ -151,11 +148,14 @@ export default function AdminEpisodes({
 
       setEpisodes(items);
 
-      // Automatically suggest the next available number.
-      setForm(current => ({
-        ...current,
-        episode_number: String(getNextEpisodeNumber(items))
-      }));
+      setForm(current =>
+        editingId === null
+          ? {
+              ...current,
+              episode_number: String(getNextEpisodeNumber(items))
+            }
+          : current
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -411,14 +411,10 @@ export default function AdminEpisodes({
 
       await loadEpisodes(selectedSeriesId);
 
-      setForm({
+      setForm(current => ({
         ...emptyForm,
-        episode_number: String(
-          getNextEpisodeNumber(
-            await getFreshEpisodes(selectedSeriesId)
-          )
-        )
-      });
+        episode_number: current.episode_number
+      }));
     } catch (err) {
       setError(
         err instanceof Error
@@ -428,17 +424,6 @@ export default function AdminEpisodes({
     } finally {
       setLoading(false);
     }
-  };
-
-  const getFreshEpisodes = async (seriesId: string) => {
-    const result = await apiRequest(
-      `/admin/series/${encodeURIComponent(seriesId)}/episodes`
-    );
-
-    const items = (result.episodes || []) as Episode[];
-    setEpisodes(items);
-
-    return items;
   };
 
   const deleteEpisode = async (item: Episode) => {
