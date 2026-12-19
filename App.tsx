@@ -309,18 +309,27 @@ export default function App() {
     return result;
   };
 
-  // PUBLIC MAINTENANCE STATUS
+  // PUBLIC MAINTENANCE STATUS: refresh periodically so scheduled windows apply without reopening the app.
   useEffect(() => {
     let active = true;
-    fetch(`${API_URL}/maintenance`)
-      .then(async response => {
+    const checkMaintenance = async () => {
+      try {
+        const response = await fetch(`${API_URL}/maintenance`);
         if (!response.ok) throw new Error('Не удалось проверить режим обслуживания');
-        return response.json();
-      })
-      .then(result => { if (active) setMaintenancePublic(result.maintenance); })
-      .catch(error => { console.error(error); if (active) setMaintenancePublic({ enabled: false, message: '', starts_at: null, ends_at: null }); })
-      .finally(() => { if (active) setMaintenanceLoading(false); });
-    return () => { active = false; };
+        const result = await response.json();
+        if (active) setMaintenancePublic(result.maintenance);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        if (active) setMaintenanceLoading(false);
+      }
+    };
+    void checkMaintenance();
+    const intervalId = window.setInterval(() => { void checkMaintenance(); }, 60000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   const loadMaintenanceSettings = async () => {
