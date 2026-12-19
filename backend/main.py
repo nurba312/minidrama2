@@ -4,6 +4,7 @@ import hashlib
 import json
 import time
 import logging
+import urllib.request
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 from urllib.parse import parse_qsl
@@ -1752,3 +1753,104 @@ def get_watch_history(
             status_code=500,
             detail="Unable to load watch history"
         )
+
+# TELEGRAM BOT WEBHOOK
+TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
+MINIDRAMA_WEBAPP_URL = os.getenv(
+    "MINIDRAMA_WEBAPP_URL",
+    "https://minidrama2-ashen.vercel.app"
+).strip()
+
+
+def send_telegram_message(chat_id: int, text: str, reply_markup: dict | None = None):
+    if not BOT_TOKEN:
+        logger.error("Telegram bot token is not configured")
+        return False
+
+    payload = {
+        "chat_id": chat_id,
+        "text": text,
+        "disable_web_page_preview": True
+    }
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+
+    request = urllib.request.Request(
+        f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=8) as response:
+            result = json.loads(response.read().decode("utf-8"))
+            return bool(result.get("ok"))
+    except Exception:
+        logger.exception("Telegram message delivery failed")
+        return False
+
+
+@app.post("/telegram/webhook")
+def telegram_bot_webhook(
+    update: dict,
+    x_telegram_bot_api_secret_token: str = Header(default="")
+):
+    if not TELEGRAM_WEBHOOK_SECRET:
+        logger.error("TELEGRAM_WEBHOOK_SECRET is not configured")
+        raise HTTPException(
+            status_code=503,
+            detail="Telegram webhook is not configured"
+        )
+
+    if not hmac.compare_digest(
+        x_telegram_bot_api_secret_token,
+        TELEGRAM_WEBHOOK_SECRET
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Invalid Telegram webhook secret"
+        )
+
+    message = update.get("message") or update.get("edited_message")
+    if not isinstance(message, dict):
+        return {"ok": True}
+
+    chat = message.get("chat") or {}
+    chat_id = chat.get("id")
+    chat_type = chat.get("type")
+    text_value = (message.get("text") or "").strip()
+
+    if not chat_id or chat_type != "private" or not text_value:
+        return {"ok": True}
+
+    command = text_value.split(maxsplit=1)[0].split("@", 1)[0].lower()
+
+    if command == "/start":
+        send_telegram_message(
+            chat_id,
+            "Добро пожаловать в MiniDrama! 🎬\\n\\n"
+            "Смотри короткие сериалы, открывай новые истории "
+            "и продолжай просмотр в любое время.",
+            {
+                "inline_keyboard": [[
+                    {
+                        "text": "🎬 Открыть MiniDrama",
+                        "web_app": {"url": MINIDRAMA_WEBAPP_URL}
+                    }
+                ]]
+            }
+        )
+    elif command in ("/help", "/about"):
+        send_telegram_message(
+            chat_id,
+            "MiniDrama — платформа коротких сериалов.\\n\\n"
+            "Нажми «Открыть MiniDrama», чтобы перейти в приложение. "
+            "Чат поддержки подключим следующим этапом."
+        )
+    else:
+        send_telegram_message(
+            chat_id,
+            "Чтобы открыть MiniDrama, используй команду /start."
+        )
+
+    return {"ok": True}
