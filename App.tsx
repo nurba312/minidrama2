@@ -307,6 +307,7 @@ export default function App() {
   const [announcementForm, setAnnouncementForm] = useState<AnnouncementForm>({ ...emptyAnnouncementForm });
   const [announcementError, setAnnouncementError] = useState('');
   const [announcementMessage, setAnnouncementMessage] = useState('');
+  const [publicAnnouncements, setPublicAnnouncements] = useState<Announcement[]>([]);
 
   // API HELPER
 
@@ -340,6 +341,24 @@ export default function App() {
 
     return result;
   };
+
+  // PUBLIC ANNOUNCEMENTS: load published announcements and refresh scheduled visibility.
+  useEffect(() => {
+    let active = true;
+    const loadPublicAnnouncements = async () => {
+      try {
+        const response = await fetch(`${API_URL}/announcements`);
+        if (!response.ok) throw new Error('Не удалось загрузить объявления');
+        const result = await response.json();
+        if (active) setPublicAnnouncements(result.announcements || []);
+      } catch (error) {
+        console.error('Public announcements loading error:', error);
+      }
+    };
+    void loadPublicAnnouncements();
+    const intervalId = window.setInterval(() => { void loadPublicAnnouncements(); }, 60000);
+    return () => { active = false; window.clearInterval(intervalId); };
+  }, []);
 
   // PUBLIC MAINTENANCE STATUS: refresh periodically so scheduled windows apply without reopening the app.
   useEffect(() => {
@@ -2527,6 +2546,30 @@ export default function App() {
 
             {series[0]?.poster && <img src={series[0].poster} alt="" />}
           </section>
+
+          {publicAnnouncements.length > 0 && (
+            <section className="content" style={{ paddingBottom: 0 }}>
+              <div className="section-head">
+                <div>
+                  <span className="eyebrow">MINIDRAMA UPDATE</span>
+                  <h2>Объявления</h2>
+                </div>
+                <span className="count">{publicAnnouncements.length}</span>
+              </div>
+              <div style={{ display: 'grid', gap: 12 }}>
+                {publicAnnouncements.map(item => (
+                  <article className="admin-card" key={item.id} style={{ padding: 16 }}>
+                    <div className="admin-card-head">
+                      <Megaphone size={19} />
+                      <b>{item.title}</b>
+                    </div>
+                    <p style={{ whiteSpace: 'pre-wrap', marginBottom: 8 }}>{item.message}</p>
+                    <small className="muted">{item.category === 'news' ? 'Новости' : item.category === 'new_episodes' ? 'Новые эпизоды' : 'Техобслуживание'}</small>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="content">
             <div className="section-head">
