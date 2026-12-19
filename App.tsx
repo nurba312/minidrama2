@@ -1790,17 +1790,17 @@ export default function App() {
 
           <span className="eyebrow">A.N. ENTERTAINMENT</span>
           <h2>MiniDrama Admin</h2>
-          <p>{isOwner ? 'Owner control panel' : 'Administrator workspace'}</p>
+          <p>{isOwner ? 'Панель управления владельца' : 'Рабочая панель администратора'}</p>
         </div>
 
         <div className="admin-card">
           <div className="admin-card-head">
             <ShieldCheck size={22} />
-            <b>Account access</b>
+            <b>Доступ к аккаунту</b>
           </div>
 
           <div className="admin-detail">
-            <span>Name</span>
+            <span>Имя</span>
             <b>{adminInfo.name}</b>
           </div>
 
@@ -1810,7 +1810,7 @@ export default function App() {
           </div>
 
           <div className="admin-detail">
-            <span>Role</span>
+            <span>Роль</span>
             <b className="admin-role">{isOwner ? 'OWNER' : 'ADMIN'}</b>
           </div>
 
@@ -1829,9 +1829,9 @@ export default function App() {
             onClick={openSeriesManagement}
           >
             <Film size={25} />
-            <b>Series</b>
-            <span>Content management</span>
-            <small>Open management</small>
+            <b>Сериалы</b>
+            <span>Управление контентом</span>
+            <small>Открыть раздел</small>
           </button>
 
           <button
@@ -1840,9 +1840,9 @@ export default function App() {
             onClick={() => setAdminSection('episodes')}
           >
             <Play size={25} />
-            <b>Episodes</b>
-            <span>Videos and subtitles</span>
-            <small>Open management</small>
+            <b>Эпизоды</b>
+            <span>Видео и субтитры</span>
+            <small>Открыть раздел</small>
           </button>
 
           {isOwner && (
@@ -1865,8 +1865,8 @@ export default function App() {
               >
                 <Users size={25} />
                 <b>Администраторы</b>
-                <span>Manage admin access</span>
-                <small>Open management</small>
+                <span>Управление доступом</span>
+                <small>Открыть раздел</small>
               </button>
 
               <button
@@ -1914,7 +1914,7 @@ export default function App() {
           disabled={adminChecking}
         >
           <RefreshCw size={16} />
-          {adminChecking ? 'Checking...' : 'Refresh access'}
+          {adminChecking ? 'Проверка...' : 'Обновить доступ'}
         </button>
       </section>
     );
