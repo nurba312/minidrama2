@@ -85,14 +85,14 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     watchlist: 'Ваш список', search: 'Поиск сериалов', loadingSeries: 'Загружаем сериалы...',
     unableLoad: 'Не удалось загрузить сериалы.', emptyWatchlist: 'Ваш список пока пуст.',
     noFavorites: 'Подходящих избранных сериалов нет.', noSeries: 'Сериалы не найдены.',
-    episodes: 'эпизодов', announcements: t('announcements'), featured: 'РЕКОМЕНДУЕМ · НОВИНКА',
+    episodes: 'эпизодов', announcements: 'Объявления', featured: 'РЕКОМЕНДУЕМ · НОВИНКА',
     heroTitle: 'Истории, от которых невозможно оторваться.', heroDescription: 'Откройте короткие драмы со всего мира.',
     startWatching: 'Начать просмотр', removeFavorite: 'Убрать из избранного',
     saveFavorite: 'Добавить в избранное', audio: 'Озвучка', subtitles: 'Субтитры',
-    episode: 'Эпизод', freePreview: 'Бесплатный просмотр', premiumSeries: t('premiumSeries'),
+    episode: 'Эпизод', freePreview: 'Бесплатный просмотр', premiumSeries: 'Премиум-сериал',
     loadingEpisode: 'Загрузка эпизода...', unlockEpisode: 'Открыть эпизод',
     continueWatching: 'Продолжить просмотр', playEpisode: 'Смотреть эпизод',
-    maintenance: 'Техническое обслуживание', backLater: '{t('backLater')}'
+    maintenance: 'Техническое обслуживание', backLater: 'Пожалуйста, вернитесь позже. Спасибо за понимание.'
   },
   en: {
     home: 'Home', discover: 'Discover', favorites: 'Favorites', profile: 'Profile',
