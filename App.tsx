@@ -1552,7 +1552,7 @@ export default function App() {
             onClick={() => setAdminSection('main')}
           >
             <ArrowLeft size={18} />
-            Back to Admin Panel
+            Назад в админ-панель
           </button>
 
           <div className="admin-heading">
@@ -1665,7 +1665,7 @@ export default function App() {
         <section className="profile admin-panel">
           <button className="icon-btn" onClick={() => setAdminSection('main')}>
             <ArrowLeft size={18} />
-            Back to Admin Panel
+            Назад в админ-панель
           </button>
           <div className="admin-heading">
             <div className="admin-avatar"><Users size={32} /></div>
@@ -1780,7 +1780,7 @@ export default function App() {
           onClick={() => setTab('Profile')}
         >
           <ArrowLeft size={18} />
-          Back to profile
+          Назад в профиль
         </button>
 
         <div className="admin-heading">
@@ -1811,12 +1811,12 @@ export default function App() {
 
           <div className="admin-detail">
             <span>Роль</span>
-            <b className="admin-role">{isOwner ? 'OWNER' : 'ADMIN'}</b>
+            <b className="admin-role">{isOwner ? 'ВЛАДЕЛЕЦ' : 'АДМИНИСТРАТОР'}</b>
           </div>
 
           <div className="admin-detail">
             <span>Статус</span>
-            <b className="admin-status">Verified</b>
+            <b className="admin-status">Подтверждён</b>
           </div>
         </div>
 
@@ -1891,8 +1891,8 @@ export default function App() {
 
           {isOwner ? (
             <p className="muted">
-              Full owner access. You can manage the platform,
-              administrators and system settings.
+              Полный доступ владельца. Вы можете управлять платформой,
+              администраторами и настройками системы.
             </p>
           ) : (
             <div className="permission-list">
