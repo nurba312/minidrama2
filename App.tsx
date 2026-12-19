@@ -107,6 +107,11 @@ type SystemOverview = {
     episodes: number;
     administrators: number;
   };
+  system_status: {
+    api: 'online' | 'offline';
+    supabase: 'connected' | 'error';
+    storage: 'connected' | 'error';
+  };
   recent_activity: Array<{
     id: number;
     actor_telegram_id: string;
@@ -1503,6 +1508,31 @@ export default function App() {
 
           {systemOverview && (
             <>
+              <div className="admin-card">
+                <div className="admin-card-head">
+                  <ShieldCheck size={20} />
+                  <b>System status</b>
+                </div>
+                <div className="admin-detail">
+                  <span>API</span>
+                  <b className={systemOverview.system_status.api === 'online' ? 'admin-status' : 'admin-error'}>
+                    {systemOverview.system_status.api === 'online' ? 'Online' : 'Offline'}
+                  </b>
+                </div>
+                <div className="admin-detail">
+                  <span>Supabase</span>
+                  <b className={systemOverview.system_status.supabase === 'connected' ? 'admin-status' : 'admin-error'}>
+                    {systemOverview.system_status.supabase === 'connected' ? 'Connected' : 'Error'}
+                  </b>
+                </div>
+                <div className="admin-detail">
+                  <span>Video Storage</span>
+                  <b className={systemOverview.system_status.storage === 'connected' ? 'admin-status' : 'admin-error'}>
+                    {systemOverview.system_status.storage === 'connected' ? 'Connected' : 'Error'}
+                  </b>
+                </div>
+              </div>
+
               <div className="admin-grid">
                 <div className="admin-feature">
                   <Film size={24} />
