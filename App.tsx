@@ -29,7 +29,8 @@ import {
   Plus,
   Trash2,
   Edit3,
-  Save
+  Save,
+  Megaphone
 } from 'lucide-react';
 
 declare global {
@@ -138,6 +139,26 @@ type PlatformStatistics = {
 
 type AuthStatus = 'checking' | 'verified' | 'guest' | 'error';
 
+type Announcement = {
+  id: number;
+  title: string;
+  message: string;
+  category: 'news' | 'new_episodes' | 'maintenance';
+  status: 'draft' | 'published';
+  starts_at: string | null;
+  ends_at: string | null;
+  created_at: string;
+  published_at: string | null;
+};
+type AnnouncementForm = {
+  title: string;
+  message: string;
+  category: Announcement['category'];
+  status: Announcement['status'];
+  starts_at: string;
+  ends_at: string;
+};
+
 const emptySeriesForm: SeriesForm = {
   title: '',
   description: '',
@@ -223,7 +244,7 @@ export default function App() {
   // ADMINISTRATOR MANAGEMENT
 
   const [adminSection, setAdminSection] = useState<
-    'main' | 'administrators' | 'series' | 'episodes'
+    'main' | 'administrators' | 'series' | 'episodes' | 'announcements'
   >('main');
 
   const [administrators, setAdministrators] =
@@ -275,6 +296,17 @@ export default function App() {
   const [editingSeriesId, setEditingSeriesId] = useState('');
   const [seriesForm, setSeriesForm] =
     useState<SeriesForm>({ ...emptySeriesForm });
+
+  // ANNOUNCEMENTS
+  const emptyAnnouncementForm: AnnouncementForm = { title: '', message: '', category: 'news', status: 'draft', starts_at: '', ends_at: '' };
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [announcementsLoading, setAnnouncementsLoading] = useState(false);
+  const [announcementSaving, setAnnouncementSaving] = useState(false);
+  const [announcementDeleting, setAnnouncementDeleting] = useState<number | null>(null);
+  const [announcementEditingId, setAnnouncementEditingId] = useState<number | null>(null);
+  const [announcementForm, setAnnouncementForm] = useState<AnnouncementForm>({ ...emptyAnnouncementForm });
+  const [announcementError, setAnnouncementError] = useState('');
+  const [announcementMessage, setAnnouncementMessage] = useState('');
 
   // API HELPER
 
@@ -923,6 +955,83 @@ export default function App() {
     } finally {
       setDeletingSeriesId('');
     }
+  };
+
+  // ANNOUNCEMENTS MANAGEMENT
+  const loadAnnouncements = async () => {
+    if (!adminInfo) return;
+    setAnnouncementsLoading(true);
+    setAnnouncementError('');
+    try {
+      const result = await apiRequest('/admin/announcements');
+      setAnnouncements(result.announcements || []);
+    } catch (error) {
+      setAnnouncementError(error instanceof Error ? error.message : 'Не удалось загрузить объявления');
+    } finally { setAnnouncementsLoading(false); }
+  };
+
+  const openAnnouncements = () => {
+    if (!adminInfo) return;
+    setAdminSection('announcements');
+    setAnnouncementForm({ ...emptyAnnouncementForm });
+    setAnnouncementEditingId(null);
+    setAnnouncementError('');
+    setAnnouncementMessage('');
+    void loadAnnouncements();
+  };
+
+  const editAnnouncement = (item: Announcement) => {
+    setAnnouncementEditingId(item.id);
+    setAnnouncementForm({
+      title: item.title, message: item.message, category: item.category, status: item.status,
+      starts_at: item.starts_at ? new Date(item.starts_at).toISOString().slice(0, 16) : '',
+      ends_at: item.ends_at ? new Date(item.ends_at).toISOString().slice(0, 16) : ''
+    });
+    setAnnouncementError(''); setAnnouncementMessage('');
+  };
+
+  const saveAnnouncement = async (event: SyntheticEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!adminInfo) return;
+    if (!announcementForm.title.trim() || !announcementForm.message.trim()) {
+      setAnnouncementError('Заполните заголовок и текст объявления.'); return;
+    }
+    if (announcementForm.starts_at && announcementForm.ends_at && new Date(announcementForm.ends_at) <= new Date(announcementForm.starts_at)) {
+      setAnnouncementError('Окончание должно быть позже начала.'); return;
+    }
+    setAnnouncementSaving(true); setAnnouncementError(''); setAnnouncementMessage('');
+    const payload = {
+      ...announcementForm,
+      starts_at: announcementForm.starts_at ? new Date(announcementForm.starts_at).toISOString() : null,
+      ends_at: announcementForm.ends_at ? new Date(announcementForm.ends_at).toISOString() : null
+    };
+    try {
+      if (announcementEditingId !== null) {
+        await apiRequest(`/admin/announcements/${announcementEditingId}`, { method: 'PUT', body: JSON.stringify(payload) });
+        setAnnouncementMessage('Объявление обновлено.');
+      } else {
+        await apiRequest('/admin/announcements', { method: 'POST', body: JSON.stringify(payload) });
+        setAnnouncementMessage('Объявление создано.');
+      }
+      setAnnouncementForm({ ...emptyAnnouncementForm }); setAnnouncementEditingId(null);
+      await loadAnnouncements();
+    } catch (error) {
+      setAnnouncementError(error instanceof Error ? error.message : 'Не удалось сохранить объявление');
+    } finally { setAnnouncementSaving(false); }
+  };
+
+  const deleteAnnouncement = async (item: Announcement) => {
+    if (!adminInfo) return;
+    if (!window.confirm(`Удалить объявление «${item.title}»? Это действие нельзя отменить.`)) return;
+    setAnnouncementDeleting(item.id); setAnnouncementError(''); setAnnouncementMessage('');
+    try {
+      await apiRequest(`/admin/announcements/${item.id}`, { method: 'DELETE' });
+      setAnnouncementMessage('Объявление удалено.');
+      if (announcementEditingId === item.id) { setAnnouncementEditingId(null); setAnnouncementForm({ ...emptyAnnouncementForm }); }
+      await loadAnnouncements();
+    } catch (error) {
+      setAnnouncementError(error instanceof Error ? error.message : 'Не удалось удалить объявление');
+    } finally { setAnnouncementDeleting(null); }
   };
 
   // SAVE OR REMOVE FAVORITE
@@ -2056,6 +2165,46 @@ export default function App() {
       );
     }
 
+    if (adminSection === 'announcements') {
+      return (
+        <section className="profile admin-panel">
+          <button className="icon-btn" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
+          <div className="admin-heading">
+            <div className="admin-avatar"><Megaphone size={32} /></div>
+            <span className="eyebrow">УПРАВЛЕНИЕ КОНТЕНТОМ</span>
+            <h2>Объявления</h2>
+            <p>Создание, публикация и управление объявлениями MiniDrama</p>
+          </div>
+          <form className="admin-card" onSubmit={saveAnnouncement} style={{ display: 'grid', gap: 12 }}>
+            <div className="admin-card-head"><Megaphone size={20} /><b>{announcementEditingId !== null ? 'Редактировать объявление' : 'Новое объявление'}</b></div>
+            <label>Заголовок<input required maxLength={160} value={announcementForm.title} onChange={e => setAnnouncementForm(v => ({ ...v, title: e.target.value }))} placeholder="Например: Новый сериал уже доступен" /></label>
+            <label>Текст объявления<textarea required maxLength={5000} rows={5} value={announcementForm.message} onChange={e => setAnnouncementForm(v => ({ ...v, message: e.target.value }))} placeholder="Напишите сообщение для зрителей..." /></label>
+            <label>Категория<select value={announcementForm.category} onChange={e => setAnnouncementForm(v => ({ ...v, category: e.target.value as AnnouncementForm['category'] }))}><option value="news">Новости</option><option value="new_episodes">Новые эпизоды</option><option value="maintenance">Техобслуживание</option></select></label>
+            <label>Статус<select value={announcementForm.status} onChange={e => setAnnouncementForm(v => ({ ...v, status: e.target.value as AnnouncementForm['status'] }))}><option value="draft">Черновик</option><option value="published">Опубликовано</option></select></label>
+            <label>Начало показа (необязательно)<input type="datetime-local" value={announcementForm.starts_at} onChange={e => setAnnouncementForm(v => ({ ...v, starts_at: e.target.value }))} /></label>
+            <label>Окончание показа (необязательно)<input type="datetime-local" value={announcementForm.ends_at} onChange={e => setAnnouncementForm(v => ({ ...v, ends_at: e.target.value }))} /></label>
+            {announcementError && <div className="admin-message error">{announcementError}</div>}
+            {announcementMessage && <div className="admin-message">{announcementMessage}</div>}
+            <button className="primary wide" type="submit" disabled={announcementSaving}>{announcementSaving ? 'Сохранение...' : announcementEditingId !== null ? 'Сохранить изменения' : 'Создать объявление'}</button>
+            {announcementEditingId !== null && <button type="button" className="secondary wide" onClick={() => { setAnnouncementEditingId(null); setAnnouncementForm({ ...emptyAnnouncementForm }); }}>Отменить редактирование</button>}
+          </form>
+          <div className="admin-list-heading"><h3>Все объявления</h3><button type="button" onClick={() => void loadAnnouncements()} disabled={announcementsLoading}><RefreshCw size={15} /> Обновить</button></div>
+          {announcementsLoading ? <div className="empty">Загрузка объявлений...</div> : announcements.length === 0 ? <div className="empty">Объявлений пока нет.</div> : announcements.map(item => (
+            <div className="admin-card" key={item.id} style={{ marginBottom: 12 }}>
+              <div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status === 'published' ? 'ОПУБЛИКОВАНО' : 'ЧЕРНОВИК'}</span></div>
+              <p style={{ whiteSpace: 'pre-wrap' }}>{item.message}</p>
+              <small className="muted">{item.category === 'news' ? 'Новости' : item.category === 'new_episodes' ? 'Новые эпизоды' : 'Техобслуживание'} · {new Date(item.created_at).toLocaleString('ru-RU')}</small>
+              <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+                <button type="button" className="secondary" onClick={() => editAnnouncement(item)}><Edit3 size={15} /> Изменить</button>
+                <button type="button" className="secondary" disabled={announcementDeleting === item.id} onClick={() => void deleteAnnouncement(item)}><Trash2 size={15} /> {announcementDeleting === item.id ? 'Удаление...' : 'Удалить'}</button>
+              </div>
+            </div>
+          ))}
+          <div className="admin-note"><ShieldCheck size={18} />Владельцы и обычные администраторы имеют одинаковые права на объявления.</div>
+        </section>
+      );
+    }
+
     if (adminSection === 'episodes') {
       return (
         <AdminEpisodes
@@ -2126,6 +2275,17 @@ export default function App() {
             <Film size={25} />
             <b>Сериалы</b>
             <span>Управление контентом</span>
+            <small>Открыть раздел</small>
+          </button>
+
+          <button
+            type="button"
+            className="admin-feature admin-feature-button"
+            onClick={openAnnouncements}
+          >
+            <Megaphone size={25} />
+            <b>Объявления</b>
+            <span>Новости и сообщения зрителям</span>
             <small>Открыть раздел</small>
           </button>
 
