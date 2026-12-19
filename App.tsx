@@ -1724,23 +1724,62 @@ export default function App() {
                 </div>
               </div>
               <div className="admin-list-heading">
-                <h3>График просмотров эпизодов</h3>
+                <h3>Просмотры эпизодов</h3>
               </div>
               {platformStatistics.top_episodes.length === 0 ? (
                 <div className="empty">Запусков видео пока нет.</div>
               ) : (
-                <div className="admin-card" style={{ gap: 16 }}>
-                  {platformStatistics.top_episodes.map((item, index) => (
-                    <div key={`${item.series_id}-${item.episode_number}`} style={{ display: 'grid', gap: 7 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14 }}>
-                        <b style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{index + 1}. {item.title} · эпизод {item.episode_number}</b>
-                        <b style={{ flexShrink: 0 }}>{item.play_count}</b>
-                      </div>
-                      <div style={{ height: 10, background: '#303035', borderRadius: 99, overflow: 'hidden' }}>
-                        <div style={{ width: `${Math.max(3, (item.play_count / maxEpisodePlays) * 100)}%`, height: '100%', background: '#A00010', borderRadius: 99 }} />
-                      </div>
-                    </div>
-                  ))}
+                <div className="admin-card" style={{ padding: 16, overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <b>Популярность эпизодов</b>
+                    <span className="muted" style={{ fontSize: 12 }}>Запуски</span>
+                  </div>
+                  <svg viewBox="0 0 340 190" role="img" aria-label="Столбчатая диаграмма запусков эпизодов" style={{ width: '100%', height: 'auto', display: 'block' }}>
+                    <defs>
+                      <linearGradient id="episodeBarFront" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#e02b3b" />
+                        <stop offset="100%" stopColor="#65000a" />
+                      </linearGradient>
+                      <linearGradient id="episodeBarSide" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#4d0008" />
+                        <stop offset="100%" stopColor="#210005" />
+                      </linearGradient>
+                    </defs>
+                    {[35, 75, 115, 155].map(y => (
+                      <line key={y} x1="8" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" />
+                    ))}
+                    {platformStatistics.top_episodes.slice(0, 8).map((item, index) => {
+                      const count = platformStatistics.top_episodes.slice(0, 8).length;
+                      const x = 15 + index * (310 / Math.max(1, count));
+                      const barWidth = Math.min(24, 230 / Math.max(1, count));
+                      const height = Math.max(5, (item.play_count / maxEpisodePlays) * 118);
+                      const y = 155 - height;
+                      return (
+                        <g key={`${item.series_id}-${item.episode_number}`}>
+                          <path d={`M ${x + barWidth} ${y} l 7 -5 v ${height} l -7 5 Z`} fill="url(#episodeBarSide)" />
+                          <rect x={x} y={y} width={barWidth} height={height} rx="2" fill="url(#episodeBarFront)" />
+                          <text x={x + barWidth / 2} y="174" textAnchor="middle" fill="#b9b9bf" fontSize="9">{item.episode_number}</text>
+                          <text x={x + barWidth / 2} y={Math.max(12, y - 7)} textAnchor="middle" fill="#f1f1f3" fontSize="9">{item.play_count}</text>
+                        </g>
+                      );
+                    })}
+                    <polyline
+                      points={platformStatistics.top_episodes.slice(0, 8).map((item, index, arr) => {
+                        const x = 15 + index * (310 / Math.max(1, arr.length));
+                        const barWidth = Math.min(24, 230 / Math.max(1, arr.length));
+                        const y = 155 - Math.max(5, (item.play_count / maxEpisodePlays) * 118);
+                        return `${x + barWidth / 2},${Math.max(10, y - 12)}`;
+                      }).join(' ')}
+                      fill="none" stroke="#ff8b95" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                    />
+                    {platformStatistics.top_episodes.slice(0, 8).map((item, index, arr) => {
+                      const x = 15 + index * (310 / Math.max(1, arr.length));
+                      const barWidth = Math.min(24, 230 / Math.max(1, arr.length));
+                      const y = 155 - Math.max(5, (item.play_count / maxEpisodePlays) * 118);
+                      return <circle key={`dot-${item.series_id}-${item.episode_number}`} cx={x + barWidth / 2} cy={Math.max(10, y - 12)} r="3" fill="#ffd1d5" />;
+                    })}
+                  </svg>
+                  <small className="muted">Номер эпизода указан под каждым столбцом. Показаны до 8 самых просматриваемых эпизодов.</small>
                 </div>
               )}
               <div className="admin-list-heading">
@@ -1749,52 +1788,48 @@ export default function App() {
               {platformStatistics.top_series.length === 0 ? (
                 <div className="empty">Данных о просмотрах сериалов пока нет.</div>
               ) : (
-                <div className="admin-card" style={{ gap: 16 }}>
-                  {platformStatistics.top_series.map((item, index) => (
-                    <div key={item.series_id} style={{ display: 'grid', gap: 7 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14 }}>
-                        <b style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{index + 1}. {item.title}</b>
-                        <b style={{ flexShrink: 0 }}>{item.viewer_count}</b>
+                <div className="admin-card" style={{ padding: 16, overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <b>Зрители по сериалам</b>
+                    <span className="muted" style={{ fontSize: 12 }}>Зрители</span>
+                  </div>
+                  <svg viewBox="0 0 340 190" role="img" aria-label="Столбчатая диаграмма зрителей по сериалам" style={{ width: '100%', height: 'auto', display: 'block' }}>
+                    <defs>
+                      <linearGradient id="seriesBarFront" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#e02b3b" />
+                        <stop offset="100%" stopColor="#65000a" />
+                      </linearGradient>
+                      <linearGradient id="seriesBarSide" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#4d0008" />
+                        <stop offset="100%" stopColor="#210005" />
+                      </linearGradient>
+                    </defs>
+                    {[35, 75, 115, 155].map(y => <line key={y} x1="8" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" />)}
+                    {platformStatistics.top_series.slice(0, 8).map((item, index, arr) => {
+                      const x = 15 + index * (310 / Math.max(1, arr.length));
+                      const barWidth = Math.min(34, 230 / Math.max(1, arr.length));
+                      const height = Math.max(5, (item.viewer_count / maxSeriesViewers) * 118);
+                      const y = 155 - height;
+                      return (
+                        <g key={item.series_id}>
+                          <path d={`M ${x + barWidth} ${y} l 7 -5 v ${height} l -7 5 Z`} fill="url(#seriesBarSide)" />
+                          <rect x={x} y={y} width={barWidth} height={height} rx="2" fill="url(#seriesBarFront)" />
+                          <text x={x + barWidth / 2} y="174" textAnchor="middle" fill="#b9b9bf" fontSize="9">{index + 1}</text>
+                          <text x={x + barWidth / 2} y={Math.max(12, y - 7)} textAnchor="middle" fill="#f1f1f3" fontSize="9">{item.viewer_count}</text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                  <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
+                    {platformStatistics.top_series.slice(0, 8).map((item, index) => (
+                      <div key={item.series_id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
+                        <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{index + 1}. {item.title}</span>
+                        <b style={{ flexShrink: 0 }}>{item.viewer_count} зр.</b>
                       </div>
-                      <div style={{ height: 10, background: '#303035', borderRadius: 99, overflow: 'hidden' }}>
-                        <div style={{ width: `${Math.max(3, (item.viewer_count / maxSeriesViewers) * 100)}%`, height: '100%', background: '#A00010', borderRadius: 99 }} />
-                      </div>
-                      <small className="muted">{item.play_count} запусков · {item.saved_positions} сохранённых позиций</small>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               )}
-              {platformStatistics.top_episodes.map((item, index) => (
-                <div className="admin-person" key={`${item.series_id}-${item.episode_number}`}>
-                  <div className="admin-person-info">
-                    <div className="admin-person-avatar"><Play size={19} /></div>
-                    <div>
-                      <b>{index + 1}. {item.title}</b>
-                      <span>Эпизод {item.episode_number}</span>
-                      <small>{item.play_count} запусков</small>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <div className="admin-list-heading">
-                <button className="icon-btn" onClick={() => void loadPlatformStatistics()} disabled={statisticsLoading} aria-label="Refresh statistics">
-                  <RefreshCw size={17} />
-                </button>
-              </div>
-              {platformStatistics.top_series.length === 0 ? (
-                <div className="empty">Данных о просмотрах пока нет.</div>
-              ) : platformStatistics.top_series.map((item, index) => (
-                <div className="admin-person" key={item.series_id}>
-                  <div className="admin-person-info">
-                    <div className="admin-person-avatar"><Film size={19} /></div>
-                    <div>
-                      <b>{index + 1}. {item.title}</b>
-                      <span>{item.viewer_count} зрителей</span>
-                      <small>{item.saved_positions} сохранённых позиций просмотра</small>
-                    </div>
-                  </div>
-                </div>
-              ))}
               <div className="admin-note">
                 <ShieldCheck size={18} />
                 Запуск учитывается, когда авторизованный зритель начинает смотреть эпизод. Повторный запуск в рамках одной открытой сессии считается один раз.
