@@ -565,6 +565,8 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
   }
 };
 
+const episodeTranslations: Record<AppLanguage, Record<string, string>> = {"ky":{"episodesManagement":"Эпизоддорду башкаруу","selectSeries":"Сериалды тандаңыз","episodeNumber":"Эпизоддун номери","episodeTitle":"Эпизоддун аталышы","videoLink":"Видео шилтемеси","subtitleLink":"Субтитр шилтемеси","durationSeconds":"Узактыгы (секунд)","episodesList":"Эпизоддор","uploadVideo":"Видео жүктөө","saveEpisode":"Эпизодду сактоо","editEpisode":"Эпизодду түзөтүү","deleteEpisode":"Эпизодду өчүрүү"},"ru":{"episodesManagement":"Управление эпизодами","selectSeries":"Выберите сериал","episodeNumber":"Номер эпизода","episodeTitle":"Название эпизода","videoLink":"Ссылка на видео","subtitleLink":"Ссылка на субтитры","durationSeconds":"Длительность (секунды)","episodesList":"Эпизоды","uploadVideo":"Загрузить видео","saveEpisode":"Сохранить эпизод","editEpisode":"Редактировать эпизод","deleteEpisode":"Удалить эпизод"},"en":{"episodesManagement":"Episode management","selectSeries":"Select a series","episodeNumber":"Episode number","episodeTitle":"Episode title","videoLink":"Video URL","subtitleLink":"Subtitle URL","durationSeconds":"Duration (seconds)","episodesList":"Episodes","uploadVideo":"Upload video","saveEpisode":"Save episode","editEpisode":"Edit episode","deleteEpisode":"Delete episode"},"fr":{"episodesManagement":"Gestion des épisodes","selectSeries":"Choisir une série","episodeNumber":"Numéro de l’épisode","episodeTitle":"Titre de l’épisode","videoLink":"Lien vidéo","subtitleLink":"Lien des sous-titres","durationSeconds":"Durée (secondes)","episodesList":"Épisodes","uploadVideo":"Téléverser la vidéo","saveEpisode":"Enregistrer l’épisode","editEpisode":"Modifier l’épisode","deleteEpisode":"Supprimer l’épisode"},"es":{"episodesManagement":"Gestión de episodios","selectSeries":"Seleccionar una serie","episodeNumber":"Número del episodio","episodeTitle":"Título del episodio","videoLink":"Enlace del vídeo","subtitleLink":"Enlace de subtítulos","durationSeconds":"Duración (segundos)","episodesList":"Episodios","uploadVideo":"Subir vídeo","saveEpisode":"Guardar episodio","editEpisode":"Editar episodio","deleteEpisode":"Eliminar episodio"}};
+
 function detectAppLanguage(): AppLanguage {
   try {
     const saved = window.localStorage.getItem('minidrama-language');
@@ -748,7 +750,7 @@ export default function App() {
   const [tab, setTab] = useState('Home');
   const [appLanguage, setAppLanguage] = useState<AppLanguage>(detectAppLanguage);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
-  const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || key;
+  const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || episodeTranslations.en[key] || key;
   const changeAppLanguage = (language: AppLanguage) => {
     setAppLanguage(language);
     window.localStorage.setItem('minidrama-language', language);
@@ -2782,6 +2784,7 @@ export default function App() {
         <AdminEpisodes
           role={adminInfo.role}
           apiRequest={apiRequest}
+          t={t}
           onBack={() => setAdminSection('main')}
         />
       );
