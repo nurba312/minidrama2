@@ -1793,9 +1793,14 @@ export default function App() {
                 ) : (
                   <>
                     <svg viewBox="0 0 340 170" role="img" aria-label="График запусков видео за последние 30 дней" style={{ width: '100%', height: 'auto', display: 'block' }}>
-                      {[25, 65, 105, 145].map(y => <line key={y} x1="8" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" />)}
+                      {[0, 1, 2, 3, 4].map(tick => {
+                        const max = Math.max(1, ...platformStatistics.daily_plays_30d.map(day => day.count));
+                        const step = Math.max(1, Math.ceil(max / 4));
+                        const y = 25 + tick * 30;
+                        return <g key={tick}><line x1="38" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" /><text x="30" y={y + 3} textAnchor="end" fill="#b9b9bf" fontSize="10">{step * (4 - tick)}</text></g>;
+                      })}
                       {platformStatistics.daily_plays_30d.map((item, index, arr) => {
-                        const x = 10 + index * (320 / Math.max(1, arr.length));
+                        const x = 42 + index * (290 / Math.max(1, arr.length));
                         const max = Math.max(1, ...arr.map(day => day.count));
                         const y = 145 - (item.count / max) * 105;
                         const next = arr[index + 1];
@@ -1808,8 +1813,8 @@ export default function App() {
                           </g>
                         );
                       })}
-                      <text x="10" y="162" fill="#b9b9bf" fontSize="9">{platformStatistics.daily_plays_30d[0]?.date.slice(5) || ''}</text>
-                      <text x="330" y="162" textAnchor="end" fill="#b9b9bf" fontSize="9">{platformStatistics.daily_plays_30d[29]?.date.slice(5) || ''}</text>
+                      <text x="42" y="170" fill="#b9b9bf" fontSize="9">{platformStatistics.daily_plays_30d[0]?.date.slice(5) || ''}</text>
+                      <text x="332" y="170" textAnchor="end" fill="#b9b9bf" fontSize="9">{platformStatistics.daily_plays_30d[29]?.date.slice(5) || ''}</text>
                     </svg>
                     <small className="muted">Ежедневные запуски видео за последние 30 дней.</small>
                   </>
