@@ -1730,6 +1730,12 @@ export default function App() {
               </div>
               <div className="admin-card" style={{ padding: 16, overflow: 'hidden' }}>
                 <svg viewBox="0 0 340 170" role="img" aria-label="График запусков видео за последние 7 дней" style={{ width: '100%', height: 'auto', display: 'block' }}>
+                  <defs>
+                    <linearGradient id="dailyPlayBar" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#e02b3b" />
+                      <stop offset="100%" stopColor="#65000a" />
+                    </linearGradient>
+                  </defs>
                   {[25, 65, 105, 145].map(y => <line key={y} x1="8" y1={y} x2="332" y2={y} stroke="#414147" strokeWidth="1" strokeDasharray="3 5" />)}
                   {platformStatistics.daily_plays_7d.map((item, index, arr) => {
                     const x = 15 + index * (310 / Math.max(1, arr.length));
@@ -1739,7 +1745,7 @@ export default function App() {
                     const y = 145 - height;
                     return (
                       <g key={item.date}>
-                        <rect x={x} y={y} width={barWidth} height={height} rx="3" fill="url(#episodeBarFront)" />
+                        <rect x={x} y={y} width={barWidth} height={height} rx="3" fill="url(#dailyPlayBar)" />
                         <text x={x + barWidth / 2} y="162" textAnchor="middle" fill="#b9b9bf" fontSize="9">{item.date.slice(8)}</text>
                         {item.count > 0 && <text x={x + barWidth / 2} y={Math.max(12, y - 5)} textAnchor="middle" fill="#f1f1f3" fontSize="9">{item.count}</text>}
                       </g>
