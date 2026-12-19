@@ -668,10 +668,16 @@ def admin_statistics(
             .select("id, title")
             .execute()
         )
+        plays_result = (
+            db.table("video_play_events")
+            .select("user_id, series_id, episode_number, started_at")
+            .execute()
+        )
 
         history = history_result.data or []
         favorites = favorites_result.data or []
         series_rows = series_result.data or []
+        plays = plays_result.data or []
 
         known_viewers = {
             str(row["user_id"])
@@ -696,6 +702,10 @@ def admin_statistics(
         }
         series_viewers = {}
         series_positions = {}
+        series_play_counts = {}
+        episode_play_counts = {}
+        unique_play_viewers = set()
+
         for row in history:
             series_id = str(row.get("series_id") or "")
             user_id = str(row.get("user_id") or "")
@@ -706,19 +716,52 @@ def admin_statistics(
                 series_viewers[series_id].add(user_id)
             series_positions[series_id] = series_positions.get(series_id, 0) + 1
 
+        for row in plays:
+            series_id = str(row.get("series_id") or "")
+            episode_number = row.get("episode_number")
+            user_id = str(row.get("user_id") or "")
+            if not series_id or episode_number is None:
+                continue
+            series_play_counts[series_id] = series_play_counts.get(series_id, 0) + 1
+            key = (series_id, int(episode_number))
+            episode_play_counts[key] = episode_play_counts.get(key, 0) + 1
+            if user_id:
+                unique_play_viewers.add(user_id)
+
         top_series = [
             {
                 "series_id": series_id,
                 "title": series_by_id.get(series_id, "Deleted series"),
                 "viewer_count": len(viewers),
-                "saved_positions": series_positions.get(series_id, 0)
+                "saved_positions": series_positions.get(series_id, 0),
+                "play_count": series_play_counts.get(series_id, 0)
             }
             for series_id, viewers in series_viewers.items()
         ]
+        for series_id, play_count in series_play_counts.items():
+            if not any(item["series_id"] == series_id for item in top_series):
+                top_series.append({
+                    "series_id": series_id,
+                    "title": series_by_id.get(series_id, "Deleted series"),
+                    "viewer_count": 0,
+                    "saved_positions": 0,
+                    "play_count": play_count
+                })
         top_series.sort(
-            key=lambda item: (item["viewer_count"], item["saved_positions"]),
+            key=lambda item: (item["play_count"], item["viewer_count"]),
             reverse=True
         )
+
+        top_episodes = [
+            {
+                "series_id": series_id,
+                "title": series_by_id.get(series_id, "Deleted series"),
+                "episode_number": episode_number,
+                "play_count": play_count
+            }
+            for (series_id, episode_number), play_count in episode_play_counts.items()
+        ]
+        top_episodes.sort(key=lambda item: item["play_count"], reverse=True)
 
         return {
             "ok": True,
@@ -728,7 +771,10 @@ def admin_statistics(
                 "active_viewers_30d": len(active_30d),
                 "saved_watch_positions": len(history),
                 "favorites": len(favorites),
-                "top_series": top_series[:10]
+                "total_play_events": len(plays),
+                "unique_play_viewers": len(unique_play_viewers),
+                "top_series": top_series[:10],
+                "top_episodes": top_episodes[:10]
             }
         }
     except Exception:
@@ -1317,6 +1363,53 @@ def catalog():
         "items": [],
         "note": "Connect your licensed catalog database."
     }
+# VIDEO PLAY EVENTS
+
+class VideoPlayEventRequest(BaseModel):
+    series_id: UUID
+    episode_number: int
+
+@app.post("/video-play-events")
+def record_video_play_event(
+    request: VideoPlayEventRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    if not 1 <= request.episode_number <= 10000:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid episode number"
+        )
+    db = get_supabase()
+    try:
+        series_id = str(request.series_id)
+        episode_result = (
+            db.table("episodes")
+            .select("id")
+            .eq("series_id", series_id)
+            .eq("episode_number", request.episode_number)
+            .limit(1)
+            .execute()
+        )
+        if not episode_result.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Episode not found"
+            )
+        db.table("video_play_events").insert({
+            "user_id": str(user["id"]),
+            "series_id": series_id,
+            "episode_number": request.episode_number
+        }).execute()
+        return {"ok": True}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Video play event recording failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to record video play"
+        )
+
 # WATCH HISTORY
 @app.post("/watch-history")
 def save_watch_history(
