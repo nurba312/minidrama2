@@ -699,6 +699,73 @@ nav button.nav-active {
   color: #99999f;
 }
 
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  margin: 18px 0;
+  color: #d8d8dc;
+  font-size: 14px;
+}
+.admin-field span {
+  display: block;
+  color: #b5b5bd;
+  line-height: 1.4;
+}
+.admin-field input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 12px 14px;
+  border: 1px solid #414148;
+  border-radius: 12px;
+  background: #09090b;
+  color: #f5f5f5;
+  color-scheme: dark;
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+.admin-field input:focus {
+  border-color: #A00010;
+  box-shadow: 0 0 0 2px rgba(160,0,16,.18);
+}
+.admin-detail input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border: 1px solid #55555d;
+  border-radius: 999px;
+  background: #303036;
+  position: relative;
+  cursor: pointer;
+}
+.admin-detail input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #f2f2f4;
+  transition: transform .18s ease;
+}
+.admin-detail input[type="checkbox"]:checked {
+  background: #A00010;
+  border-color: #A00010;
+}
+.admin-detail input[type="checkbox"]:checked::before {
+  transform: translateX(20px);
+}
+
 .admin-role,
 .admin-status {
   color: #d5d5d8;
