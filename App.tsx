@@ -109,7 +109,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Stories that keep you watching.', heroDescription: 'Discover bite-sized dramas from around the world.',
     startWatching: 'Start watching', removeFavorite: 'Remove from favorites',
     saveFavorite: 'Save to favorites', audio: 'Audio', subtitles: 'Subtitles',
-    episode: 'Episode', freePreview: 'Free preview', premiumSeries: '{t('premiumSeriesLabel')}',
+    episode: 'Episode', freePreview: 'Free preview', premiumSeries: 'Premium series',
     loadingEpisode: 'Loading episode...', unlockEpisode: 'Unlock episode',
     continueWatching: 'Continue watching', playEpisode: 'Play episode',
     maintenance: 'Under maintenance', backLater: 'Please come back later. Thank you for understanding.'
@@ -343,7 +343,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     genre: 'Жанр', languageLabel: 'Язык', audioLanguage: 'Язык озвучки', subtitleLanguage: 'Язык субтитров',
     releaseYear: 'Год выпуска', rating: 'Рейтинг (0–10)', status: 'Статус', published: 'Опубликован',
     draft: 'Черновик', comingSoon: 'Скоро', completed: 'Завершён', country: 'Страна',
-    ageRating: 'Возрастной рейтинг', premiumSeriesLabel: 'Премиум-сериал', saving: '{t('savingMaintenance')}',
+    ageRating: 'Возрастной рейтинг', premiumSeriesLabel: 'Премиум-сериал', saving: 'Saving...',
     saveChanges: 'Сохранить изменения', createSeries: 'Создать сериал', cancelEditing: '{t('cancelEdit')}',
     existingSeries: 'Существующие сериалы', loadingSeriesAdmin: 'Загрузка сериалов...',
     noSeriesAdmin: 'Сериалы не найдены.', episodesWord: 'эпизодов', onlyAdminsEdit: 'Администраторы могут создавать и редактировать сериалы. Удалять сериалы может только владелец.',
