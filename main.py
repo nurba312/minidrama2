@@ -272,56 +272,43 @@ def admin_me(
 DEFAULT_REGION_CODE = "default"
 
 def get_user_region(db, user_id: str, request: Request | None = None):
-    profile = (
-        db.table("user_region_profiles")
-        .select("country_code,region_code,country_source")
-        .eq("telegram_user_id", user_id)
-        .limit(1)
-        .execute()
-    )
-    row = profile.data[0] if profile.data else None
-    if row and row.get("region_code"):
-        return row
-
-    # Edge platforms may attach a country code derived from the request IP.
-    # It is only a suggestion; the user can explicitly choose another country.
-    suggested_country = None
+    """
+    Resolve Premium pricing from the Vercel edge country header only.
+    User-editable profile values are never trusted for pricing.
+    Unavailable or unmapped countries use the default region.
+    """
+    detected_country = None
     if request is not None:
-        for header_name in ("x-vercel-ip-country", "cf-ipcountry", "x-country-code"):
-            candidate = (request.headers.get(header_name) or "").strip().upper()
-            if len(candidate) == 2 and candidate.isalpha() and candidate != "XX":
-                suggested_country = candidate
-                break
+        candidate = (request.headers.get("x-vercel-ip-country") or "").strip().upper()
+        if len(candidate) == 2 and candidate.isalpha() and candidate != "XX":
+            detected_country = candidate
 
     region_code = DEFAULT_REGION_CODE
-    if suggested_country:
+    if detected_country:
         mapped = (
             db.table("region_country_map")
             .select("region_code")
-            .eq("country_code", suggested_country)
+            .eq("country_code", detected_country)
             .limit(1)
             .execute()
         )
         if mapped.data:
             region_code = mapped.data[0]["region_code"]
+        else:
+            detected_country = None
 
-    if suggested_country:
-        suggested_row = {
-            "telegram_user_id": user_id,
-            "country_code": suggested_country,
-            "region_code": region_code,
-            "country_source": "suggested",
-            "updated_at": datetime.now(timezone.utc).isoformat()
-        }
-        db.table("user_region_profiles").upsert(suggested_row, on_conflict="telegram_user_id").execute()
-        return suggested_row
-
-    return {
-        "country_code": None,
-        "region_code": DEFAULT_REGION_CODE,
-        "country_source": "suggested"
+    resolved = {
+        "country_code": detected_country,
+        "region_code": region_code,
+        "country_source": "vercel_ip" if detected_country else "default"
     }
-
+    # Snapshot for display/analytics only. It is never read to set prices.
+    db.table("user_region_profiles").upsert({
+        "telegram_user_id": user_id,
+        **resolved,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }, on_conflict="telegram_user_id").execute()
+    return resolved
 
 class UserCountryUpdate(BaseModel):
     country_code: str
@@ -347,33 +334,30 @@ def region_me(request: Request, user: dict = Depends(get_telegram_user)):
 
 
 @app.put("/region/me")
-def update_user_region(payload: UserCountryUpdate, user: dict = Depends(get_telegram_user)):
+def update_user_region(payload: UserCountryUpdate, request: Request, user: dict = Depends(get_telegram_user)):
+    # Validate the UI preference, but never use it to determine pricing.
     country_code = payload.country_code.strip().upper()
     if len(country_code) != 2 or not country_code.isalpha():
         raise HTTPException(status_code=422, detail="Use a two-letter ISO country code")
     db = get_supabase()
     try:
-        mapping = (
-            db.table("region_country_map")
-            .select("region_code")
-            .eq("country_code", country_code)
+        region = get_user_region(db, str(user["id"]), request)
+        group = (
+            db.table("regional_groups")
+            .select("region_code,name")
+            .eq("region_code", region["region_code"])
             .limit(1)
             .execute()
         )
-        region_code = mapping.data[0]["region_code"] if mapping.data else DEFAULT_REGION_CODE
-        row = {
-            "telegram_user_id": str(user["id"]),
-            "country_code": country_code,
-            "region_code": region_code,
-            "country_source": "user_selected",
-            "country_updated_at": datetime.now(timezone.utc).isoformat(),
-            "updated_at": datetime.now(timezone.utc).isoformat()
+        return {
+            "ok": True,
+            **region,
+            "region": group.data[0] if group.data else None,
+            "pricing_country_locked": True
         }
-        db.table("user_region_profiles").upsert(row, on_conflict="telegram_user_id").execute()
-        return {"ok": True, "country_code": country_code, "region_code": region_code}
     except Exception:
-        logger.exception("User region update failed")
-        raise HTTPException(status_code=500, detail="Unable to update user region")
+        logger.exception("Unable to resolve server pricing region")
+        raise HTTPException(status_code=500, detail="Unable to resolve server pricing region")
 
 
 @app.get("/admin/regional-pricing")
