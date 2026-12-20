@@ -727,6 +727,134 @@ def admin_premium(admin: dict = Depends(get_admin_user)):
 
 # AD MANAGEMENT: READ-ONLY ADMIN VIEWS
 
+class AdSettingsUpdate(BaseModel):
+    enabled: bool
+    frequency_episodes: int
+
+
+class AdCreativeCreate(BaseModel):
+    title: str
+    video_url: str
+    click_url: str | None = None
+    priority: int = 0
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+
+
+class AdCreativeStatusUpdate(BaseModel):
+    status: str
+
+
+def require_ad_owner(admin: dict):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+
+
+@app.put("/admin/ads/settings")
+def admin_update_ad_settings(
+    payload: AdSettingsUpdate,
+    admin: dict = Depends(get_admin_user)
+):
+    require_ad_owner(admin)
+    if payload.frequency_episodes < 1 or payload.frequency_episodes > 20:
+        raise HTTPException(status_code=422, detail="Ad frequency must be between 1 and 20 episodes")
+    db = get_supabase()
+    try:
+        result = db.table("ad_settings").upsert({
+            "id": 1,
+            "enabled": payload.enabled,
+            "placement": "between_episodes",
+            "frequency_episodes": payload.frequency_episodes,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_by": str(admin["id"])
+        }, on_conflict="id").execute()
+        return {"ok": True, "settings": result.data[0] if result.data else payload.dict()}
+    except Exception:
+        logger.exception("Ad settings update failed")
+        raise HTTPException(status_code=500, detail="Unable to save ad settings")
+
+
+@app.post("/admin/ads/creatives")
+def admin_create_ad_creative(
+    payload: AdCreativeCreate,
+    admin: dict = Depends(get_admin_user)
+):
+    require_ad_owner(admin)
+    title = payload.title.strip()
+    video_url = payload.video_url.strip()
+    if not title or len(title) > 160:
+        raise HTTPException(status_code=422, detail="Ad title must be between 1 and 160 characters")
+    if not video_url.startswith(("https://", "http://")):
+        raise HTTPException(status_code=422, detail="Ad video URL must be an HTTP(S) URL")
+    click_url = payload.click_url.strip() if payload.click_url else None
+    if click_url and not click_url.startswith(("https://", "http://")):
+        raise HTTPException(status_code=422, detail="Click URL must be an HTTP(S) URL")
+    if payload.starts_at and payload.ends_at and payload.ends_at <= payload.starts_at:
+        raise HTTPException(status_code=422, detail="Ad end date must be after its start date")
+    if payload.priority < 0 or payload.priority > 100000:
+        raise HTTPException(status_code=422, detail="Priority is outside the allowed range")
+    db = get_supabase()
+    try:
+        result = db.table("ad_creatives").insert({
+            "title": title,
+            "video_url": video_url,
+            "click_url": click_url,
+            "status": "draft",
+            "priority": payload.priority,
+            "starts_at": payload.starts_at.isoformat() if payload.starts_at else None,
+            "ends_at": payload.ends_at.isoformat() if payload.ends_at else None,
+            "created_by": str(admin["id"])
+        }).execute()
+        return {"ok": True, "creative": result.data[0] if result.data else None}
+    except Exception:
+        logger.exception("Ad creative creation failed")
+        raise HTTPException(status_code=500, detail="Unable to create ad creative")
+
+
+@app.patch("/admin/ads/creatives/{creative_id}")
+def admin_update_ad_creative_status(
+    creative_id: int,
+    payload: AdCreativeStatusUpdate,
+    admin: dict = Depends(get_admin_user)
+):
+    require_ad_owner(admin)
+    if payload.status not in ("draft", "active", "paused"):
+        raise HTTPException(status_code=422, detail="Unsupported ad status")
+    db = get_supabase()
+    try:
+        result = db.table("ad_creatives").update({
+            "status": payload.status,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }).eq("id", creative_id).execute()
+        if not result.data:
+            raise HTTPException(status_code=404, detail="Ad creative not found")
+        return {"ok": True, "creative": result.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Ad creative status update failed")
+        raise HTTPException(status_code=500, detail="Unable to update ad creative")
+
+
+@app.delete("/admin/ads/creatives/{creative_id}")
+def admin_delete_ad_creative(
+    creative_id: int,
+    admin: dict = Depends(get_admin_user)
+):
+    require_ad_owner(admin)
+    db = get_supabase()
+    try:
+        result = db.table("ad_creatives").delete().eq("id", creative_id).execute()
+        if not result.data:
+            raise HTTPException(status_code=404, detail="Ad creative not found")
+        return {"ok": True, "deleted_id": creative_id}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Ad creative deletion failed")
+        raise HTTPException(status_code=500, detail="Unable to delete ad creative")
+
+
 @app.get("/admin/ads/settings")
 def admin_get_ad_settings(admin: dict = Depends(get_admin_user)):
     if admin["role"] != "owner":
