@@ -1128,6 +1128,185 @@ def admin_ad_analytics(admin: dict = Depends(get_admin_user)):
         raise HTTPException(status_code=500, detail="Unable to load ad analytics")
 
 
+# PUBLIC AD DELIVERY (SERVER-SIDE, NOT YET CONNECTED TO THE PLAYER)
+
+class AdRequest(BaseModel):
+    series_id: UUID
+    episode_number: int
+
+
+@app.post("/ads/next")
+def get_next_ad(
+    payload: AdRequest,
+    request: Request,
+    user: dict = Depends(get_telegram_user)
+):
+    """
+    Select and log one eligible ad at an episode boundary.
+    The frontend/player must call this endpoint explicitly; this route does
+    not alter playback by itself.
+    """
+    if payload.episode_number < 1:
+        raise HTTPException(status_code=422, detail="Invalid episode number")
+
+    db = get_supabase()
+    user_id = str(user["id"])
+    now_dt = datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat()
+
+    try:
+        # Premium entitlement is always checked on the server.
+        premium_result = (
+            db.table("user_subscriptions")
+            .select("id")
+            .eq("telegram_user_id", user_id)
+            .eq("status", "active")
+            .gt("expires_at", now_iso)
+            .limit(1)
+            .execute()
+        )
+        if premium_result.data:
+            return {"ok": True, "ad": None, "reason": "premium"}
+
+        settings_result = (
+            db.table("ad_settings")
+            .select("enabled,frequency_episodes")
+            .eq("id", 1)
+            .limit(1)
+            .execute()
+        )
+        settings = settings_result.data[0] if settings_result.data else None
+        if not settings or not settings.get("enabled"):
+            return {"ok": True, "ad": None, "reason": "ads_disabled"}
+
+        region = get_user_region(db, user_id, request)
+        region_code = region.get("region_code") or DEFAULT_REGION_CODE
+        country_code = (region.get("country_code") or "").upper()
+
+        last_impression_result = (
+            db.table("ad_impressions")
+            .select("shown_at,series_id,episode_number")
+            .eq("telegram_user_id", user_id)
+            .order("shown_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        last_impression = last_impression_result.data[0] if last_impression_result.data else None
+
+        # Prevent a repeated request for the same episode from showing another ad.
+        if last_impression and (
+            str(last_impression.get("series_id")) == str(payload.series_id)
+            and int(last_impression.get("episode_number") or 0) == payload.episode_number
+        ):
+            return {"ok": True, "ad": None, "reason": "already_shown"}
+
+        plays_query = (
+            db.table("video_play_events")
+            .select("series_id,episode_number,started_at")
+            .eq("user_id", user_id)
+            .order("started_at", desc=True)
+            .limit(1000)
+        )
+        if last_impression and last_impression.get("shown_at"):
+            plays_query = plays_query.gt("started_at", last_impression["shown_at"])
+        plays_result = plays_query.execute()
+
+        played_episodes = {
+            (str(item["series_id"]), int(item["episode_number"]))
+            for item in (plays_result.data or [])
+            if item.get("series_id") and item.get("episode_number")
+        }
+        # Include the boundary episode in case the play-event request is still in flight.
+        played_episodes.add((str(payload.series_id), payload.episode_number))
+        required_episodes = max(1, int(settings.get("frequency_episodes") or 3))
+        if len(played_episodes) < required_episodes:
+            return {
+                "ok": True,
+                "ad": None,
+                "reason": "frequency_cap",
+                "episodes_until_ad": required_episodes - len(played_episodes)
+            }
+
+        creatives_result = (
+            db.table("ad_creatives")
+            .select("id,title,video_url,click_url,priority,target_region_codes,target_country_codes,starts_at,ends_at,created_at")
+            .eq("status", "active")
+            .order("priority", desc=True)
+            .limit(300)
+            .execute()
+        )
+
+        eligible = []
+        for creative in (creatives_result.data or []):
+            starts_at = creative.get("starts_at")
+            ends_at = creative.get("ends_at")
+            if starts_at and datetime.fromisoformat(starts_at.replace("Z", "+00:00")) > now_dt:
+                continue
+            if ends_at and datetime.fromisoformat(ends_at.replace("Z", "+00:00")) <= now_dt:
+                continue
+
+            target_regions = set(creative.get("target_region_codes") or [])
+            target_countries = {
+                str(code).upper()
+                for code in (creative.get("target_country_codes") or [])
+            }
+            if target_regions and region_code not in target_regions:
+                continue
+            if target_countries and country_code not in target_countries:
+                continue
+            eligible.append(creative)
+
+        if not eligible:
+            return {"ok": True, "ad": None, "reason": "no_matching_campaign"}
+
+        # Rotate equally among creatives with the same priority by favoring
+        # the least-shown campaign in the recent impression sample.
+        recent_result = (
+            db.table("ad_impressions")
+            .select("ad_id")
+            .order("shown_at", desc=True)
+            .limit(1000)
+            .execute()
+        )
+        impression_counts = {}
+        for item in (recent_result.data or []):
+            ad_id = item.get("ad_id")
+            if ad_id is not None:
+                impression_counts[int(ad_id)] = impression_counts.get(int(ad_id), 0) + 1
+
+        eligible.sort(key=lambda item: (
+            -int(item.get("priority") or 0),
+            impression_counts.get(int(item["id"]), 0),
+            str(item.get("created_at") or "")
+        ))
+        selected = eligible[0]
+
+        db.table("ad_impressions").insert({
+            "ad_id": selected["id"],
+            "telegram_user_id": user_id,
+            "series_id": str(payload.series_id),
+            "episode_number": payload.episode_number,
+            "shown_at": now_iso
+        }).execute()
+
+        return {
+            "ok": True,
+            "ad": {
+                "id": selected["id"],
+                "title": selected["title"],
+                "video_url": selected["video_url"],
+                "click_url": selected.get("click_url")
+            },
+            "placement": "between_episodes",
+            "region_code": region_code
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Public ad selection failed")
+        raise HTTPException(status_code=500, detail="Unable to load an advertisement")
+
+
 # HEALTH
 
 @app.get("/health")
