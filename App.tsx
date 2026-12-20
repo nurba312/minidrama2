@@ -1006,6 +1006,7 @@ export default function App() {
   const [adAdminError, setAdAdminError] = useState('');
   const [adEnabled, setAdEnabled] = useState(false);
   const [adFrequency, setAdFrequency] = useState('3');
+  const [adDailyLimit, setAdDailyLimit] = useState('5');
   const [adSettingsSaving, setAdSettingsSaving] = useState(false);
   const [adCreativeForm, setAdCreativeForm] = useState({ title: '', video_url: '', click_url: '', priority: '0', target_region_codes: '', target_country_codes: '' });
   const [adCreativeSaving, setAdCreativeSaving] = useState(false);
@@ -1281,6 +1282,7 @@ export default function App() {
       setAdAdminData({ settings: settings.settings, creatives: creatives.creatives || [], impressions: analytics.impressions || [] });
       setAdEnabled(Boolean(settings.settings?.enabled));
       setAdFrequency(String(settings.settings?.frequency_episodes ?? 3));
+      setAdDailyLimit(String(settings.settings?.daily_limit_per_user ?? 5));
     } catch (error: any) { setAdAdminError(error.message || 'Не удалось загрузить рекламу'); }
     finally { setAdAdminLoading(false); }
   };
@@ -1291,11 +1293,16 @@ export default function App() {
       setAdCreativeMessage('Частота должна быть от 1 до 20 эпизодов.');
       return;
     }
+    const dailyLimit = Number(adDailyLimit);
+    if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 100) {
+      setAdCreativeMessage('Дневной лимит должен быть от 1 до 100 показов.');
+      return;
+    }
     setAdSettingsSaving(true); setAdCreativeMessage('');
     try {
       await apiRequest('/admin/ads/settings', {
         method: 'PUT',
-        body: JSON.stringify({ enabled: adEnabled, frequency_episodes: frequency })
+        body: JSON.stringify({ enabled: adEnabled, frequency_episodes: frequency, daily_limit_per_user: dailyLimit })
       });
       setAdCreativeMessage('Настройки рекламы сохранены.');
       await openAdManagement();
@@ -3332,6 +3339,7 @@ export default function App() {
               <div className="admin-card-head"><Settings size={20} /><b>Настройки рекламных показов</b></div>
               <label className="admin-toggle-row"><span><b>Реклама включена</b><small className="muted">Показывать рекламу бесплатным пользователям</small></span><input type="checkbox" checked={adEnabled} onChange={e => setAdEnabled(e.target.checked)} /></label>
               <label>Показывать рекламу каждые N эпизодов<input type="number" min="1" max="20" step="1" value={adFrequency} onChange={e => setAdFrequency(e.target.value)} /></label>
+              <label>Максимум рекламных показов на пользователя в сутки<input type="number" min="1" max="100" step="1" value={adDailyLimit} onChange={e => setAdDailyLimit(e.target.value)} /></label>
               <button className="primary" type="button" disabled={adSettingsSaving} onClick={() => void saveAdSettings()}>{adSettingsSaving ? 'Сохранение...' : 'Сохранить настройки'}</button>
             </div>
             <div className="admin-card">
@@ -3377,7 +3385,7 @@ export default function App() {
               <button className="primary" type="submit" disabled={adCreativeSaving}>{adCreativeSaving ? 'Добавление...' : 'Добавить черновик'}</button>
             </form>
             {adCreativeMessage && <div className="admin-message">{adCreativeMessage}</div>}
-            <div className="admin-grid"><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.enabled ? 'Включена' : 'Выключена'}</b><span>Подача рекламы</span></div><div className="admin-feature"><Play size={24} /><b>{adAdminData.settings?.frequency_episodes ?? 3}</b><span>Эпизодов между показами</span></div><div className="admin-feature"><Users size={24} /><b>{adAdminData.impressions?.length ?? 0}</b><span>Последних показов в выборке</span></div></div>
+            <div className="admin-grid"><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.enabled ? 'Включена' : 'Выключена'}</b><span>Подача рекламы</span></div><div className="admin-feature"><Play size={24} /><b>{adAdminData.settings?.frequency_episodes ?? 3}</b><span>Эпизодов между показами</span></div><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.daily_limit_per_user ?? 5}</b><span>Максимум показов в сутки</span></div><div className="admin-feature"><Users size={24} /><b>{adAdminData.impressions?.length ?? 0}</b><span>Последних показов в выборке</span></div></div>
             <div className="admin-list-heading"><h3>Рекламные ролики</h3><button className="icon-btn" onClick={() => void openAdManagement()}><RefreshCw size={16} /> Обновить</button></div>
             {(adAdminData.creatives || []).length === 0 ? <div className="empty">Рекламные ролики пока не добавлены.</div> : adAdminData.creatives.map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status}</span></div><small className="muted">Приоритет: {item.priority} · Регионы: {(item.target_region_codes || []).length ? item.target_region_codes.join(', ') : 'Все регионы'} · Страны: {(item.target_country_codes || []).length ? item.target_country_codes.join(', ') : 'Все страны'} · {item.video_url}</small><div className="admin-actions"><button className="icon-btn" type="button" onClick={() => void updateAdCreativeStatus(item.id, item.status === 'active' ? 'paused' : 'active')}>{item.status === 'active' ? 'Приостановить' : 'Активировать'}</button><button className="icon-btn danger" type="button" onClick={() => void deleteAdCreative(item.id, item.title)}><Trash2 size={15} /> Удалить</button></div></div>)}
           </>}
