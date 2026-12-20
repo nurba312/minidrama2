@@ -980,6 +980,9 @@ export default function App() {
   const [premiumAdminData, setPremiumAdminData] = useState<any>(null);
   const [premiumAdminLoading, setPremiumAdminLoading] = useState(false);
   const [premiumAdminError, setPremiumAdminError] = useState('');
+  const [premiumPrices, setPremiumPrices] = useState({ month_1: '0', month_3: '0', year_1: '0' });
+  const [premiumPricesSaving, setPremiumPricesSaving] = useState(false);
+  const [premiumPricesMessage, setPremiumPricesMessage] = useState('');
   const [adAdminData, setAdAdminData] = useState<any>(null);
   const [adAdminLoading, setAdAdminLoading] = useState(false);
   const [adAdminError, setAdAdminError] = useState('');
@@ -1082,10 +1085,39 @@ export default function App() {
     finally { setPremiumLoading(false); }
   };
   const openPremiumManagement = async () => {
-    setAdminSection('premium'); setPremiumAdminLoading(true); setPremiumAdminError('');
-    try { setPremiumAdminData(await apiRequest('/admin/premium')); }
-    catch (error: any) { setPremiumAdminError(error.message || 'Не удалось загрузить Premium'); }
+    setAdminSection('premium'); setPremiumAdminLoading(true); setPremiumAdminError(''); setPremiumPricesMessage('');
+    try {
+      const [overview, pricing] = await Promise.all([
+        apiRequest('/admin/premium'),
+        apiRequest('/admin/premium/prices')
+      ]);
+      setPremiumAdminData(overview);
+      setPremiumPrices({
+        month_1: String(pricing.prices?.month_1 ?? 0),
+        month_3: String(pricing.prices?.month_3 ?? 0),
+        year_1: String(pricing.prices?.year_1 ?? 0)
+      });
+    } catch (error: any) { setPremiumAdminError(error.message || 'Не удалось загрузить Premium'); }
     finally { setPremiumAdminLoading(false); }
+  };
+
+  const savePremiumPrices = async () => {
+    const values = {
+      month_1: Number(premiumPrices.month_1),
+      month_3: Number(premiumPrices.month_3),
+      year_1: Number(premiumPrices.year_1)
+    };
+    if (Object.values(values).some(value => !Number.isInteger(value) || value < 0 || value > 100000000)) {
+      setPremiumPricesMessage('Укажи целые неотрицательные суммы в Telegram Stars.');
+      return;
+    }
+    setPremiumPricesSaving(true); setPremiumPricesMessage('');
+    try {
+      await apiRequest('/admin/premium/prices', { method: 'PUT', body: JSON.stringify(values) });
+      setPremiumPricesMessage('Цены Premium успешно сохранены.');
+    } catch (error: any) {
+      setPremiumPricesMessage(error.message || 'Не удалось сохранить цены.');
+    } finally { setPremiumPricesSaving(false); }
   };
 
   const openAdManagement = async () => {
@@ -3028,6 +3060,17 @@ export default function App() {
           <div className="admin-heading premium-admin-heading"><div className="admin-avatar premium-avatar"><Crown size={32} /></div><span className="eyebrow">УПРАВЛЕНИЕ ПОДПИСКАМИ</span><h2>MiniDrama Premium</h2><p>Подписчики, сроки действия и история платежей Telegram Stars</p></div>
           {premiumAdminLoading && <div className="empty">Загрузка данных Premium...</div>}
           {premiumAdminError && <div className="admin-message error">{premiumAdminError}</div>}
+          <div className="admin-card premium-pricing-card">
+            <div className="admin-card-head"><Crown size={20} /><b>Цены подписки</b></div>
+            <p className="muted">Укажи стоимость тарифов в Telegram Stars. Ноль временно отключает покупку соответствующего тарифа.</p>
+            <div className="admin-form">
+              <label>1 месяц · ⭐<input type="number" min="0" step="1" inputMode="numeric" value={premiumPrices.month_1} onChange={e => setPremiumPrices(v => ({ ...v, month_1: e.target.value }))} /></label>
+              <label>3 месяца · ⭐<input type="number" min="0" step="1" inputMode="numeric" value={premiumPrices.month_3} onChange={e => setPremiumPrices(v => ({ ...v, month_3: e.target.value }))} /></label>
+              <label>12 месяцев · ⭐<input type="number" min="0" step="1" inputMode="numeric" value={premiumPrices.year_1} onChange={e => setPremiumPrices(v => ({ ...v, year_1: e.target.value }))} /></label>
+              <button className="primary" type="button" disabled={premiumPricesSaving} onClick={() => void savePremiumPrices()}>{premiumPricesSaving ? 'Сохранение...' : 'Сохранить цены'}</button>
+            </div>
+            {premiumPricesMessage && <div className="admin-message">{premiumPricesMessage}</div>}
+          </div>
           {premiumAdminData && <>
             <div className="admin-grid">
               <div className="admin-feature premium-feature"><Crown size={24} /><b>{premiumAdminData.active_subscribers ?? 0}</b><span>Активных подписчиков</span></div>
