@@ -1113,6 +1113,10 @@ export default function App() {
     setRegionalPricesMessage('');
     const result = await apiRequest('/admin/regional-pricing');
     setRegionalAdminData(result);
+    const countryCode = result.countries?.some((item: any) => item.country_code === countryAdSelectedCode) ? countryAdSelectedCode : (result.countries?.[0]?.country_code || 'KG');
+    setCountryAdSelectedCode(countryCode);
+    const countryRate = (result.country_ad_rates || []).find((item: any) => item.country_code === countryCode);
+    setRegionalAdForm({ pricing_model: countryRate?.pricing_model || 'cpm', rate_per_1000_impressions: String(countryRate?.rate_per_1000_impressions ?? 0), fixed_campaign_rate: String(countryRate?.fixed_campaign_rate ?? 0), currency: countryRate?.currency || 'USD' });
     const code = result.regions?.some((r: any) => r.region_code === regionalSelectedCode) ? regionalSelectedCode : (result.regions?.[0]?.region_code || 'default');
     setRegionalSelectedCode(code);
     const rows = (result.premium_prices || []).filter((p: any) => p.region_code === code);
