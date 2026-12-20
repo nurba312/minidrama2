@@ -306,6 +306,15 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     popularNowShelf: 'АЗЫР ПОПУЛЯРДУУ',
     topRatedTitle: 'Жогорку рейтинг',
     newReleasesTitle: 'Жаңы сериалдар'
+    myLibrary: 'Менин китепканам',
+    favoriteSeries: 'Тандалган сериалдар',
+    watchHistory: 'Көрүү тарыхы',
+    continueWatching: 'Көрүүнү улантуу',
+    episodeLabel: 'Эпизод',
+    browseCatalog: 'Каталогду ачуу',
+    emptyHistory: 'Көрүү тарыхыңыз азырынча бош.',
+    yourFavorites: 'Сакталган сериалдарыңыз ушул жерде.',
+    profileHint: 'Сүйүктүү сериалдарыңызды сактап, көрүүнү каалаган жериңизден улантыңыз.',
   },
   ru: {
     watchedEpisodes: 'Просмотренные эпизоды и настройки аккаунта будут отображаться здесь.',
@@ -319,6 +328,15 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     popularNowShelf: 'СЕЙЧАС СМОТРЯТ',
     topRatedTitle: 'Высокий рейтинг',
     newReleasesTitle: 'Новинки'
+    myLibrary: 'Моя библиотека',
+    favoriteSeries: 'Избранные сериалы',
+    watchHistory: 'История просмотров',
+    continueWatching: 'Продолжить просмотр',
+    episodeLabel: 'Эпизод',
+    browseCatalog: 'Открыть каталог',
+    emptyHistory: 'История просмотров пока пуста.',
+    yourFavorites: 'Здесь будут ваши сохранённые сериалы.',
+    profileHint: 'Сохраняйте любимые сериалы и продолжайте просмотр с того места, где остановились.',
   },
   en: {
     watchedEpisodes: 'Watched episodes and account settings will appear here.',
@@ -332,6 +350,15 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     popularNowShelf: 'TRENDING NOW',
     topRatedTitle: 'Top rated',
     newReleasesTitle: 'New releases'
+    myLibrary: 'My library',
+    favoriteSeries: 'Favorite series',
+    watchHistory: 'Watch history',
+    continueWatching: 'Continue watching',
+    episodeLabel: 'Episode',
+    browseCatalog: 'Browse catalog',
+    emptyHistory: 'Your watch history is empty for now.',
+    yourFavorites: 'Your saved series will appear here.',
+    profileHint: 'Save your favorite series and pick up where you left off.',
   },
   fr: {
     watchedEpisodes: 'Les épisodes regardés et les paramètres du compte apparaîtront ici.',
@@ -345,6 +372,15 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     popularNowShelf: 'TENDANCE',
     topRatedTitle: 'Les mieux notées',
     newReleasesTitle: 'Nouveautés'
+    myLibrary: 'Ma bibliothèque',
+    favoriteSeries: 'Séries favorites',
+    watchHistory: 'Historique',
+    continueWatching: 'Reprendre le visionnage',
+    episodeLabel: 'Épisode',
+    browseCatalog: 'Ouvrir le catalogue',
+    emptyHistory: 'Votre historique est encore vide.',
+    yourFavorites: 'Vos séries enregistrées apparaîtront ici.',
+    profileHint: 'Enregistrez vos séries préférées et reprenez là où vous en étiez.',
   },
   es: {
     watchedEpisodes: 'Los episodios vistos y la configuración de la cuenta aparecerán aquí.',
@@ -420,6 +456,15 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     popularNowShelf: 'TENDENCIAS',
     topRatedTitle: 'Mejor valoradas',
     newReleasesTitle: 'Novedades'
+    myLibrary: 'Mi biblioteca',
+    favoriteSeries: 'Series favoritas',
+    watchHistory: 'Historial',
+    continueWatching: 'Seguir viendo',
+    episodeLabel: 'Episodio',
+    browseCatalog: 'Abrir catálogo',
+    emptyHistory: 'Tu historial está vacío por ahora.',
+    yourFavorites: 'Aquí aparecerán tus series guardadas.',
+    profileHint: 'Guarda tus series favoritas y continúa donde lo dejaste.',
   },
   ru: {
     back: 'Назад', addAdministrator: 'Добавить администратора', displayName: 'Отображаемое имя',
@@ -871,6 +916,8 @@ export default function App() {
   const [episode, setEpisode] = useState(1);
   const [series, setSeries] = useState<Series[]>([]);
   const [popularSeriesCounts, setPopularSeriesCounts] = useState<Array<{ series_id: string; play_count: number }>>([]);
+  const [watchHistoryItems, setWatchHistoryItems] = useState<Array<{ series_id: string; episode_number: number; progress_seconds: number; created_at: string }>>([]);
+  const [watchHistoryLoading, setWatchHistoryLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -1141,6 +1188,26 @@ export default function App() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (authStatus !== 'verified') {
+      setWatchHistoryItems([]);
+      return;
+    }
+
+    let active = true;
+    setWatchHistoryLoading(true);
+    apiRequest('/watch-history')
+      .then(result => {
+        if (active) setWatchHistoryItems(Array.isArray(result.items) ? result.items : []);
+      })
+      .catch(error => console.error('Profile watch history error:', error))
+      .finally(() => {
+        if (active) setWatchHistoryLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [authStatus]);
 
   // CHECK ADMIN ROLE
 
@@ -2009,9 +2076,9 @@ export default function App() {
 
   // OPEN SERIES
 
-  const open = async (s: Series) => {
+  const open = async (s: Series, episodeNumber = 1) => {
     setSelected(s);
-    setEpisode(1);
+    setEpisode(episodeNumber);
     setVideoUrl('');
     setSubtitleUrl('');
     setEpisodeLoading(true);
@@ -2023,7 +2090,7 @@ export default function App() {
       .from('episodes')
       .select('video_url, subtitle_url')
       .eq('series_id', s.id)
-      .eq('episode_number', 1)
+      .eq('episode_number', episodeNumber)
       .single();
 
     if (error) {
@@ -2036,7 +2103,7 @@ export default function App() {
     setVideoUrl(data.video_url || '');
     setSubtitleUrl(data.subtitle_url || '');
 
-    await loadWatchHistory(s.id, 1);
+    await loadWatchHistory(s.id, episodeNumber);
     setEpisodeLoading(false);
   };
 
@@ -3253,8 +3320,57 @@ export default function App() {
             <p className="muted">{t('adminError')}: {adminError}</p>
           )}
 
-          <p className="muted">{t('language')} · {supportedLanguages.find(language => language.code === appLanguage)?.nativeName}</p>
-          <p className="muted">{t('watchedEpisodes')}</p>
+          <section className="profile-library">
+            <div className="profile-section-heading">
+              <h3>{t('myLibrary')}</h3>
+              <p>{t('profileHint')}</p>
+            </div>
+
+            <div className="profile-shortcuts">
+              <button className="profile-shortcut" onClick={() => setTab('Favorites')}>
+                <Bookmark size={21} />
+                <span><b>{t('favoriteSeries')}</b><small>{favorites.length} · {t('browseCatalog')}</small></span>
+                <span className="shortcut-arrow">›</span>
+              </button>
+              <button className="profile-shortcut" onClick={() => setTab('Catalog')}>
+                <Compass size={21} />
+                <span><b>{t('browseCatalog')}</b><small>{series.length} {t('allSeries').toLowerCase()}</small></span>
+                <span className="shortcut-arrow">›</span>
+              </button>
+            </div>
+
+            <div className="profile-section-heading history-heading">
+              <h3>{t('watchHistory')}</h3>
+            </div>
+            {watchHistoryLoading ? (
+              <p className="muted">{t('verifying')}</p>
+            ) : watchHistoryItems.length > 0 ? (
+              <div className="profile-history-list">
+                {watchHistoryItems.slice(0, 5).map(item => {
+                  const watchedSeries = series.find(entry => entry.id === item.series_id);
+                  if (!watchedSeries) return null;
+                  return (
+                    <button className="profile-history-item" key={item.series_id + '-' + item.episode_number} onClick={() => void open(watchedSeries, item.episode_number)}>
+                      {watchedSeries.poster ? <img src={watchedSeries.poster} alt="" /> : <div className="history-placeholder"><Film size={20} /></div>}
+                      <span className="history-copy">
+                        <b>{watchedSeries.title}</b>
+                        <small>{t('episodeLabel')} {item.episode_number} · {t('continueWatching')}</small>
+                      </span>
+                      <Play size={18} />
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="profile-empty-history">
+                <Clock3 size={24} />
+                <p>{t('emptyHistory')}</p>
+                <button onClick={() => setTab('Catalog')}>{t('browseCatalog')}</button>
+              </div>
+            )}
+          </section>
+
+          <p className="muted profile-language">{t('language')} · {supportedLanguages.find(language => language.code === appLanguage)?.nativeName}</p>
         </section>
       ) : (
         <>
