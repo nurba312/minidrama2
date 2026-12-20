@@ -264,6 +264,148 @@ def admin_me(
     }
 
 
+# PREMIUM SUBSCRIPTIONS
+
+@app.get("/premium/me")
+def premium_me(user: dict = Depends(get_telegram_user)):
+    """Return the authenticated user's current Premium entitlement."""
+    db = get_supabase()
+    user_id = str(user["id"])
+    now = datetime.now(timezone.utc).isoformat()
+
+    try:
+        result = (
+            db.table("user_subscriptions")
+            .select("id,plan_code,status,started_at,expires_at")
+            .eq("telegram_user_id", user_id)
+            .eq("status", "active")
+            .gt("expires_at", now)
+            .order("expires_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        subscription = result.data[0] if result.data else None
+        return {
+            "ok": True,
+            "is_premium": subscription is not None,
+            "subscription": subscription
+        }
+    except Exception:
+        logger.exception("Premium status lookup failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load Premium status"
+        )
+
+
+@app.get("/admin/premium")
+def admin_premium(admin: dict = Depends(get_admin_user)):
+    """Owner-only overview of subscriptions and recent payment records."""
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+
+    db = get_supabase()
+    now = datetime.now(timezone.utc).isoformat()
+
+    try:
+        subscriptions_result = (
+            db.table("user_subscriptions")
+            .select("id,telegram_user_id,plan_code,status,started_at,expires_at,payment_provider,total_amount,currency,granted_by,created_at")
+            .order("created_at", desc=True)
+            .limit(500)
+            .execute()
+        )
+        payments_result = (
+            db.table("subscription_payments")
+            .select("id,telegram_user_id,subscription_id,plan_code,provider,provider_payment_charge_id,amount,currency,status,paid_at")
+            .order("paid_at", desc=True)
+            .limit(200)
+            .execute()
+        )
+        subscriptions = subscriptions_result.data or []
+        active_count = sum(
+            1 for item in subscriptions
+            if item.get("status") == "active"
+            and item.get("expires_at")
+            and item["expires_at"] > now
+        )
+        return {
+            "ok": True,
+            "active_subscribers": active_count,
+            "subscriptions": subscriptions,
+            "payments": payments_result.data or []
+        }
+    except Exception:
+        logger.exception("Admin Premium overview failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load Premium management"
+        )
+
+
+# AD MANAGEMENT: READ-ONLY ADMIN VIEWS
+
+@app.get("/admin/ads/settings")
+def admin_get_ad_settings(admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+
+    db = get_supabase()
+    try:
+        result = (
+            db.table("ad_settings")
+            .select("id,enabled,placement,frequency_episodes,updated_at,updated_by")
+            .eq("id", 1)
+            .limit(1)
+            .execute()
+        )
+        return {"ok": True, "settings": result.data[0] if result.data else None}
+    except Exception:
+        logger.exception("Ad settings lookup failed")
+        raise HTTPException(status_code=500, detail="Unable to load ad settings")
+
+
+@app.get("/admin/ads/creatives")
+def admin_list_ad_creatives(admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+
+    db = get_supabase()
+    try:
+        result = (
+            db.table("ad_creatives")
+            .select("id,title,video_url,click_url,status,priority,starts_at,ends_at,created_at,updated_at,created_by")
+            .order("priority", desc=True)
+            .order("created_at", desc=True)
+            .limit(300)
+            .execute()
+        )
+        return {"ok": True, "creatives": result.data or []}
+    except Exception:
+        logger.exception("Ad creative list failed")
+        raise HTTPException(status_code=500, detail="Unable to load ad creatives")
+
+
+@app.get("/admin/ads/analytics")
+def admin_ad_analytics(admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+
+    db = get_supabase()
+    try:
+        result = (
+            db.table("ad_impressions")
+            .select("id,ad_id,telegram_user_id,series_id,episode_number,shown_at")
+            .order("shown_at", desc=True)
+            .limit(1000)
+            .execute()
+        )
+        return {"ok": True, "impressions": result.data or []}
+    except Exception:
+        logger.exception("Ad analytics lookup failed")
+        raise HTTPException(status_code=500, detail="Unable to load ad analytics")
+
+
 # HEALTH
 
 @app.get("/health")
