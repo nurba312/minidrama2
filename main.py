@@ -5,6 +5,7 @@ import hashlib
 import json
 import time
 import logging
+from datetime import datetime, timedelta, timezone
 
 from uuid import UUID
 from urllib.parse import parse_qsl
@@ -418,6 +419,71 @@ def catalog():
         "items": [],
         "note": "Connect your licensed catalog database."
     }
+
+
+@app.get("/catalog/popular")
+def popular_catalog():
+    """Return anonymous aggregate play counts for the last seven days."""
+    db = get_supabase()
+    since = datetime.now(timezone.utc) - timedelta(days=7)
+
+    try:
+        result = (
+            db.table("video_play_events")
+            .select("series_id")
+            .gte("started_at", since.isoformat())
+            .limit(10000)
+            .execute()
+        )
+
+        counts = {}
+        for item in result.data or []:
+            series_id = str(item["series_id"])
+            counts[series_id] = counts.get(series_id, 0) + 1
+
+        items = [
+            {"series_id": series_id, "play_count": count}
+            for series_id, count in counts.items()
+        ]
+        items.sort(key=lambda item: item["play_count"], reverse=True)
+
+        return {"ok": True, "items": items[:20], "period_days": 7}
+
+    except Exception:
+        logger.exception("Popular catalog loading failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load popular series"
+        )
+
+
+class VideoPlayEventRequest(BaseModel):
+    series_id: UUID
+    episode_number: int
+
+
+@app.post("/video-play-events")
+def record_video_play_event(
+    payload: VideoPlayEventRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    if payload.episode_number < 1:
+        raise HTTPException(status_code=422, detail="Invalid episode number")
+
+    db = get_supabase()
+    try:
+        db.table("video_play_events").insert({
+            "user_id": str(user["id"]),
+            "series_id": str(payload.series_id),
+            "episode_number": payload.episode_number
+        }).execute()
+        return {"ok": True}
+    except Exception:
+        logger.exception("Video play event recording failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to record video play event"
+        )
 
 
 # WATCH HISTORY
