@@ -938,7 +938,7 @@ def admin_premium(admin: dict = Depends(get_admin_user)):
 class AdSettingsUpdate(BaseModel):
     enabled: bool
     frequency_episodes: int
-    daily_limit_per_user: int = 5
+    daily_limit_per_user: int = 100
 
 
 class AdCreativeCreate(BaseModel):
@@ -1246,8 +1246,8 @@ def get_next_ad(
             "p_telegram_user_id": user_id,
             "p_series_id": str(payload.series_id),
             "p_episode_number": payload.episode_number,
-            "p_frequency_episodes": max(1, int(settings.get("frequency_episodes") or 3)),
-            "p_daily_limit": max(1, int(settings.get("daily_limit_per_user") or 5)),
+            "p_frequency_episodes": max(1, int(settings.get("frequency_episodes") or 1)),
+            "p_daily_limit": max(1, int(settings.get("daily_limit_per_user") or 100)),
             "p_shown_at": now_iso
         }).execute()
 
@@ -1261,7 +1261,7 @@ def get_next_ad(
                 "ok": True,
                 "ad": None,
                 "reason": "frequency_cap",
-                "episodes_until_ad": max(0, int(settings.get("frequency_episodes") or 3) - 1)
+                "episodes_until_ad": max(0, int(settings.get("frequency_episodes") or 1) - 1)
             }
         if record_status != "recorded":
             raise RuntimeError("Unexpected ad impression reservation result")
