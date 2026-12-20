@@ -1224,7 +1224,7 @@ def admin_ad_analytics(admin: dict = Depends(get_admin_user)):
                 if rate.get("pricing_model") == "cpm":
                     cpm = float(rate.get("rate_per_1000_impressions") or 0)
                     revenue_by_currency[currency] = revenue_by_currency.get(currency, 0.0) + (cpm / 1000.0)
-                elif rate.get("pricing_model") == "fixed":
+                elif rate.get("pricing_model") == "fixed_campaign":
                     fixed_rate_campaigns.add((ad_id, currency, float(rate.get("fixed_campaign_rate") or 0)))
 
             shown_at = item.get("shown_at") or ""
