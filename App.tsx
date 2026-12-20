@@ -1207,7 +1207,7 @@ export default function App() {
       });
 
     return () => { active = false; };
-  }, [authStatus]);
+  }, [authStatus, tab]);
 
   // CHECK ADMIN ROLE
 
