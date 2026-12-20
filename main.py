@@ -947,6 +947,8 @@ class AdCreativeCreate(BaseModel):
     priority: int = 0
     starts_at: datetime | None = None
     ends_at: datetime | None = None
+    target_region_codes: list[str] = []
+    target_country_codes: list[str] = []
 
 
 class AdCreativeStatusUpdate(BaseModel):
@@ -1009,6 +1011,8 @@ def admin_create_ad_creative(
             "click_url": click_url,
             "status": "draft",
             "priority": payload.priority,
+            "target_region_codes": sorted(set(code.strip() for code in payload.target_region_codes if code.strip())),
+            "target_country_codes": sorted(set(code.strip().upper() for code in payload.target_country_codes if code.strip())),
             "starts_at": payload.starts_at.isoformat() if payload.starts_at else None,
             "ends_at": payload.ends_at.isoformat() if payload.ends_at else None,
             "created_by": str(admin["id"])
@@ -1092,7 +1096,7 @@ def admin_list_ad_creatives(admin: dict = Depends(get_admin_user)):
     try:
         result = (
             db.table("ad_creatives")
-            .select("id,title,video_url,click_url,status,priority,starts_at,ends_at,created_at,updated_at,created_by")
+            .select("id,title,video_url,click_url,status,priority,target_region_codes,target_country_codes,starts_at,ends_at,created_at,updated_at,created_by")
             .order("priority", desc=True)
             .order("created_at", desc=True)
             .limit(300)
