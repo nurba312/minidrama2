@@ -868,6 +868,7 @@ export default function App() {
 
   const [episode, setEpisode] = useState(1);
   const [series, setSeries] = useState<Series[]>([]);
+  const [popularSeriesCounts, setPopularSeriesCounts] = useState<Array<{ series_id: string; play_count: number }>>([]);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -1246,6 +1247,20 @@ export default function App() {
     setSeries((data || []).map(mapSeries));
     setLoading(false);
   };
+
+  const loadPopularSeries = async () => {
+    try {
+      const result = await apiRequest('/catalog/popular');
+      setPopularSeriesCounts(Array.isArray(result.items) ? result.items : []);
+    } catch (error) {
+      console.error('Popular series loading error:', error);
+      setPopularSeriesCounts([]);
+    }
+  };
+
+  useEffect(() => {
+    void loadPopularSeries();
+  }, []);
 
   useEffect(() => {
     void loadSeries();
@@ -1922,6 +1937,14 @@ export default function App() {
       .slice(0, 8),
     [series]
   );
+
+  const popularNowSeries = useMemo(() => {
+    const counts = new Map(popularSeriesCounts.map(item => [item.series_id, item.play_count]));
+    return [...series]
+      .filter(item => counts.has(item.id))
+      .sort((a, b) => (counts.get(b.id) || 0) - (counts.get(a.id) || 0))
+      .slice(0, 8);
+  }, [series, popularSeriesCounts]);
   const newReleaseSeries = useMemo(
     () => [...series]
       .sort((a, b) => (b.releaseYear || 0) - (a.releaseYear || 0) || a.title.localeCompare(b.title))
@@ -3281,6 +3304,28 @@ export default function App() {
 
           {tab === 'Home' && (
             <div className="home-shelves">
+              {popularNowSeries.length > 0 && (
+                <section className="content shelf-section">
+                  <div className="section-head">
+                    <div>
+                      <span className="eyebrow">{t('popularNowShelf')}</span>
+                      <h2>{appLanguage === 'ru' ? 'Что смотрят сейчас' : appLanguage === 'ky' ? 'Азыр эмнени көрүп жатышат' : appLanguage === 'fr' ? 'Les séries du moment' : appLanguage === 'es' ? 'Qué se ve ahora' : 'What people are watching'}</h2>
+                    </div>
+                  </div>
+                  <div className="shelf-grid">
+                    {popularNowSeries.map(item => (
+                      <article className="shelf-card" key={item.id} onClick={() => void open(item)}>
+                        <div className="shelf-poster">
+                          {item.poster ? <img src={item.poster} alt={item.title} /> : <div className="empty-poster"><Play size={22} /></div>}
+                          <span className="shelf-rating">{popularSeriesCounts.find(count => count.series_id === item.id)?.play_count || 0} {appLanguage === 'ru' ? 'просм.' : appLanguage === 'ky' ? 'көрүү' : appLanguage === 'fr' ? 'vues' : appLanguage === 'es' ? 'vistas' : 'plays'}</span>
+                        </div>
+                        <b>{item.title}</b>
+                        <span>{item.genre}</span>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
               {topRatedSeries.length > 0 && (
                 <section className="content shelf-section">
                   <div className="section-head">
