@@ -1567,3 +1567,75 @@ nav button.nav-active {
   margin-top: 22px;
   text-align: left;
 }
+
+
+/* FAVORITES IN PROFILE */
+.profile-favorites-section {
+  margin: 0 0 25px;
+}
+.profile-favorites-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.profile-favorites-heading > span {
+  display: grid;
+  place-items: center;
+  min-width: 27px;
+  height: 27px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: rgba(160,0,16,.16);
+  color: #ef9ca7;
+  font-size: 11px;
+  font-weight: 800;
+}
+.profile-favorites-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 9px;
+}
+.profile-favorite-card {
+  min-width: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.profile-favorite-poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid #303038;
+  border-radius: 10px;
+  background: #17171c;
+}
+.profile-favorite-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profile-favorite-card > b {
+  display: block;
+  margin: 6px 1px 0;
+  overflow: hidden;
+  color: #f0f0f3;
+  font-size: 10px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-favorite-card > small {
+  display: block;
+  margin: 3px 1px 0;
+  overflow: hidden;
+  color: #92929c;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 600px) {
+  .profile-favorites-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
