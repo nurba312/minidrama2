@@ -1105,6 +1105,21 @@ export default function App() {
     finally { setPremiumAdminLoading(false); }
   };
 
+  const revokePremiumSubscription = async (subscriptionId: number, telegramUserId: string) => {
+    if (!window.confirm(`Отозвать Premium у пользователя Telegram ID ${telegramUserId}? Действие сразу отключит доступ.`)) return;
+    setPremiumGrantMessage('');
+    try {
+      await apiRequest('/admin/premium/revoke', {
+        method: 'POST',
+        body: JSON.stringify({ subscription_id: subscriptionId })
+      });
+      setPremiumGrantMessage(`Premium отозван у пользователя ${telegramUserId}.`);
+      await openPremiumManagement();
+    } catch (error: any) {
+      setPremiumGrantMessage(error.message || 'Не удалось отозвать Premium.');
+    }
+  };
+
   const grantPremiumToUser = async () => {
     const telegramId = premiumGrantUserId.trim();
     if (!/^\\d+$/.test(telegramId)) {
@@ -3115,7 +3130,7 @@ export default function App() {
               <div className="admin-feature"><ShieldCheck size={24} /><b>{premiumAdminData.payments?.length ?? 0}</b><span>Платежей в истории</span></div>
             </div>
             <div className="admin-list-heading"><h3>Подписки</h3><button className="icon-btn" onClick={() => void openPremiumManagement()}><RefreshCw size={16} /> Обновить</button></div>
-            {(premiumAdminData.subscriptions || []).length === 0 ? <div className="empty">Подписок пока нет.</div> : premiumAdminData.subscriptions.map((item: any) => <div className="admin-card premium-admin-row" key={item.id}><div className="admin-card-head"><Crown size={18} /><b>Telegram ID: {item.telegram_user_id}</b><span className="admin-role">{item.status}</span></div><p>Тариф: {item.plan_code} · Истекает: {item.expires_at ? new Date(item.expires_at).toLocaleString() : 'Не указано'}</p><small className="muted">Источник: {item.payment_provider} · Создано: {item.created_at ? new Date(item.created_at).toLocaleString() : 'неизвестно'}</small></div>)}
+            {(premiumAdminData.subscriptions || []).length === 0 ? <div className="empty">Подписок пока нет.</div> : premiumAdminData.subscriptions.map((item: any) => <div className="admin-card premium-admin-row" key={item.id}><div className="admin-card-head"><Crown size={18} /><b>Telegram ID: {item.telegram_user_id}</b><span className="admin-role">{item.status}</span></div><p>Тариф: {item.plan_code} · Истекает: {item.expires_at ? new Date(item.expires_at).toLocaleString() : 'Не указано'}</p><small className="muted">Источник: {item.payment_provider} · Создано: {item.created_at ? new Date(item.created_at).toLocaleString() : 'неизвестно'}</small>{item.status === 'active' && item.expires_at && new Date(item.expires_at).getTime() > Date.now() && <button className="icon-btn danger" type="button" onClick={() => void revokePremiumSubscription(item.id, item.telegram_user_id)}><Trash2 size={16} /> Отозвать Premium</button>}</div>)}
             <div className="admin-list-heading"><h3>Последние платежи</h3></div>
             {(premiumAdminData.payments || []).length === 0 ? <div className="empty">Платежей пока нет.</div> : premiumAdminData.payments.slice(0, 30).map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><ShieldCheck size={18} /><b>{item.amount} ⭐</b><span className="admin-role">{item.status}</span></div><small className="muted">Telegram ID: {item.telegram_user_id} · {item.plan_code} · {item.paid_at ? new Date(item.paid_at).toLocaleString() : ''}</small></div>)}
           </>}
