@@ -508,7 +508,8 @@ def save_watch_history(
                 "user_id": user_id,
                 "series_id": series_id,
                 "episode_number": episode_number,
-                "progress_seconds": progress_seconds
+                "progress_seconds": progress_seconds,
+                "created_at": datetime.now(timezone.utc).isoformat()
             },
             on_conflict="user_id,series_id,episode_number"
         ).execute()
