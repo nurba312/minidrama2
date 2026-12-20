@@ -953,7 +953,7 @@ export default function App() {
   // ADMINISTRATOR MANAGEMENT
 
   const [adminSection, setAdminSection] = useState<
-    'main' | 'administrators' | 'series' | 'episodes' | 'announcements'
+    'main' | 'administrators' | 'series' | 'episodes' | 'announcements' | 'premium' | 'ads'
   >('main');
 
   const [administrators, setAdministrators] =
@@ -973,6 +973,13 @@ export default function App() {
 
   const [adminFormMessage, setAdminFormMessage] = useState('');
 
+  // PREMIUM AND AD MANAGEMENT (OWNER ONLY)
+  const [premiumAdminData, setPremiumAdminData] = useState<any>(null);
+  const [premiumAdminLoading, setPremiumAdminLoading] = useState(false);
+  const [premiumAdminError, setPremiumAdminError] = useState('');
+  const [adAdminData, setAdAdminData] = useState<any>(null);
+  const [adAdminLoading, setAdAdminLoading] = useState(false);
+  const [adAdminError, setAdAdminError] = useState('');
   // SYSTEM SETTINGS OVERVIEW (OWNER ONLY)
 
   const [systemOverview, setSystemOverview] =
@@ -1051,6 +1058,21 @@ export default function App() {
     return result;
   };
 
+  const openPremiumManagement = async () => {
+    setAdminSection('premium'); setPremiumAdminLoading(true); setPremiumAdminError('');
+    try { setPremiumAdminData(await apiRequest('/admin/premium')); }
+    catch (error: any) { setPremiumAdminError(error.message || 'Не удалось загрузить Premium'); }
+    finally { setPremiumAdminLoading(false); }
+  };
+
+  const openAdManagement = async () => {
+    setAdminSection('ads'); setAdAdminLoading(true); setAdAdminError('');
+    try {
+      const [settings, creatives, analytics] = await Promise.all([apiRequest('/admin/ads/settings'), apiRequest('/admin/ads/creatives'), apiRequest('/admin/ads/analytics')]);
+      setAdAdminData({ settings: settings.settings, creatives: creatives.creatives || [], impressions: analytics.impressions || [] });
+    } catch (error: any) { setAdAdminError(error.message || 'Не удалось загрузить рекламу'); }
+    finally { setAdAdminLoading(false); }
+  };
   // PUBLIC ANNOUNCEMENTS: load published announcements and refresh scheduled visibility.
   useEffect(() => {
     let active = true;
@@ -2973,6 +2995,45 @@ export default function App() {
       );
     }
 
+    if (adminSection === 'premium' && adminInfo.role === 'owner') {
+      return (
+        <section className="profile admin-panel">
+          <button className="icon-btn" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
+          <div className="admin-heading premium-admin-heading"><div className="admin-avatar premium-avatar"><Crown size={32} /></div><span className="eyebrow">УПРАВЛЕНИЕ ПОДПИСКАМИ</span><h2>MiniDrama Premium</h2><p>Подписчики, сроки действия и история платежей Telegram Stars</p></div>
+          {premiumAdminLoading && <div className="empty">Загрузка данных Premium...</div>}
+          {premiumAdminError && <div className="admin-message error">{premiumAdminError}</div>}
+          {premiumAdminData && <>
+            <div className="admin-grid">
+              <div className="admin-feature premium-feature"><Crown size={24} /><b>{premiumAdminData.active_subscribers ?? 0}</b><span>Активных подписчиков</span></div>
+              <div className="admin-feature"><Users size={24} /><b>{premiumAdminData.subscriptions?.length ?? 0}</b><span>Записей о подписках</span></div>
+              <div className="admin-feature"><ShieldCheck size={24} /><b>{premiumAdminData.payments?.length ?? 0}</b><span>Платежей в истории</span></div>
+            </div>
+            <div className="admin-list-heading"><h3>Подписки</h3><button className="icon-btn" onClick={() => void openPremiumManagement()}><RefreshCw size={16} /> Обновить</button></div>
+            {(premiumAdminData.subscriptions || []).length === 0 ? <div className="empty">Подписок пока нет.</div> : premiumAdminData.subscriptions.map((item: any) => <div className="admin-card premium-admin-row" key={item.id}><div className="admin-card-head"><Crown size={18} /><b>Telegram ID: {item.telegram_user_id}</b><span className="admin-role">{item.status}</span></div><p>Тариф: {item.plan_code} · Истекает: {item.expires_at ? new Date(item.expires_at).toLocaleString() : 'Не указано'}</p><small className="muted">Источник: {item.payment_provider} · Создано: {item.created_at ? new Date(item.created_at).toLocaleString() : 'неизвестно'}</small></div>)}
+            <div className="admin-list-heading"><h3>Последние платежи</h3></div>
+            {(premiumAdminData.payments || []).length === 0 ? <div className="empty">Платежей пока нет.</div> : premiumAdminData.payments.slice(0, 30).map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><ShieldCheck size={18} /><b>{item.amount} ⭐</b><span className="admin-role">{item.status}</span></div><small className="muted">Telegram ID: {item.telegram_user_id} · {item.plan_code} · {item.paid_at ? new Date(item.paid_at).toLocaleString() : ''}</small></div>)}
+          </>}
+          <div className="admin-note"><ShieldCheck size={18} />Раздел пока только для просмотра. Выдача подписок и приём платежей будут подключены после настройки защищённого процесса Telegram Stars.</div>
+        </section>
+      );
+    }
+
+    if (adminSection === 'ads' && adminInfo.role === 'owner') {
+      return (
+        <section className="profile admin-panel">
+          <button className="icon-btn" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
+          <div className="admin-heading"><div className="admin-avatar"><Megaphone size={32} /></div><span className="eyebrow">УПРАВЛЕНИЕ МОНЕТИЗАЦИЕЙ</span><h2>Реклама MiniDrama</h2><p>Настройки рекламных показов и статистика просмотров</p></div>
+          {adAdminLoading && <div className="empty">Загрузка рекламных данных...</div>}
+          {adAdminError && <div className="admin-message error">{adAdminError}</div>}
+          {adAdminData && <>
+            <div className="admin-grid"><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.enabled ? 'Включена' : 'Выключена'}</b><span>Подача рекламы</span></div><div className="admin-feature"><Play size={24} /><b>{adAdminData.settings?.frequency_episodes ?? 3}</b><span>Эпизодов между показами</span></div><div className="admin-feature"><Users size={24} /><b>{adAdminData.impressions?.length ?? 0}</b><span>Последних показов в выборке</span></div></div>
+            <div className="admin-list-heading"><h3>Рекламные ролики</h3><button className="icon-btn" onClick={() => void openAdManagement()}><RefreshCw size={16} /> Обновить</button></div>
+            {(adAdminData.creatives || []).length === 0 ? <div className="empty">Рекламные ролики пока не добавлены.</div> : adAdminData.creatives.map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status}</span></div><small className="muted">Приоритет: {item.priority} · {item.video_url}</small></div>)}
+          </>}
+          <div className="admin-note"><ShieldCheck size={18} />Пока доступен просмотр настроек и статистики. Изменение рекламных кампаний подключим отдельным защищённым этапом. Реклама будет показываться только бесплатным пользователям.</div>
+        </section>
+      );
+    }
     if (adminSection === 'announcements') {
       return (
         <section className="profile admin-panel">
@@ -3111,6 +3172,8 @@ export default function App() {
 
           {isOwner && (
             <>
+              <button type="button" className="admin-feature admin-feature-button premium-feature" onClick={() => void openPremiumManagement()}><Crown size={25} /><b>Premium</b><span>Подписки и платежи Stars</span><small>Открыть раздел</small></button>
+              <button type="button" className="admin-feature admin-feature-button" onClick={() => void openAdManagement()}><Megaphone size={25} /><b>Реклама</b><span>Ролики и статистика показов</span><small>Открыть раздел</small></button>
               <button
                 type="button"
                 className="admin-feature admin-feature-button"
