@@ -1007,7 +1007,7 @@ export default function App() {
   const [adEnabled, setAdEnabled] = useState(false);
   const [adFrequency, setAdFrequency] = useState('3');
   const [adSettingsSaving, setAdSettingsSaving] = useState(false);
-  const [adCreativeForm, setAdCreativeForm] = useState({ title: '', video_url: '', click_url: '', priority: '0' });
+  const [adCreativeForm, setAdCreativeForm] = useState({ title: '', video_url: '', click_url: '', priority: '0', target_region_codes: '' });
   const [adCreativeSaving, setAdCreativeSaving] = useState(false);
   const [adCreativeMessage, setAdCreativeMessage] = useState('');
   // SYSTEM SETTINGS OVERVIEW (OWNER ONLY)
@@ -1312,10 +1312,11 @@ export default function App() {
         method: 'POST',
         body: JSON.stringify({
           ...adCreativeForm,
-          priority: Number(adCreativeForm.priority) || 0
+          priority: Number(adCreativeForm.priority) || 0,
+          target_region_codes: adCreativeForm.target_region_codes.split(',').map(code => code.trim()).filter(Boolean)
         })
       });
-      setAdCreativeForm({ title: '', video_url: '', click_url: '', priority: '0' });
+      setAdCreativeForm({ title: '', video_url: '', click_url: '', priority: '0', target_region_codes: '' });
       setAdCreativeMessage('Рекламный ролик добавлен как черновик.');
       await openAdManagement();
     } catch (error: any) {
@@ -3366,12 +3367,15 @@ export default function App() {
               <label>Ссылка на видео<input required type="url" value={adCreativeForm.video_url} onChange={e => setAdCreativeForm(v => ({ ...v, video_url: e.target.value }))} placeholder="https://..." /></label>
               <label>Ссылка при нажатии (необязательно)<input type="url" value={adCreativeForm.click_url} onChange={e => setAdCreativeForm(v => ({ ...v, click_url: e.target.value }))} placeholder="https://..." /></label>
               <label>Приоритет<input type="number" min="0" max="100000" value={adCreativeForm.priority} onChange={e => setAdCreativeForm(v => ({ ...v, priority: e.target.value }))} /></label>
+              <label>Целевые регионы (коды через запятую, пусто = все регионы)
+                <input value={adCreativeForm.target_region_codes} onChange={e => setAdCreativeForm(v => ({ ...v, target_region_codes: e.target.value }))} placeholder="cis_ex_ru, russia, europe" />
+              </label>
               <button className="primary" type="submit" disabled={adCreativeSaving}>{adCreativeSaving ? 'Добавление...' : 'Добавить черновик'}</button>
             </form>
             {adCreativeMessage && <div className="admin-message">{adCreativeMessage}</div>}
             <div className="admin-grid"><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.enabled ? 'Включена' : 'Выключена'}</b><span>Подача рекламы</span></div><div className="admin-feature"><Play size={24} /><b>{adAdminData.settings?.frequency_episodes ?? 3}</b><span>Эпизодов между показами</span></div><div className="admin-feature"><Users size={24} /><b>{adAdminData.impressions?.length ?? 0}</b><span>Последних показов в выборке</span></div></div>
             <div className="admin-list-heading"><h3>Рекламные ролики</h3><button className="icon-btn" onClick={() => void openAdManagement()}><RefreshCw size={16} /> Обновить</button></div>
-            {(adAdminData.creatives || []).length === 0 ? <div className="empty">Рекламные ролики пока не добавлены.</div> : adAdminData.creatives.map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status}</span></div><small className="muted">Приоритет: {item.priority} · {item.video_url}</small><div className="admin-actions"><button className="icon-btn" type="button" onClick={() => void updateAdCreativeStatus(item.id, item.status === 'active' ? 'paused' : 'active')}>{item.status === 'active' ? 'Приостановить' : 'Активировать'}</button><button className="icon-btn danger" type="button" onClick={() => void deleteAdCreative(item.id, item.title)}><Trash2 size={15} /> Удалить</button></div></div>)}
+            {(adAdminData.creatives || []).length === 0 ? <div className="empty">Рекламные ролики пока не добавлены.</div> : adAdminData.creatives.map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status}</span></div><small className="muted">Приоритет: {item.priority} · Регионы: {(item.target_region_codes || []).length ? item.target_region_codes.join(', ') : 'Все регионы'} · {item.video_url}</small><div className="admin-actions"><button className="icon-btn" type="button" onClick={() => void updateAdCreativeStatus(item.id, item.status === 'active' ? 'paused' : 'active')}>{item.status === 'active' ? 'Приостановить' : 'Активировать'}</button><button className="icon-btn danger" type="button" onClick={() => void deleteAdCreative(item.id, item.title)}><Trash2 size={15} /> Удалить</button></div></div>)}
           </>}
           <div className="admin-note"><ShieldCheck size={18} />Управление кампаниями доступно владельцу. Реклама предназначена для бесплатных пользователей; Premium-подписчики её не видят.</div>
         </section>
