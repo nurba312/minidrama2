@@ -300,7 +300,12 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     premiumTag: 'ПРЕМИУМ', removeFavoriteLabel: 'Тандалгандардан алып салуу', saveFavoriteLabel: 'Тандалгандарга кошуу',
     adminError: 'Администратор катасы', paymentsLater: 'Төлөмдөр кийинки иштеп чыгуу этабында кошулат.',
     premiumCheckout: 'Premium төлөмү Telegram Stars аркылуу жеткиликтүү болот.',
-    selectedForYou: 'СИЗ ҮЧҮН ТАНДАЛДЫ', allSeries: 'Бардык сериалдар', selectedEpisodes: 'ЭПИЗОД'
+    selectedForYou: 'СИЗ ҮЧҮН ТАНДАЛДЫ', allSeries: 'Бардык сериалдар', selectedEpisodes: 'ЭПИЗОД',
+    topRatedShelf: 'ЭҢ ЖОГОРКУ РЕЙТИНГ',
+    newReleasesShelf: 'ЖАҢЫ СЕРИАЛДАР',
+    popularNowShelf: 'АЗЫР ПОПУЛЯРДУУ',
+    topRatedTitle: 'Жогорку рейтинг',
+    newReleasesTitle: 'Жаңы сериалдар'
   },
   ru: {
     watchedEpisodes: 'Просмотренные эпизоды и настройки аккаунта будут отображаться здесь.',
@@ -308,7 +313,12 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     premiumTag: 'ПРЕМИУМ', removeFavoriteLabel: 'Убрать из избранного', saveFavoriteLabel: 'Добавить в избранное',
     adminError: 'Ошибка администратора', paymentsLater: 'Платежи будут подключены на следующем этапе разработки.',
     premiumCheckout: 'Оплата Premium будет доступна через Telegram Stars.',
-    selectedForYou: 'ПОДОБРАНО ДЛЯ ВАС', allSeries: 'Все сериалы', selectedEpisodes: 'ЭПИЗОДОВ'
+    selectedForYou: 'ПОДОБРАНО ДЛЯ ВАС', allSeries: 'Все сериалы', selectedEpisodes: 'ЭПИЗОДОВ',
+    topRatedShelf: 'ВЫСОКИЙ РЕЙТИНГ',
+    newReleasesShelf: 'СВЕЖИЕ ПРЕМЬЕРЫ',
+    popularNowShelf: 'СЕЙЧАС СМОТРЯТ',
+    topRatedTitle: 'Высокий рейтинг',
+    newReleasesTitle: 'Новинки'
   },
   en: {
     watchedEpisodes: 'Watched episodes and account settings will appear here.',
@@ -316,7 +326,12 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     premiumTag: 'PREMIUM', removeFavoriteLabel: 'Remove from favorites', saveFavoriteLabel: 'Save to favorites',
     adminError: 'Admin error', paymentsLater: 'Payments will be connected in the next development stage.',
     premiumCheckout: 'Premium checkout will be available with Telegram Stars.',
-    selectedForYou: 'HANDPICKED FOR YOU', allSeries: 'All series', selectedEpisodes: 'EPISODES'
+    selectedForYou: 'HANDPICKED FOR YOU', allSeries: 'All series', selectedEpisodes: 'EPISODES',
+    topRatedShelf: 'TOP RATED',
+    newReleasesShelf: 'FRESH RELEASES',
+    popularNowShelf: 'TRENDING NOW',
+    topRatedTitle: 'Top rated',
+    newReleasesTitle: 'New releases'
   },
   fr: {
     watchedEpisodes: 'Les épisodes regardés et les paramètres du compte apparaîtront ici.',
@@ -324,7 +339,12 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     premiumTag: 'PREMIUM', removeFavoriteLabel: 'Retirer des favoris', saveFavoriteLabel: 'Ajouter aux favoris',
     adminError: 'Erreur administrateur', paymentsLater: 'Les paiements seront connectés lors de la prochaine étape de développement.',
     premiumCheckout: 'Le paiement Premium sera disponible avec Telegram Stars.',
-    selectedForYou: 'SÉLECTIONNÉ POUR VOUS', allSeries: 'Toutes les séries', selectedEpisodes: 'ÉPISODES'
+    selectedForYou: 'SÉLECTIONNÉ POUR VOUS', allSeries: 'Toutes les séries', selectedEpisodes: 'ÉPISODES',
+    topRatedShelf: 'LES MIEUX NOTÉES',
+    newReleasesShelf: 'NOUVEAUTÉS',
+    popularNowShelf: 'TENDANCE',
+    topRatedTitle: 'Les mieux notées',
+    newReleasesTitle: 'Nouveautés'
   },
   es: {
     watchedEpisodes: 'Los episodios vistos y la configuración de la cuenta aparecerán aquí.',
@@ -394,7 +414,12 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     announcementPermissions: 'Ээлер жана кадимки администраторлор жарыяларды башкарууда бирдей укуктарга ээ.',
     accountAccess: 'Аккаунтка кирүү', name: 'Аты', role: 'Ролу', confirmed: 'Ырасталды',
     openSection: 'Бөлүмдү ачуу', remove: 'Өчүрүү', refreshSystem: 'Системанын маалыматын жаңылоо',
-    refreshSeries: 'Сериалдарды жаңылоо', refreshAdministrators: 'Администраторлорду жаңылоо'
+    refreshSeries: 'Сериалдарды жаңылоо', refreshAdministrators: 'Администраторлорду жаңылоо',
+    topRatedShelf: 'MEJOR VALORADAS',
+    newReleasesShelf: 'ESTRENOS RECIENTES',
+    popularNowShelf: 'TENDENCIAS',
+    topRatedTitle: 'Mejor valoradas',
+    newReleasesTitle: 'Novedades'
   },
   ru: {
     back: 'Назад', addAdministrator: 'Добавить администратора', displayName: 'Отображаемое имя',
@@ -1890,6 +1915,20 @@ export default function App() {
     [series]
   );
 
+  const topRatedSeries = useMemo(
+    () => [...series]
+      .filter(s => Number.isFinite(Number(s.rating)) && Number(s.rating) > 0)
+      .sort((a, b) => Number(b.rating) - Number(a.rating))
+      .slice(0, 8),
+    [series]
+  );
+  const newReleaseSeries = useMemo(
+    () => [...series]
+      .sort((a, b) => (b.releaseYear || 0) - (a.releaseYear || 0) || a.title.localeCompare(b.title))
+      .slice(0, 8),
+    [series]
+  );
+
   const shown = useMemo(() => {
     const filtered = series.filter(s =>
       (tab !== 'Favorites' || favorites.includes(s.id)) &&
@@ -3238,6 +3277,55 @@ export default function App() {
                 ))}
               </div>
             </section>
+          )}
+
+          {tab === 'Home' && (
+            <div className="home-shelves">
+              {topRatedSeries.length > 0 && (
+                <section className="content shelf-section">
+                  <div className="section-head">
+                    <div>
+                      <span className="eyebrow">{t('topRatedShelf')}</span>
+                      <h2>{t('topRatedTitle')}</h2>
+                    </div>
+                  </div>
+                  <div className="shelf-grid">
+                    {topRatedSeries.map(item => (
+                      <article className="shelf-card" key={item.id} onClick={() => void open(item)}>
+                        <div className="shelf-poster">
+                          {item.poster ? <img src={item.poster} alt={item.title} /> : <div className="empty-poster"><Play size={22} /></div>}
+                          <span className="shelf-rating">★ {item.rating}</span>
+                        </div>
+                        <b>{item.title}</b>
+                        <span>{item.genre}</span>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {newReleaseSeries.length > 0 && (
+                <section className="content shelf-section">
+                  <div className="section-head">
+                    <div>
+                      <span className="eyebrow">{t('newReleasesShelf')}</span>
+                      <h2>{t('newReleasesTitle')}</h2>
+                    </div>
+                  </div>
+                  <div className="shelf-grid">
+                    {newReleaseSeries.map(item => (
+                      <article className="shelf-card" key={item.id} onClick={() => void open(item)}>
+                        <div className="shelf-poster">
+                          {item.poster ? <img src={item.poster} alt={item.title} /> : <div className="empty-poster"><Play size={22} /></div>}
+                          {item.releaseYear && <span className="shelf-year">{item.releaseYear}</span>}
+                        </div>
+                        <b>{item.title}</b>
+                        <span>{item.genre}</span>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
           )}
 
           <section className="content">
