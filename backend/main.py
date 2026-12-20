@@ -1870,6 +1870,29 @@ def telegram_language_menu():
     }
 
 
+@app.get("/telegram/setup-webhook")
+def setup_telegram_webhook(setup_key: str = ""):
+    # One-time administrative setup protected by the existing webhook secret.
+    if not TELEGRAM_WEBHOOK_SECRET or not hmac.compare_digest(
+        setup_key, TELEGRAM_WEBHOOK_SECRET
+    ):
+        raise HTTPException(status_code=404, detail="Not found")
+
+    if not BOT_TOKEN:
+        raise HTTPException(status_code=503, detail="Telegram bot token is not configured")
+
+    webhook_url = "https://minidrama2-1yfr.vercel.app/telegram/webhook"
+    result = telegram_api("setWebhook", {
+        "url": webhook_url,
+        "secret_token": TELEGRAM_WEBHOOK_SECRET,
+        "allowed_updates": ["message", "callback_query"]
+    })
+    if not result:
+        raise HTTPException(status_code=502, detail="Telegram webhook setup failed")
+
+    return {"ok": True, "webhook_url": webhook_url, "telegram": result.get("description", "Webhook configured")}
+
+
 @app.post("/telegram/webhook")
 def telegram_bot_webhook(
     update: dict,
