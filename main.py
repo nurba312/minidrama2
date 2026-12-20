@@ -1150,9 +1150,18 @@ def admin_ad_analytics(admin: dict = Depends(get_admin_user)):
             )
             regions = {str(item["telegram_user_id"]): item for item in (region_result.data or [])}
 
+        rate_result = (
+            db.table("regional_ad_rates")
+            .select("region_code,pricing_model,rate_per_1000_impressions,fixed_campaign_rate,currency")
+            .execute()
+        )
+        rates = {str(item["region_code"]): item for item in (rate_result.data or [])}
+
         by_campaign = {}
         by_country = {}
         by_day = {}
+        revenue_by_currency = {}
+        fixed_rate_campaigns = set()
         unique_users = set()
         for item in impressions:
             ad_id = int(item["ad_id"]) if item.get("ad_id") is not None else 0
@@ -1166,6 +1175,16 @@ def admin_ad_analytics(admin: dict = Depends(get_admin_user)):
             country = (profile.get("country_code") or "Не определена").upper()
             by_country[country] = by_country.get(country, 0) + 1
 
+            region_code = profile.get("region_code") or "default"
+            rate = rates.get(region_code) or rates.get("default")
+            if rate:
+                currency = str(rate.get("currency") or "USD").upper()
+                if rate.get("pricing_model") == "cpm":
+                    cpm = float(rate.get("rate_per_1000_impressions") or 0)
+                    revenue_by_currency[currency] = revenue_by_currency.get(currency, 0.0) + (cpm / 1000.0)
+                elif rate.get("pricing_model") == "fixed":
+                    fixed_rate_campaigns.add((ad_id, currency, float(rate.get("fixed_campaign_rate") or 0)))
+
             shown_at = item.get("shown_at") or ""
             day = shown_at[:10] if len(shown_at) >= 10 else "Неизвестно"
             by_day[day] = by_day.get(day, 0) + 1
@@ -1175,7 +1194,16 @@ def admin_ad_analytics(admin: dict = Depends(get_admin_user)):
             "unique_users": len(unique_users),
             "by_campaign": [{"name": name, "impressions": count} for name, count in sorted(by_campaign.items(), key=lambda entry: -entry[1])],
             "by_country": [{"country_code": code, "impressions": count} for code, count in sorted(by_country.items(), key=lambda entry: -entry[1])],
-            "by_day": [{"date": day, "impressions": count} for day, count in sorted(by_day.items())]
+            "by_day": [{"date": day, "impressions": count} for day, count in sorted(by_day.items())],
+            "estimated_cpm_revenue": [
+                {"currency": currency, "amount": round(amount, 4)}
+                for currency, amount in sorted(revenue_by_currency.items())
+            ],
+            "fixed_campaign_rates_reference": [
+                {"campaign_id": campaign_id, "currency": currency, "rate": amount}
+                for campaign_id, currency, amount in sorted(fixed_rate_campaigns)
+            ],
+            "revenue_note": "CPM revenue is an estimate based on configured regional rates and recorded ad deliveries. Fixed campaign rates are reference prices and are not counted as earned revenue."
         }
         return {"ok": True, "impressions": impressions, "summary": summary}
     except Exception:
