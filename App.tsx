@@ -713,6 +713,7 @@ type Series = {
   status: string;
   country: string;
   ageRating: string;
+  createdAt: string;
 };
 
 type SeriesForm = {
@@ -831,7 +832,8 @@ function mapSeries(item: any): Series {
     releaseYear: item.release_year ?? null,
     status: item.status || 'Неизвестно',
     country: item.country || '',
-    ageRating: item.age_rating || ''
+    ageRating: item.age_rating || '',
+    createdAt: item.created_at || ''
   };
 }
 
@@ -1947,7 +1949,7 @@ export default function App() {
   }, [series, popularSeriesCounts]);
   const newReleaseSeries = useMemo(
     () => [...series]
-      .sort((a, b) => (b.releaseYear || 0) - (a.releaseYear || 0) || a.title.localeCompare(b.title))
+      .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0) || (b.releaseYear || 0) - (a.releaseYear || 0))
       .slice(0, 8),
     [series]
   );
