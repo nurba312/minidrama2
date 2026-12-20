@@ -985,6 +985,10 @@ export default function App() {
   const [regionalPriceForm, setRegionalPriceForm] = useState({ month_1: '0', month_3: '0', year_1: '0' });
   const [regionalPricesSaving, setRegionalPricesSaving] = useState(false);
   const [regionalPricesMessage, setRegionalPricesMessage] = useState('');
+  const [regionalAdForm, setRegionalAdForm] = useState({ pricing_model: 'cpm', rate_per_1000_impressions: '0', fixed_campaign_rate: '0', currency: 'USD' });
+  const [regionalAdSaving, setRegionalAdSaving] = useState(false);
+  const [regionalAdMessage, setRegionalAdMessage] = useState('');
+
 
   // PREMIUM AND AD MANAGEMENT (OWNER ONLY)
   const [premiumAdminData, setPremiumAdminData] = useState<any>(null);
@@ -1117,6 +1121,42 @@ export default function App() {
     });
   };
 
+  const selectRegionalAdGroup = (code: string) => {
+    setRegionalSelectedCode(code);
+    const rate = (regionalAdminData?.ad_rates || []).find((item: any) => item.region_code === code);
+    setRegionalAdForm({
+      pricing_model: rate?.pricing_model || 'cpm',
+      rate_per_1000_impressions: String(rate?.rate_per_1000_impressions ?? 0),
+      fixed_campaign_rate: String(rate?.fixed_campaign_rate ?? 0),
+      currency: rate?.currency || 'USD'
+    });
+  };
+
+  const saveRegionalAdRate = async () => {
+    const cpm = Number(regionalAdForm.rate_per_1000_impressions);
+    const fixed = Number(regionalAdForm.fixed_campaign_rate);
+    if (![cpm, fixed].every(value => Number.isFinite(value) && value >= 0)) {
+      setRegionalAdMessage('Укажи корректные неотрицательные суммы.'); return;
+    }
+    setRegionalAdSaving(true); setRegionalAdMessage('');
+    try {
+      await apiRequest('/admin/regional-pricing/ads', {
+        method: 'PUT',
+        body: JSON.stringify({
+          region_code: regionalSelectedCode,
+          pricing_model: regionalAdForm.pricing_model,
+          rate_per_1000_impressions: cpm,
+          fixed_campaign_rate: fixed,
+          currency: regionalAdForm.currency
+        })
+      });
+      setRegionalAdMessage('Рекламный тариф сохранён.');
+      await openRegionalPricing();
+      selectRegionalAdGroup(regionalSelectedCode);
+    } catch (error: any) { setRegionalAdMessage(error.message || 'Не удалось сохранить тариф.'); }
+    finally { setRegionalAdSaving(false); }
+  };
+
   const selectRegionalPricingGroup = (code: string) => {
     setRegionalSelectedCode(code);
     const rows = (regionalAdminData?.premium_prices || []).filter((p: any) => p.region_code === code);
@@ -1232,7 +1272,12 @@ export default function App() {
   const openAdManagement = async () => {
     setAdminSection('ads'); setAdAdminLoading(true); setAdAdminError('');
     try {
-      const [settings, creatives, analytics] = await Promise.all([apiRequest('/admin/ads/settings'), apiRequest('/admin/ads/creatives'), apiRequest('/admin/ads/analytics')]);
+      const [settings, creatives, analytics, regions] = await Promise.all([apiRequest('/admin/ads/settings'), apiRequest('/admin/ads/creatives'), apiRequest('/admin/ads/analytics'), apiRequest('/admin/regional-pricing')]);
+      setRegionalAdminData(regions);
+      const initialRegion = regions.regions?.[0]?.region_code || 'default';
+      setRegionalSelectedCode(initialRegion);
+      const initialRate = (regions.ad_rates || []).find((item: any) => item.region_code === initialRegion);
+      setRegionalAdForm({ pricing_model: initialRate?.pricing_model || 'cpm', rate_per_1000_impressions: String(initialRate?.rate_per_1000_impressions ?? 0), fixed_campaign_rate: String(initialRate?.fixed_campaign_rate ?? 0), currency: initialRate?.currency || 'USD' });
       setAdAdminData({ settings: settings.settings, creatives: creatives.creatives || [], impressions: analytics.impressions || [] });
       setAdEnabled(Boolean(settings.settings?.enabled));
       setAdFrequency(String(settings.settings?.frequency_episodes ?? 3));
@@ -3286,6 +3331,34 @@ export default function App() {
               <label className="admin-toggle-row"><span><b>Реклама включена</b><small className="muted">Показывать рекламу бесплатным пользователям</small></span><input type="checkbox" checked={adEnabled} onChange={e => setAdEnabled(e.target.checked)} /></label>
               <label>Показывать рекламу каждые N эпизодов<input type="number" min="1" max="20" step="1" value={adFrequency} onChange={e => setAdFrequency(e.target.value)} /></label>
               <button className="primary" type="button" disabled={adSettingsSaving} onClick={() => void saveAdSettings()}>{adSettingsSaving ? 'Сохранение...' : 'Сохранить настройки'}</button>
+            </div>
+            <div className="admin-card">
+              <div className="admin-card-head"><Globe2 size={20} /><b>Региональные тарифы рекламы</b></div>
+              <p className="muted">Задай ориентировочную стоимость рекламы для каждого региона. CPM означает цену за 1000 показов. Эти тарифы пока информационные, автоматическое выставление счетов рекламодателям не включено.</p>
+              {regionalAdminData && <>
+                <label>Регион
+                  <select value={regionalSelectedCode} onChange={e => selectRegionalAdGroup(e.target.value)}>
+                    {(regionalAdminData.regions || []).map((region: any) => <option key={region.region_code} value={region.region_code}>{region.name}</option>)}
+                  </select>
+                </label>
+                <label>Модель оплаты
+                  <select value={regionalAdForm.pricing_model} onChange={e => setRegionalAdForm(v => ({ ...v, pricing_model: e.target.value }))}>
+                    <option value="cpm">CPM · за 1000 показов</option>
+                    <option value="fixed_campaign">Фиксированная цена кампании</option>
+                  </select>
+                </label>
+                <label>Валюта
+                  <select value={regionalAdForm.currency} onChange={e => setRegionalAdForm(v => ({ ...v, currency: e.target.value }))}>
+                    <option value="USD">USD</option><option value="EUR">EUR</option>
+                  </select>
+                </label>
+                <div className="admin-form">
+                  <label>Цена за 1000 показов<input type="number" min="0" step="0.01" value={regionalAdForm.rate_per_1000_impressions} onChange={e => setRegionalAdForm(v => ({ ...v, rate_per_1000_impressions: e.target.value }))} /></label>
+                  <label>Цена кампании<input type="number" min="0" step="0.01" value={regionalAdForm.fixed_campaign_rate} onChange={e => setRegionalAdForm(v => ({ ...v, fixed_campaign_rate: e.target.value }))} /></label>
+                  <button className="primary" type="button" disabled={regionalAdSaving} onClick={() => void saveRegionalAdRate()}>{regionalAdSaving ? 'Сохранение...' : 'Сохранить рекламный тариф'}</button>
+                </div>
+              </>}
+              {regionalAdMessage && <div className="admin-message">{regionalAdMessage}</div>}
             </div>
             <form className="admin-card admin-form" onSubmit={createAdCreative}>
               <div className="admin-card-head"><Plus size={20} /><b>Добавить рекламный ролик</b></div>
