@@ -469,10 +469,20 @@ def premium_me(user: dict = Depends(get_telegram_user)):
             .execute()
         )
         subscription = result.data[0] if result.data else None
+        price_result = (
+            db.table("premium_plan_prices")
+            .select("plan_code,amount_stars")
+            .execute()
+        )
+        prices = {
+            item["plan_code"]: int(item["amount_stars"])
+            for item in (price_result.data or [])
+        }
         return {
             "ok": True,
             "is_premium": subscription is not None,
-            "subscription": subscription
+            "subscription": subscription,
+            "prices": prices
         }
     except Exception:
         logger.exception("Premium status lookup failed")
