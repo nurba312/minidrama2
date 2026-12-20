@@ -5,6 +5,7 @@ import hashlib
 import json
 import time
 import logging
+import calendar
 import urllib.request
 import urllib.error
 from datetime import datetime, timedelta, timezone
@@ -496,6 +497,87 @@ class PremiumPricesUpdate(BaseModel):
     month_1: int
     month_3: int
     year_1: int
+
+class PremiumGrantRequest(BaseModel):
+    telegram_user_id: str
+    plan_code: str
+
+
+def add_calendar_months(value: datetime, months: int) -> datetime:
+    month_index = value.month - 1 + months
+    year = value.year + month_index // 12
+    month = month_index % 12 + 1
+    day = min(value.day, calendar.monthrange(year, month)[1])
+    return value.replace(year=year, month=month, day=day)
+
+
+@app.post("/admin/premium/grant")
+def admin_grant_premium(
+    payload: PremiumGrantRequest,
+    admin: dict = Depends(get_admin_user)
+):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    user_id = payload.telegram_user_id.strip()
+    if not user_id.isdigit() or len(user_id) > 20:
+        raise HTTPException(status_code=422, detail="Enter a valid Telegram user ID")
+    if payload.plan_code not in PREMIUM_PLAN_CODES:
+        raise HTTPException(status_code=422, detail="Unsupported Premium plan")
+
+    db = get_supabase()
+    now = datetime.now(timezone.utc)
+    try:
+        existing = (
+            db.table("user_subscriptions")
+            .select("id,expires_at,status")
+            .eq("telegram_user_id", user_id)
+            .eq("status", "active")
+            .gt("expires_at", now.isoformat())
+            .order("expires_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        current = existing.data[0] if existing.data else None
+        base = datetime.fromisoformat(current["expires_at"].replace("Z", "+00:00")) if current else now
+        months = {"month_1": 1, "month_3": 3, "year_1": 12}[payload.plan_code]
+        expires_at = add_calendar_months(base, months)
+        if current:
+            db.table("user_subscriptions").update({
+                "plan_code": payload.plan_code,
+                "expires_at": expires_at.isoformat(),
+                "granted_by": str(admin["id"]),
+                "updated_at": now.isoformat()
+            }).eq("id", current["id"]).execute()
+            subscription_id = current["id"]
+            action = "extended"
+        else:
+            created = db.table("user_subscriptions").insert({
+                "telegram_user_id": user_id,
+                "plan_code": payload.plan_code,
+                "status": "active",
+                "started_at": now.isoformat(),
+                "expires_at": expires_at.isoformat(),
+                "payment_provider": "manual_admin",
+                "total_amount": 0,
+                "currency": "XTR",
+                "granted_by": str(admin["id"])
+            }).execute()
+            if not created.data:
+                raise RuntimeError("Premium subscription was not created")
+            subscription_id = created.data[0]["id"]
+            action = "granted"
+        return {
+            "ok": True,
+            "action": action,
+            "telegram_user_id": user_id,
+            "subscription_id": subscription_id,
+            "expires_at": expires_at.isoformat()
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Manual Premium grant failed")
+        raise HTTPException(status_code=500, detail="Unable to grant Premium")
 
 
 @app.get("/admin/premium/prices")
