@@ -5,6 +5,7 @@ import json
 import time
 import logging
 import urllib.request
+import urllib.error
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 from urllib.parse import parse_qsl
@@ -2018,6 +2019,121 @@ def premium_me(request: Request, user: dict = Depends(get_telegram_user)):
 
 
 
+# TELEGRAM STARS PAYMENTS
+
+TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
+PREMIUM_PLAN_CODES = ("month_1", "month_3", "year_1")
+
+
+def telegram_bot_api(method: str, payload: dict):
+    if not BOT_TOKEN:
+        raise HTTPException(status_code=503, detail="Telegram bot is not configured")
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        logger.exception("Telegram Bot API request failed: %s", method)
+        raise HTTPException(status_code=502, detail="Telegram payment service unavailable")
+    if not result.get("ok"):
+        logger.error("Telegram Bot API rejected %s: %s", method, result)
+        raise HTTPException(status_code=502, detail="Telegram rejected the payment request")
+    return result.get("result")
+
+
+class PremiumInvoiceRequest(BaseModel):
+    plan_code: str
+
+
+@app.post("/premium/invoice")
+def create_premium_invoice(
+    payload: PremiumInvoiceRequest,
+    request: Request,
+    user: dict = Depends(get_telegram_user)
+):
+    plan_code = payload.plan_code
+    if plan_code not in PREMIUM_PLAN_CODES:
+        raise HTTPException(status_code=422, detail="Unsupported Premium plan")
+
+    db = get_supabase()
+    user_id = str(user["id"])
+    try:
+        region = get_user_region(db, user_id, request)
+        price_result = (
+            db.table("regional_premium_prices")
+            .select("amount_stars")
+            .eq("region_code", region["region_code"])
+            .eq("plan_code", plan_code)
+            .limit(1)
+            .execute()
+        )
+        amount = int(price_result.data[0]["amount_stars"]) if price_result.data else 0
+        if amount <= 0 and region["region_code"] != DEFAULT_REGION_CODE:
+            fallback = (
+                db.table("regional_premium_prices")
+                .select("amount_stars")
+                .eq("region_code", DEFAULT_REGION_CODE)
+                .eq("plan_code", plan_code)
+                .limit(1)
+                .execute()
+            )
+            amount = int(fallback.data[0]["amount_stars"]) if fallback.data else 0
+    except Exception:
+        logger.exception("Premium plan price lookup failed")
+        raise HTTPException(status_code=503, detail="Premium pricing is unavailable")
+    if amount <= 0:
+        raise HTTPException(status_code=503, detail="This Premium plan is not available yet")
+    try:
+        pending = db.table("user_subscriptions").insert({
+            "telegram_user_id": user_id,
+            "plan_code": plan_code,
+            "status": "pending",
+            "payment_provider": "telegram_stars",
+            "total_amount": amount,
+            "currency": "XTR",
+            "country_code": region.get("country_code"),
+            "region_code": region["region_code"]
+        }).execute()
+        if not pending.data:
+            raise RuntimeError("Pending subscription was not created")
+        subscription_id = pending.data[0]["id"]
+        invoice_payload = f"mdp:{subscription_id}:{user_id}:{plan_code}"
+        titles = {
+            "month_1": ("MiniDrama Premium", "Premium access for 1 month"),
+            "month_3": ("MiniDrama Premium", "Premium access for 3 months"),
+            "year_1": ("MiniDrama Premium", "Premium access for 12 months")
+        }
+        title, description = titles[plan_code]
+        invoice_link = telegram_bot_api("createInvoiceLink", {
+            "title": title,
+            "description": description,
+            "payload": invoice_payload,
+            "provider_token": "",
+            "currency": "XTR",
+            "prices": [{"label": title, "amount": amount}]
+        })
+        return {
+            "ok": True,
+            "subscription_id": subscription_id,
+            "invoice_url": invoice_link,
+            "amount": amount,
+            "currency": "XTR"
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Premium invoice creation failed")
+        raise HTTPException(status_code=500, detail="Unable to create Premium invoice")
+
+
+
+
 # TELEGRAM BOT WEBHOOK
 TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
 MINIDRAMA_WEBAPP_URL = os.getenv(
@@ -2189,6 +2305,73 @@ def telegram_bot_webhook(
 
     if not hmac.compare_digest(x_telegram_bot_api_secret_token, TELEGRAM_WEBHOOK_SECRET):
         raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret")
+
+    # Telegram Stars payment callbacks share this webhook with bot commands.
+    if "pre_checkout_query" in update:
+        query = update["pre_checkout_query"]
+        ok = False
+        error_message = "This Premium invoice is invalid or has expired."
+        try:
+            parts = str(query.get("invoice_payload", "")).split(":")
+            if len(parts) == 4 and parts[0] == "mdp":
+                subscription_id = int(parts[1])
+                telegram_user_id = str(query.get("from", {}).get("id", ""))
+                plan_code = parts[3]
+                db = get_supabase()
+                result = (
+                    db.table("user_subscriptions")
+                    .select("id,telegram_user_id,plan_code,status,total_amount,currency")
+                    .eq("id", subscription_id)
+                    .limit(1)
+                    .execute()
+                )
+                if result.data:
+                    item = result.data[0]
+                    ok = (
+                        item["telegram_user_id"] == telegram_user_id
+                        and item["telegram_user_id"] == parts[2]
+                        and item["plan_code"] == plan_code
+                        and item["status"] == "pending"
+                        and item["currency"] == query.get("currency") == "XTR"
+                        and item["total_amount"] == query.get("total_amount")
+                    )
+        except Exception:
+            logger.exception("Telegram pre-checkout validation failed")
+            ok = False
+        answer = {"pre_checkout_query_id": query["id"], "ok": ok}
+        if not ok:
+            answer["error_message"] = error_message
+        telegram_bot_api("answerPreCheckoutQuery", answer)
+        return {"ok": True}
+
+    payment_message = update.get("message") or update.get("edited_message") or {}
+    payment = payment_message.get("successful_payment")
+    if payment:
+        try:
+            parts = str(payment.get("invoice_payload", "")).split(":")
+            if len(parts) != 4 or parts[0] != "mdp":
+                raise ValueError("Unexpected invoice payload")
+            subscription_id = int(parts[1])
+            telegram_user_id = str(payment_message.get("from", {}).get("id", ""))
+            plan_code = parts[3]
+            if telegram_user_id != parts[2]:
+                raise ValueError("Telegram payer does not match invoice owner")
+            if payment.get("currency") != "XTR":
+                raise ValueError("Unexpected payment currency")
+            db = get_supabase()
+            result = db.rpc("confirm_telegram_stars_payment", {
+                "p_subscription_id": subscription_id,
+                "p_telegram_user_id": telegram_user_id,
+                "p_plan_code": plan_code,
+                "p_charge_id": payment.get("telegram_payment_charge_id", ""),
+                "p_amount": payment.get("total_amount", 0),
+                "p_currency": payment.get("currency", ""),
+                "p_raw_payload": payment
+            }).execute()
+            logger.info("Telegram Stars payment processed: %s", result.data)
+        except Exception:
+            logger.exception("Telegram successful payment processing failed")
+            raise HTTPException(status_code=500, detail="Unable to process payment confirmation")
 
     callback = update.get("callback_query")
     if isinstance(callback, dict):
