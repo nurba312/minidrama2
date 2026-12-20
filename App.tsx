@@ -976,6 +976,16 @@ export default function App() {
   const [premiumStatus, setPremiumStatus] = useState<any>(null);
   const [premiumLoading, setPremiumLoading] = useState(false);
   const [premiumPurchaseError, setPremiumPurchaseError] = useState('');
+  const [userRegion, setUserRegion] = useState<any>(null);
+  const [countrySelection, setCountrySelection] = useState('');
+  const [countrySaving, setCountrySaving] = useState(false);
+  const [countryMessage, setCountryMessage] = useState('');
+  const [regionalAdminData, setRegionalAdminData] = useState<any>(null);
+  const [regionalSelectedCode, setRegionalSelectedCode] = useState('cis_ex_ru');
+  const [regionalPriceForm, setRegionalPriceForm] = useState({ month_1: '0', month_3: '0', year_1: '0' });
+  const [regionalPricesSaving, setRegionalPricesSaving] = useState(false);
+  const [regionalPricesMessage, setRegionalPricesMessage] = useState('');
+
   // PREMIUM AND AD MANAGEMENT (OWNER ONLY)
   const [premiumAdminData, setPremiumAdminData] = useState<any>(null);
   const [premiumAdminLoading, setPremiumAdminLoading] = useState(false);
@@ -1075,8 +1085,58 @@ export default function App() {
   };
 
   const refreshPremiumStatus = async () => {
-    try { setPremiumStatus(await apiRequest('/premium/me')); }
-    catch (error) { console.error('Premium status check failed', error); }
+    try {
+      const result = await apiRequest('/premium/me');
+      setPremiumStatus(result);
+      if (result.region) setUserRegion(result.region);
+    } catch (error) { console.error('Premium status check failed', error); }
+  };
+
+  const saveUserCountry = async () => {
+    if (!countrySelection) return;
+    setCountrySaving(true); setCountryMessage('');
+    try {
+      const result = await apiRequest('/region/me', { method: 'PUT', body: JSON.stringify({ country_code: countrySelection }) });
+      setUserRegion(result); setCountryMessage('Страна сохранена. Региональные цены обновлены.');
+      await refreshPremiumStatus();
+    } catch (error: any) { setCountryMessage(error.message || 'Не удалось сохранить страну.'); }
+    finally { setCountrySaving(false); }
+  };
+
+  const openRegionalPricing = async () => {
+    setRegionalPricesMessage('');
+    const result = await apiRequest('/admin/regional-pricing');
+    setRegionalAdminData(result);
+    const code = result.regions?.some((r: any) => r.region_code === regionalSelectedCode) ? regionalSelectedCode : (result.regions?.[0]?.region_code || 'default');
+    setRegionalSelectedCode(code);
+    const rows = (result.premium_prices || []).filter((p: any) => p.region_code === code);
+    setRegionalPriceForm({
+      month_1: String(rows.find((p: any) => p.plan_code === 'month_1')?.amount_stars ?? 0),
+      month_3: String(rows.find((p: any) => p.plan_code === 'month_3')?.amount_stars ?? 0),
+      year_1: String(rows.find((p: any) => p.plan_code === 'year_1')?.amount_stars ?? 0)
+    });
+  };
+
+  const selectRegionalPricingGroup = (code: string) => {
+    setRegionalSelectedCode(code);
+    const rows = (regionalAdminData?.premium_prices || []).filter((p: any) => p.region_code === code);
+    setRegionalPriceForm({
+      month_1: String(rows.find((p: any) => p.plan_code === 'month_1')?.amount_stars ?? 0),
+      month_3: String(rows.find((p: any) => p.plan_code === 'month_3')?.amount_stars ?? 0),
+      year_1: String(rows.find((p: any) => p.plan_code === 'year_1')?.amount_stars ?? 0)
+    });
+  };
+
+  const saveRegionalPremiumPrices = async () => {
+    const values = { month_1: Number(regionalPriceForm.month_1), month_3: Number(regionalPriceForm.month_3), year_1: Number(regionalPriceForm.year_1) };
+    if (Object.values(values).some(value => !Number.isInteger(value) || value < 0 || value > 100000000)) { setRegionalPricesMessage('Укажи целые неотрицательные суммы в Telegram Stars.'); return; }
+    setRegionalPricesSaving(true); setRegionalPricesMessage('');
+    try {
+      await apiRequest('/admin/regional-pricing/premium', { method: 'PUT', body: JSON.stringify({ region_code: regionalSelectedCode, ...values }) });
+      setRegionalPricesMessage('Региональные цены сохранены.');
+      await openRegionalPricing();
+    } catch (error: any) { setRegionalPricesMessage(error.message || 'Не удалось сохранить цены.'); }
+    finally { setRegionalPricesSaving(false); }
   };
 
   const startPremiumPurchase = async (planCode: 'month_1' | 'month_3' | 'year_1') => {
@@ -1099,7 +1159,8 @@ export default function App() {
     try {
       const [overview, pricing] = await Promise.all([
         apiRequest('/admin/premium'),
-        apiRequest('/admin/premium/prices')
+        apiRequest('/admin/premium/prices'),
+        openRegionalPricing()
       ]);
       setPremiumAdminData(overview);
       setPremiumPrices({
@@ -3168,7 +3229,26 @@ export default function App() {
           {premiumAdminLoading && <div className="empty">Загрузка данных Premium...</div>}
           {premiumAdminError && <div className="admin-message error">{premiumAdminError}</div>}
           <div className="admin-card premium-pricing-card">
-            <div className="admin-card-head"><Crown size={20} /><b>Цены подписки</b></div>
+            <div className="admin-card-head"><Globe size={20} /><b>Региональные цены Premium</b></div>
+            <p className="muted">Выбери регион и установи стоимость трёх тарифов в Telegram Stars.</p>
+            {regionalAdminData && <>
+              <label>Регион
+                <select value={regionalSelectedCode} onChange={e => selectRegionalPricingGroup(e.target.value)}>
+                  {(regionalAdminData.regions || []).map((region: any) => <option key={region.region_code} value={region.region_code}>{region.name}</option>)}
+                </select>
+              </label>
+              <div className="admin-form">
+                <label>1 месяц · ⭐<input type="number" min="0" step="1" value={regionalPriceForm.month_1} onChange={e => setRegionalPriceForm(v => ({ ...v, month_1: e.target.value }))} /></label>
+                <label>3 месяца · ⭐<input type="number" min="0" step="1" value={regionalPriceForm.month_3} onChange={e => setRegionalPriceForm(v => ({ ...v, month_3: e.target.value }))} /></label>
+                <label>12 месяцев · ⭐<input type="number" min="0" step="1" value={regionalPriceForm.year_1} onChange={e => setRegionalPriceForm(v => ({ ...v, year_1: e.target.value }))} /></label>
+                <button className="primary" type="button" disabled={regionalPricesSaving} onClick={() => void saveRegionalPremiumPrices()}>{regionalPricesSaving ? 'Сохранение...' : 'Сохранить региональные цены'}</button>
+              </div>
+              <small className="muted">Стран в группе: {(regionalAdminData.countries || []).filter((country: any) => country.region_code === regionalSelectedCode).length}</small>
+            </>}
+            {regionalPricesMessage && <div className="admin-message">{regionalPricesMessage}</div>}
+          </div>
+          <div className="admin-card premium-pricing-card">
+            <div className="admin-card-head"><Crown size={20} /><b>Старые единые цены (резерв)</b></div>
             <p className="muted">Укажи стоимость тарифов в Telegram Stars. Ноль временно отключает покупку соответствующего тарифа.</p>
             <div className="admin-form">
               <label>1 месяц · ⭐<input type="number" min="0" step="1" inputMode="numeric" value={premiumPrices.month_1} onChange={e => setPremiumPrices(v => ({ ...v, month_1: e.target.value }))} /></label>
@@ -3545,6 +3625,25 @@ export default function App() {
             </div>}
           </div>
           {premiumPurchaseError && <p className="admin-message error">{premiumPurchaseError}</p>}
+          <div className="admin-card profile-country-card">
+            <div className="admin-card-head"><Globe size={20} /><b>Страна и регион</b></div>
+            <p className="muted">Выбранная страна определяет региональную стоимость Premium.</p>
+            <p>{userRegion?.name || userRegion?.region?.name || 'Регион пока не выбран'}</p>
+            <label>Страна
+              <select value={countrySelection || userRegion?.country_code || ''} onChange={e => setCountrySelection(e.target.value)}>
+                <option value="">Выбрать страну</option>
+                <optgroup label="Центральная Азия и СНГ">
+                  <option value="KG">Кыргызстан</option><option value="KZ">Казахстан</option><option value="UZ">Узбекистан</option><option value="TJ">Таджикистан</option><option value="AM">Армения</option><option value="AZ">Азербайджан</option><option value="BY">Беларусь</option><option value="MD">Молдова</option><option value="TM">Туркменистан</option><option value="GE">Грузия</option><option value="UA">Украина</option>
+                </optgroup>
+                <optgroup label="Отдельные рынки"><option value="RU">Россия</option><option value="US">США</option><option value="CA">Канада</option></optgroup>
+                <optgroup label="Европа"><option value="GB">Великобритания</option><option value="DE">Германия</option><option value="FR">Франция</option><option value="ES">Испания</option><option value="IT">Италия</option><option value="TR">Турция</option><option value="PL">Польша</option></optgroup>
+                <optgroup label="Латинская Америка"><option value="BR">Бразилия</option><option value="MX">Мексика</option><option value="AR">Аргентина</option><option value="CL">Чили</option><option value="CO">Колумбия</option></optgroup>
+                <optgroup label="Азия и другие"><option value="JP">Япония</option><option value="KR">Южная Корея</option><option value="IN">Индия</option><option value="ID">Индонезия</option><option value="TH">Таиланд</option><option value="AE">ОАЭ</option><option value="ZA">ЮАР</option></optgroup>
+              </select>
+            </label>
+            <button className="primary" type="button" disabled={countrySaving || !countrySelection} onClick={() => void saveUserCountry()}>{countrySaving ? 'Сохранение...' : 'Сохранить страну'}</button>
+            {countryMessage && <p className="admin-message">{countryMessage}</p>}
+          </div>
 
           {adminChecking && (
             <p className="muted">{t('checkingAdmin')}</p>
