@@ -1126,7 +1126,58 @@ def admin_ad_analytics(admin: dict = Depends(get_admin_user)):
             .limit(1000)
             .execute()
         )
-        return {"ok": True, "impressions": result.data or []}
+        impressions = result.data or []
+        ad_ids = list({int(item["ad_id"]) for item in impressions if item.get("ad_id") is not None})
+        user_ids = list({str(item["telegram_user_id"]) for item in impressions if item.get("telegram_user_id")})
+        creatives = {}
+        regions = {}
+
+        if ad_ids:
+            creative_result = (
+                db.table("ad_creatives")
+                .select("id,title")
+                .in_("id", ad_ids)
+                .execute()
+            )
+            creatives = {int(item["id"]): item.get("title") or f"Кампания #{item['id']}" for item in (creative_result.data or [])}
+
+        if user_ids:
+            region_result = (
+                db.table("user_region_profiles")
+                .select("telegram_user_id,country_code,region_code")
+                .in_("telegram_user_id", user_ids)
+                .execute()
+            )
+            regions = {str(item["telegram_user_id"]): item for item in (region_result.data or [])}
+
+        by_campaign = {}
+        by_country = {}
+        by_day = {}
+        unique_users = set()
+        for item in impressions:
+            ad_id = int(item["ad_id"]) if item.get("ad_id") is not None else 0
+            campaign_name = creatives.get(ad_id, f"Кампания #{ad_id}")
+            by_campaign[campaign_name] = by_campaign.get(campaign_name, 0) + 1
+
+            user_id = str(item.get("telegram_user_id") or "")
+            if user_id:
+                unique_users.add(user_id)
+            profile = regions.get(user_id, {})
+            country = (profile.get("country_code") or "Не определена").upper()
+            by_country[country] = by_country.get(country, 0) + 1
+
+            shown_at = item.get("shown_at") or ""
+            day = shown_at[:10] if len(shown_at) >= 10 else "Неизвестно"
+            by_day[day] = by_day.get(day, 0) + 1
+
+        summary = {
+            "sample_size": len(impressions),
+            "unique_users": len(unique_users),
+            "by_campaign": [{"name": name, "impressions": count} for name, count in sorted(by_campaign.items(), key=lambda entry: -entry[1])],
+            "by_country": [{"country_code": code, "impressions": count} for code, count in sorted(by_country.items(), key=lambda entry: -entry[1])],
+            "by_day": [{"date": day, "impressions": count} for day, count in sorted(by_day.items())]
+        }
+        return {"ok": True, "impressions": impressions, "summary": summary}
     except Exception:
         logger.exception("Ad analytics lookup failed")
         raise HTTPException(status_code=500, detail="Unable to load ad analytics")
