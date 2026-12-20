@@ -523,6 +523,53 @@ def save_watch_history(
         )
 
 
+@app.get("/watch-history")
+def list_watch_history(user: dict = Depends(get_telegram_user)):
+    db = get_supabase()
+    user_id = str(user["id"])
+
+    try:
+        history_result = (
+            db.table("watch_history")
+            .select("series_id,episode_number,progress_seconds,created_at")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .limit(12)
+            .execute()
+        )
+        history = history_result.data or []
+        series_ids = list({str(item["series_id"]) for item in history})
+
+        if not series_ids:
+            return {"ok": True, "items": []}
+
+        series_result = (
+            db.table("series")
+            .select("id,title,poster_url,genre,episodes_count,rating")
+            .in_("id", series_ids)
+            .execute()
+        )
+        series_by_id = {str(item["id"]): item for item in (series_result.data or [])}
+
+        items = []
+        for entry in history:
+            series_item = series_by_id.get(str(entry["series_id"]))
+            if not series_item:
+                continue
+            items.append({
+                "series_id": str(entry["series_id"]),
+                "episode_number": entry["episode_number"],
+                "progress_seconds": entry["progress_seconds"] or 0,
+                "created_at": entry["created_at"],
+                "series": series_item
+            })
+
+        return {"ok": True, "items": items}
+    except Exception:
+        logger.exception("Watch history list loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load watch history")
+
+
 @app.get("/watch-history/{series_id}/{episode_number}")
 def get_watch_history(
     series_id: UUID,
