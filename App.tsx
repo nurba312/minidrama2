@@ -2761,7 +2761,7 @@ export default function App() {
             <h2>{t('announcements')}</h2>
             <p>Создание, публикация и управление объявлениями MiniDrama</p>
           </div>
-          <form className="admin-card" onSubmit={saveAnnouncement} style={{ display: 'grid', gap: 12 }}>
+          <form className="admin-card admin-form announcement-form" onSubmit={saveAnnouncement}>
             <div className="admin-card-head"><Megaphone size={20} /><b>{announcementEditingId !== null ? t('editAnnouncement') : t('newAnnouncement')}</b></div>
             <label>{t('announcementTitle')}<input required maxLength={160} value={announcementForm.title} onChange={e => setAnnouncementForm(v => ({ ...v, title: e.target.value }))} placeholder={t('announcementExample')} /></label>
             <label>{t('announcementText')}<textarea required maxLength={5000} rows={5} value={announcementForm.message} onChange={e => setAnnouncementForm(v => ({ ...v, message: e.target.value }))} placeholder={t('writeViewerMessage')} /></label>
