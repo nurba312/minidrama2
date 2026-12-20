@@ -990,6 +990,12 @@ export default function App() {
   const [adAdminData, setAdAdminData] = useState<any>(null);
   const [adAdminLoading, setAdAdminLoading] = useState(false);
   const [adAdminError, setAdAdminError] = useState('');
+  const [adEnabled, setAdEnabled] = useState(false);
+  const [adFrequency, setAdFrequency] = useState('3');
+  const [adSettingsSaving, setAdSettingsSaving] = useState(false);
+  const [adCreativeForm, setAdCreativeForm] = useState({ title: '', video_url: '', click_url: '', priority: '0' });
+  const [adCreativeSaving, setAdCreativeSaving] = useState(false);
+  const [adCreativeMessage, setAdCreativeMessage] = useState('');
   // SYSTEM SETTINGS OVERVIEW (OWNER ONLY)
 
   const [systemOverview, setSystemOverview] =
@@ -1167,8 +1173,67 @@ export default function App() {
     try {
       const [settings, creatives, analytics] = await Promise.all([apiRequest('/admin/ads/settings'), apiRequest('/admin/ads/creatives'), apiRequest('/admin/ads/analytics')]);
       setAdAdminData({ settings: settings.settings, creatives: creatives.creatives || [], impressions: analytics.impressions || [] });
+      setAdEnabled(Boolean(settings.settings?.enabled));
+      setAdFrequency(String(settings.settings?.frequency_episodes ?? 3));
     } catch (error: any) { setAdAdminError(error.message || 'Не удалось загрузить рекламу'); }
     finally { setAdAdminLoading(false); }
+  };
+
+  const saveAdSettings = async () => {
+    const frequency = Number(adFrequency);
+    if (!Number.isInteger(frequency) || frequency < 1 || frequency > 20) {
+      setAdCreativeMessage('Частота должна быть от 1 до 20 эпизодов.');
+      return;
+    }
+    setAdSettingsSaving(true); setAdCreativeMessage('');
+    try {
+      await apiRequest('/admin/ads/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ enabled: adEnabled, frequency_episodes: frequency })
+      });
+      setAdCreativeMessage('Настройки рекламы сохранены.');
+      await openAdManagement();
+    } catch (error: any) {
+      setAdCreativeMessage(error.message || 'Не удалось сохранить настройки.');
+    } finally { setAdSettingsSaving(false); }
+  };
+
+  const createAdCreative = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAdCreativeSaving(true); setAdCreativeMessage('');
+    try {
+      await apiRequest('/admin/ads/creatives', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...adCreativeForm,
+          priority: Number(adCreativeForm.priority) || 0
+        })
+      });
+      setAdCreativeForm({ title: '', video_url: '', click_url: '', priority: '0' });
+      setAdCreativeMessage('Рекламный ролик добавлен как черновик.');
+      await openAdManagement();
+    } catch (error: any) {
+      setAdCreativeMessage(error.message || 'Не удалось добавить ролик.');
+    } finally { setAdCreativeSaving(false); }
+  };
+
+  const updateAdCreativeStatus = async (id: number, status: 'draft' | 'active' | 'paused') => {
+    try {
+      await apiRequest(`/admin/ads/creatives/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status })
+      });
+      await openAdManagement();
+    } catch (error: any) { setAdCreativeMessage(error.message || 'Не удалось изменить статус ролика.'); }
+  };
+
+  const deleteAdCreative = async (id: number, title: string) => {
+    if (!window.confirm(`Удалить рекламный ролик «${title}»?`)) return;
+    try {
+      await apiRequest(`/admin/ads/creatives/${id}`, { method: 'DELETE' });
+      setAdCreativeMessage('Рекламный ролик удалён.');
+      await openAdManagement();
+    } catch (error: any) { setAdCreativeMessage(error.message || 'Не удалось удалить ролик.'); }
   };
   useEffect(() => {
     if (authStatus === 'verified') void refreshPremiumStatus();
@@ -3147,11 +3212,26 @@ export default function App() {
           {adAdminLoading && <div className="empty">Загрузка рекламных данных...</div>}
           {adAdminError && <div className="admin-message error">{adAdminError}</div>}
           {adAdminData && <>
+            <div className="admin-card">
+              <div className="admin-card-head"><Settings size={20} /><b>Настройки рекламных показов</b></div>
+              <label className="admin-toggle-row"><span><b>Реклама включена</b><small className="muted">Показывать рекламу бесплатным пользователям</small></span><input type="checkbox" checked={adEnabled} onChange={e => setAdEnabled(e.target.checked)} /></label>
+              <label>Показывать рекламу каждые N эпизодов<input type="number" min="1" max="20" step="1" value={adFrequency} onChange={e => setAdFrequency(e.target.value)} /></label>
+              <button className="primary" type="button" disabled={adSettingsSaving} onClick={() => void saveAdSettings()}>{adSettingsSaving ? 'Сохранение...' : 'Сохранить настройки'}</button>
+            </div>
+            <form className="admin-card admin-form" onSubmit={createAdCreative}>
+              <div className="admin-card-head"><Plus size={20} /><b>Добавить рекламный ролик</b></div>
+              <label>Название кампании<input required maxLength={160} value={adCreativeForm.title} onChange={e => setAdCreativeForm(v => ({ ...v, title: e.target.value }))} placeholder="Например, Реклама партнёра" /></label>
+              <label>Ссылка на видео<input required type="url" value={adCreativeForm.video_url} onChange={e => setAdCreativeForm(v => ({ ...v, video_url: e.target.value }))} placeholder="https://..." /></label>
+              <label>Ссылка при нажатии (необязательно)<input type="url" value={adCreativeForm.click_url} onChange={e => setAdCreativeForm(v => ({ ...v, click_url: e.target.value }))} placeholder="https://..." /></label>
+              <label>Приоритет<input type="number" min="0" max="100000" value={adCreativeForm.priority} onChange={e => setAdCreativeForm(v => ({ ...v, priority: e.target.value }))} /></label>
+              <button className="primary" type="submit" disabled={adCreativeSaving}>{adCreativeSaving ? 'Добавление...' : 'Добавить черновик'}</button>
+            </form>
+            {adCreativeMessage && <div className="admin-message">{adCreativeMessage}</div>}
             <div className="admin-grid"><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.enabled ? 'Включена' : 'Выключена'}</b><span>Подача рекламы</span></div><div className="admin-feature"><Play size={24} /><b>{adAdminData.settings?.frequency_episodes ?? 3}</b><span>Эпизодов между показами</span></div><div className="admin-feature"><Users size={24} /><b>{adAdminData.impressions?.length ?? 0}</b><span>Последних показов в выборке</span></div></div>
             <div className="admin-list-heading"><h3>Рекламные ролики</h3><button className="icon-btn" onClick={() => void openAdManagement()}><RefreshCw size={16} /> Обновить</button></div>
-            {(adAdminData.creatives || []).length === 0 ? <div className="empty">Рекламные ролики пока не добавлены.</div> : adAdminData.creatives.map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status}</span></div><small className="muted">Приоритет: {item.priority} · {item.video_url}</small></div>)}
+            {(adAdminData.creatives || []).length === 0 ? <div className="empty">Рекламные ролики пока не добавлены.</div> : adAdminData.creatives.map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status}</span></div><small className="muted">Приоритет: {item.priority} · {item.video_url}</small><div className="admin-actions"><button className="icon-btn" type="button" onClick={() => void updateAdCreativeStatus(item.id, item.status === 'active' ? 'paused' : 'active')}>{item.status === 'active' ? 'Приостановить' : 'Активировать'}</button><button className="icon-btn danger" type="button" onClick={() => void deleteAdCreative(item.id, item.title)}><Trash2 size={15} /> Удалить</button></div></div>)}
           </>}
-          <div className="admin-note"><ShieldCheck size={18} />Пока доступен просмотр настроек и статистики. Изменение рекламных кампаний подключим отдельным защищённым этапом. Реклама будет показываться только бесплатным пользователям.</div>
+          <div className="admin-note"><ShieldCheck size={18} />Управление кампаниями доступно владельцу. Реклама предназначена для бесплатных пользователей; Premium-подписчики её не видят.</div>
         </section>
       );
     }
