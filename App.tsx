@@ -983,6 +983,10 @@ export default function App() {
   const [premiumPrices, setPremiumPrices] = useState({ month_1: '0', month_3: '0', year_1: '0' });
   const [premiumPricesSaving, setPremiumPricesSaving] = useState(false);
   const [premiumPricesMessage, setPremiumPricesMessage] = useState('');
+  const [premiumGrantUserId, setPremiumGrantUserId] = useState('');
+  const [premiumGrantPlan, setPremiumGrantPlan] = useState<'month_1' | 'month_3' | 'year_1'>('month_1');
+  const [premiumGrantSaving, setPremiumGrantSaving] = useState(false);
+  const [premiumGrantMessage, setPremiumGrantMessage] = useState('');
   const [adAdminData, setAdAdminData] = useState<any>(null);
   const [adAdminLoading, setAdAdminLoading] = useState(false);
   const [adAdminError, setAdAdminError] = useState('');
@@ -1099,6 +1103,29 @@ export default function App() {
       });
     } catch (error: any) { setPremiumAdminError(error.message || 'Не удалось загрузить Premium'); }
     finally { setPremiumAdminLoading(false); }
+  };
+
+  const grantPremiumToUser = async () => {
+    const telegramId = premiumGrantUserId.trim();
+    if (!/^\\d+$/.test(telegramId)) {
+      setPremiumGrantMessage('Введи корректный Telegram ID пользователя.');
+      return;
+    }
+    setPremiumGrantSaving(true);
+    setPremiumGrantMessage('');
+    try {
+      const result = await apiRequest('/admin/premium/grant', {
+        method: 'POST',
+        body: JSON.stringify({ telegram_user_id: telegramId, plan_code: premiumGrantPlan })
+      });
+      setPremiumGrantMessage(`Premium ${result.action === 'extended' ? 'продлён' : 'выдан'}. Действует до ${new Date(result.expires_at).toLocaleString()}.`);
+      setPremiumGrantUserId('');
+      await openPremiumManagement();
+    } catch (error: any) {
+      setPremiumGrantMessage(error.message || 'Не удалось выдать Premium.');
+    } finally {
+      setPremiumGrantSaving(false);
+    }
   };
 
   const savePremiumPrices = async () => {
@@ -3071,6 +3098,16 @@ export default function App() {
             </div>
             {premiumPricesMessage && <div className="admin-message">{premiumPricesMessage}</div>}
           </div>
+          <div className="admin-card premium-pricing-card">
+            <div className="admin-card-head"><Users size={20} /><b>Выдать или продлить Premium</b></div>
+            <p className="muted">Укажи Telegram ID пользователя и срок подписки. Если Premium уже активен, новый срок добавится к текущей дате окончания.</p>
+            <div className="admin-form">
+              <label>Telegram ID пользователя<input type="text" inputMode="numeric" placeholder="Например, 123456789" value={premiumGrantUserId} onChange={e => setPremiumGrantUserId(e.target.value)} /></label>
+              <label>Срок Premium<select value={premiumGrantPlan} onChange={e => setPremiumGrantPlan(e.target.value as 'month_1' | 'month_3' | 'year_1')}><option value="month_1">1 месяц</option><option value="month_3">3 месяца</option><option value="year_1">12 месяцев</option></select></label>
+              <button className="primary" type="button" disabled={premiumGrantSaving || !premiumGrantUserId.trim()} onClick={() => void grantPremiumToUser()}>{premiumGrantSaving ? 'Обработка...' : 'Выдать Premium'}</button>
+            </div>
+            {premiumGrantMessage && <div className="admin-message">{premiumGrantMessage}</div>}
+          </div>
           {premiumAdminData && <>
             <div className="admin-grid">
               <div className="admin-feature premium-feature"><Crown size={24} /><b>{premiumAdminData.active_subscribers ?? 0}</b><span>Активных подписчиков</span></div>
@@ -3082,7 +3119,7 @@ export default function App() {
             <div className="admin-list-heading"><h3>Последние платежи</h3></div>
             {(premiumAdminData.payments || []).length === 0 ? <div className="empty">Платежей пока нет.</div> : premiumAdminData.payments.slice(0, 30).map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><ShieldCheck size={18} /><b>{item.amount} ⭐</b><span className="admin-role">{item.status}</span></div><small className="muted">Telegram ID: {item.telegram_user_id} · {item.plan_code} · {item.paid_at ? new Date(item.paid_at).toLocaleString() : ''}</small></div>)}
           </>}
-          <div className="admin-note"><ShieldCheck size={18} />Раздел пока только для просмотра. Выдача подписок и приём платежей будут подключены после настройки защищённого процесса Telegram Stars.</div>
+          <div className="admin-note"><ShieldCheck size={18} />Ручная выдача и продление доступны только владельцу MiniDrama. Платные подписки продолжают обрабатываться через Telegram Stars.</div>
         </section>
       );
     }
