@@ -1279,7 +1279,7 @@ export default function App() {
       setRegionalSelectedCode(initialRegion);
       const initialRate = (regions.ad_rates || []).find((item: any) => item.region_code === initialRegion);
       setRegionalAdForm({ pricing_model: initialRate?.pricing_model || 'cpm', rate_per_1000_impressions: String(initialRate?.rate_per_1000_impressions ?? 0), fixed_campaign_rate: String(initialRate?.fixed_campaign_rate ?? 0), currency: initialRate?.currency || 'USD' });
-      setAdAdminData({ settings: settings.settings, creatives: creatives.creatives || [], impressions: analytics.impressions || [] });
+      setAdAdminData({ settings: settings.settings, creatives: creatives.creatives || [], impressions: analytics.impressions || [], summary: analytics.summary || null });
       setAdEnabled(Boolean(settings.settings?.enabled));
       setAdFrequency(String(settings.settings?.frequency_episodes ?? 1));
       setAdDailyLimit(String(settings.settings?.daily_limit_per_user ?? 100));
@@ -3386,6 +3386,20 @@ export default function App() {
             </form>
             {adCreativeMessage && <div className="admin-message">{adCreativeMessage}</div>}
             <div className="admin-grid"><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.enabled ? 'Включена' : 'Выключена'}</b><span>Подача рекламы</span></div><div className="admin-feature"><Play size={24} /><b>{adAdminData.settings?.frequency_episodes ?? 1}</b><span>Эпизодов между показами</span></div><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.daily_limit_per_user ?? 100}</b><span>Максимум показов в сутки</span></div><div className="admin-feature"><Users size={24} /><b>{adAdminData.impressions?.length ?? 0}</b><span>Последних показов в выборке</span></div></div>
+            {adAdminData.summary && <div className="admin-card">
+              <div className="admin-card-head"><ChartNoAxesCombined size={20} /><b>Аналитика рекламы</b></div>
+              <p className="muted">Сводка по последним {adAdminData.summary.sample_size} показам.</p>
+              <div className="admin-grid">
+                <div className="admin-feature"><Eye size={22} /><b>{adAdminData.summary.sample_size}</b><span>Показов в выборке</span></div>
+                <div className="admin-feature"><Users size={22} /><b>{adAdminData.summary.unique_users}</b><span>Уникальных зрителей</span></div>
+              </div>
+              <h4>По рекламным кампаниям</h4>
+              {(adAdminData.summary.by_campaign || []).length ? adAdminData.summary.by_campaign.map((item: any) => <div className="admin-list-row" key={item.name}><b>{item.name}</b><span>{item.impressions} показов</span></div>) : <p className="muted">Пока нет показов.</p>}
+              <h4>По странам</h4>
+              {(adAdminData.summary.by_country || []).length ? adAdminData.summary.by_country.map((item: any) => <div className="admin-list-row" key={item.country_code}><b>{item.country_code}</b><span>{item.impressions} показов</span></div>) : <p className="muted">Данные о странах появятся после первых показов.</p>}
+              <h4>По дням</h4>
+              {(adAdminData.summary.by_day || []).length ? adAdminData.summary.by_day.map((item: any) => <div className="admin-list-row" key={item.date}><b>{item.date}</b><span>{item.impressions} показов</span></div>) : <p className="muted">Пока нет показов.</p>}
+            </div>}
             <div className="admin-list-heading"><h3>Рекламные ролики</h3><button className="icon-btn" onClick={() => void openAdManagement()}><RefreshCw size={16} /> Обновить</button></div>
             {(adAdminData.creatives || []).length === 0 ? <div className="empty">Рекламные ролики пока не добавлены.</div> : adAdminData.creatives.map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status}</span></div><small className="muted">Приоритет: {item.priority} · Регионы: {(item.target_region_codes || []).length ? item.target_region_codes.join(', ') : 'Все регионы'} · Страны: {(item.target_country_codes || []).length ? item.target_country_codes.join(', ') : 'Все страны'} · {item.video_url}</small><div className="admin-actions"><button className="icon-btn" type="button" onClick={() => void updateAdCreativeStatus(item.id, item.status === 'active' ? 'paused' : 'active')}>{item.status === 'active' ? 'Приостановить' : 'Активировать'}</button><button className="icon-btn danger" type="button" onClick={() => void deleteAdCreative(item.id, item.title)}><Trash2 size={15} /> Удалить</button></div></div>)}
           </>}
