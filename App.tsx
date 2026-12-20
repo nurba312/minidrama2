@@ -55,6 +55,18 @@ const supportedLanguages: Array<{ code: AppLanguage; label: string; nativeName: 
 
 const translations: Record<AppLanguage, Record<string, string>> = {
   ky: {
+    filterCountry: 'Өлкө',
+    allCountries: 'Бардык өлкөлөр',
+    filterYear: 'Жыл',
+    allYears: 'Бардык жылдар',
+    filterAudio: 'Үн тили',
+    allAudio: 'Бардык үн тилдери',
+    filterSubtitles: 'Субтитрлер',
+    allSubtitles: 'Бардык субтитрлер',
+    sortBy: 'Иреттөө',
+    sortNewest: 'Жаңысы',
+    sortRating: 'Жогорку рейтинг',
+    sortTitle: 'Аталышы',
     allGenres: 'Баары', genreDrama: 'Драма', genreHorror: 'Коркунуч',
     home: 'Башкы бет', discover: 'Каталог', favorites: 'Тандалгандар', profile: 'Профиль',
     language: 'Тиркеме тили', guest: 'Конок көрүүчү', personalSpace: 'Сиздин жеке драма мейкиндигиңиз',
@@ -76,6 +88,18 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     maintenance: 'Техникалык тейлөө', backLater: 'Сураныч, кийинчерээк келиңиз. Түшүнгөнүңүз үчүн рахмат.'
   },
   ru: {
+    filterCountry: 'Страна',
+    allCountries: 'Все страны',
+    filterYear: 'Год',
+    allYears: 'Все годы',
+    filterAudio: 'Язык озвучки',
+    allAudio: 'Любая озвучка',
+    filterSubtitles: 'Язык субтитров',
+    allSubtitles: 'Любые субтитры',
+    sortBy: 'Сортировка',
+    sortNewest: 'Сначала новые',
+    sortRating: 'По рейтингу',
+    sortTitle: 'По названию',
     allGenres: 'Все', genreDrama: 'Драма', genreHorror: 'Ужасы',
     home: 'Главная', discover: 'Каталог', favorites: 'Избранное', profile: 'Профиль',
     language: 'Язык приложения', guest: 'Гость', personalSpace: 'Ваше личное пространство MiniDrama',
@@ -97,6 +121,18 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     maintenance: 'Техническое обслуживание', backLater: 'Пожалуйста, вернитесь позже. Спасибо за понимание.'
   },
   en: {
+    filterCountry: 'Country',
+    allCountries: 'All countries',
+    filterYear: 'Year',
+    allYears: 'All years',
+    filterAudio: 'Audio language',
+    allAudio: 'Any audio',
+    filterSubtitles: 'Subtitle language',
+    allSubtitles: 'Any subtitles',
+    sortBy: 'Sort by',
+    sortNewest: 'Newest first',
+    sortRating: 'Top rated',
+    sortTitle: 'Title',
     allGenres: 'All', genreDrama: 'Drama', genreHorror: 'Horror',
     home: 'Home', discover: 'Catalog', favorites: 'Favorites', profile: 'Profile',
     language: 'App language', guest: 'Guest viewer', personalSpace: 'Your personal drama space',
@@ -118,6 +154,18 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     maintenance: 'Under maintenance', backLater: 'Please come back later. Thank you for understanding.'
   },
   fr: {
+    filterCountry: 'Pays',
+    allCountries: 'Tous les pays',
+    filterYear: 'Année',
+    allYears: 'Toutes les années',
+    filterAudio: 'Langue audio',
+    allAudio: 'Toutes les langues audio',
+    filterSubtitles: 'Langue des sous-titres',
+    allSubtitles: 'Toutes les langues',
+    sortBy: 'Trier par',
+    sortNewest: 'Plus récentes',
+    sortRating: 'Meilleure note',
+    sortTitle: 'Titre',
     allGenres: 'Tout', genreDrama: 'Drame', genreHorror: 'Horreur',
     home: 'Accueil', discover: 'Catalogue', favorites: 'Favoris', profile: 'Profil',
     language: 'Langue de l’application', guest: 'Visiteur', personalSpace: 'Votre espace drama personnel',
@@ -139,6 +187,18 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     maintenance: 'Maintenance', backLater: 'Veuillez revenir plus tard. Merci de votre compréhension.'
   },
   es: {
+    filterCountry: 'País',
+    allCountries: 'Todos los países',
+    filterYear: 'Año',
+    allYears: 'Todos los años',
+    filterAudio: 'Idioma de audio',
+    allAudio: 'Cualquier audio',
+    filterSubtitles: 'Idioma de subtítulos',
+    allSubtitles: 'Todos los subtítulos',
+    sortBy: 'Ordenar por',
+    sortNewest: 'Más recientes',
+    sortRating: 'Mejor valoración',
+    sortTitle: 'Título',
     allGenres: 'Todos', genreDrama: 'Drama', genreHorror: 'Terror',
     home: 'Inicio', discover: 'Catálogo', favorites: 'Favoritos', profile: 'Perfil',
     language: 'Idioma de la aplicación', guest: 'Usuario invitado', personalSpace: 'Tu espacio personal de dramas',
@@ -770,6 +830,11 @@ export default function App() {
   };
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
+  const [countryFilter, setCountryFilter] = useState('All');
+  const [yearFilter, setYearFilter] = useState('All');
+  const [audioFilter, setAudioFilter] = useState('All');
+  const [subtitleFilter, setSubtitleFilter] = useState('All');
+  const [catalogSort, setCatalogSort] = useState('newest');
 
   const [selected, setSelected] = useState<Series | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -1808,14 +1873,40 @@ export default function App() {
 
   // FILTER CATALOG
 
-  const shown = useMemo(
-    () => series.filter(s =>
+  const catalogCountries = useMemo(
+    () => [...new Set(series.map(s => s.country?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [series]
+  );
+  const catalogYears = useMemo(
+    () => [...new Set(series.map(s => s.releaseYear).filter((year): year is number => Number.isFinite(year)))].sort((a, b) => b - a),
+    [series]
+  );
+  const catalogAudioLanguages = useMemo(
+    () => [...new Set(series.map(s => s.audioLanguage?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [series]
+  );
+  const catalogSubtitleLanguages = useMemo(
+    () => [...new Set(series.map(s => s.subtitleLanguage?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [series]
+  );
+
+  const shown = useMemo(() => {
+    const filtered = series.filter(s =>
       (tab !== 'Favorites' || favorites.includes(s.id)) &&
       (genre === 'All' || s.genre === genre) &&
-      s.title.toLowerCase().includes(query.toLowerCase())
-    ),
-    [series, tab, genre, query, favorites]
-  );
+      s.title.toLowerCase().includes(query.trim().toLowerCase()) &&
+      (countryFilter === 'All' || s.country === countryFilter) &&
+      (yearFilter === 'All' || String(s.releaseYear || '') === yearFilter) &&
+      (audioFilter === 'All' || s.audioLanguage === audioFilter) &&
+      (subtitleFilter === 'All' || s.subtitleLanguage === subtitleFilter)
+    );
+
+    return filtered.sort((a, b) => {
+      if (catalogSort === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+      if (catalogSort === 'title') return a.title.localeCompare(b.title);
+      return (b.releaseYear || 0) - (a.releaseYear || 0) || a.title.localeCompare(b.title);
+    });
+  }, [series, tab, genre, query, favorites, countryFilter, yearFilter, audioFilter, subtitleFilter, catalogSort]);
 
   // LOAD EPISODE
 
@@ -3179,6 +3270,62 @@ export default function App() {
                 </button>
               ))}
             </div>
+
+            {tab === 'Catalog' && (
+              <div className="catalog-filters">
+                <label>
+                  <span>{t('filterCountry')}</span>
+                  <select value={countryFilter} onChange={event => setCountryFilter(event.target.value)}>
+                    <option value="All">{t('allCountries')}</option>
+                    {catalogCountries.map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span>{t('filterYear')}</span>
+                  <select value={yearFilter} onChange={event => setYearFilter(event.target.value)}>
+                    <option value="All">{t('allYears')}</option>
+                    {catalogYears.map(value => <option key={value} value={String(value)}>{value}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span>{t('filterAudio')}</span>
+                  <select value={audioFilter} onChange={event => setAudioFilter(event.target.value)}>
+                    <option value="All">{t('allAudio')}</option>
+                    {catalogAudioLanguages.map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span>{t('filterSubtitles')}</span>
+                  <select value={subtitleFilter} onChange={event => setSubtitleFilter(event.target.value)}>
+                    <option value="All">{t('allSubtitles')}</option>
+                    {catalogSubtitleLanguages.map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+                <label className="catalog-sort">
+                  <span>{t('sortBy')}</span>
+                  <select value={catalogSort} onChange={event => setCatalogSort(event.target.value)}>
+                    <option value="newest">{t('sortNewest')}</option>
+                    <option value="rating">{t('sortRating')}</option>
+                    <option value="title">{t('sortTitle')}</option>
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className="catalog-reset"
+                  onClick={() => {
+                    setCountryFilter('All');
+                    setYearFilter('All');
+                    setAudioFilter('All');
+                    setSubtitleFilter('All');
+                    setCatalogSort('newest');
+                    setGenre('All');
+                    setQuery('');
+                  }}
+                >
+                  {appLanguage === 'ru' ? 'Сбросить фильтры' : appLanguage === 'ky' ? 'Чыпкаларды тазалоо' : appLanguage === 'fr' ? 'Réinitialiser' : appLanguage === 'es' ? 'Restablecer filtros' : 'Reset filters'}
+                </button>
+              </div>
+            )}
 
             {favoriteError && <div className="empty">{favoriteError}</div>}
 
