@@ -1787,7 +1787,9 @@ def get_user_region(db, user_id: str, request: Request | None = None):
     resolved = {
         "country_code": detected_country,
         "region_code": region_code,
-        "country_source": "vercel_ip" if detected_country else "default"
+        # Keep the value within the database CHECK constraint. "suggested"
+        # describes IP-derived location; it is not a verified billing country.
+        "country_source": "suggested"
     }
     # Snapshot for display/analytics only. It is never read to set prices.
     db.table("user_region_profiles").upsert({
