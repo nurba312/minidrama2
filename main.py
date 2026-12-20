@@ -271,7 +271,7 @@ def admin_me(
 # REGIONAL PRICING AND USER COUNTRY
 DEFAULT_REGION_CODE = "default"
 
-def get_user_region(db, user_id: str):
+def get_user_region(db, user_id: str, request: Request | None = None):
     profile = (
         db.table("user_region_profiles")
         .select("country_code,region_code,country_source")
@@ -282,10 +282,44 @@ def get_user_region(db, user_id: str):
     row = profile.data[0] if profile.data else None
     if row and row.get("region_code"):
         return row
+
+    # Edge platforms may attach a country code derived from the request IP.
+    # It is only a suggestion; the user can explicitly choose another country.
+    suggested_country = None
+    if request is not None:
+        for header_name in ("x-vercel-ip-country", "cf-ipcountry", "x-country-code"):
+            candidate = (request.headers.get(header_name) or "").strip().upper()
+            if len(candidate) == 2 and candidate.isalpha() and candidate != "XX":
+                suggested_country = candidate
+                break
+
+    region_code = DEFAULT_REGION_CODE
+    if suggested_country:
+        mapped = (
+            db.table("region_country_map")
+            .select("region_code")
+            .eq("country_code", suggested_country)
+            .limit(1)
+            .execute()
+        )
+        if mapped.data:
+            region_code = mapped.data[0]["region_code"]
+
+    if suggested_country:
+        suggested_row = {
+            "telegram_user_id": user_id,
+            "country_code": suggested_country,
+            "region_code": region_code,
+            "country_source": "suggested",
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+        db.table("user_region_profiles").upsert(suggested_row, on_conflict="telegram_user_id").execute()
+        return suggested_row
+
     return {
-        "country_code": row.get("country_code") if row else None,
+        "country_code": None,
         "region_code": DEFAULT_REGION_CODE,
-        "country_source": row.get("country_source", "suggested") if row else "suggested"
+        "country_source": "suggested"
     }
 
 
@@ -294,11 +328,11 @@ class UserCountryUpdate(BaseModel):
 
 
 @app.get("/region/me")
-def region_me(user: dict = Depends(get_telegram_user)):
+def region_me(request: Request, user: dict = Depends(get_telegram_user)):
     db = get_supabase()
     user_id = str(user["id"])
     try:
-        region = get_user_region(db, user_id)
+        region = get_user_region(db, user_id, request)
         group = (
             db.table("regional_groups")
             .select("region_code,name")
@@ -457,6 +491,7 @@ class PremiumInvoiceRequest(BaseModel):
 @app.post("/premium/invoice")
 def create_premium_invoice(
     payload: PremiumInvoiceRequest,
+    request: Request,
     user: dict = Depends(get_telegram_user)
 ):
     plan_code = payload.plan_code
@@ -466,7 +501,7 @@ def create_premium_invoice(
     db = get_supabase()
     user_id = str(user["id"])
     try:
-        region = get_user_region(db, user_id)
+        region = get_user_region(db, user_id, request)
         price_result = (
             db.table("regional_premium_prices")
             .select("amount_stars")
@@ -620,7 +655,7 @@ async def telegram_webhook(request: Request):
 # PREMIUM SUBSCRIPTIONS
 
 @app.get("/premium/me")
-def premium_me(user: dict = Depends(get_telegram_user)):
+def premium_me(request: Request, user: dict = Depends(get_telegram_user)):
     """Return the authenticated user's current Premium entitlement."""
     db = get_supabase()
     user_id = str(user["id"])
@@ -638,7 +673,7 @@ def premium_me(user: dict = Depends(get_telegram_user)):
             .execute()
         )
         subscription = result.data[0] if result.data else None
-        region = get_user_region(db, user_id)
+        region = get_user_region(db, user_id, request)
         price_result = (
             db.table("regional_premium_prices")
             .select("plan_code,amount_stars")
