@@ -3387,10 +3387,10 @@ export default function App() {
             {adCreativeMessage && <div className="admin-message">{adCreativeMessage}</div>}
             <div className="admin-grid"><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.enabled ? 'Включена' : 'Выключена'}</b><span>Подача рекламы</span></div><div className="admin-feature"><Play size={24} /><b>{adAdminData.settings?.frequency_episodes ?? 1}</b><span>Эпизодов между показами</span></div><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.daily_limit_per_user ?? 100}</b><span>Максимум показов в сутки</span></div><div className="admin-feature"><Users size={24} /><b>{adAdminData.impressions?.length ?? 0}</b><span>Последних показов в выборке</span></div></div>
             {adAdminData.summary && <div className="admin-card">
-              <div className="admin-card-head"><ChartNoAxesCombined size={20} /><b>Аналитика рекламы</b></div>
+              <div className="admin-card-head"><Megaphone size={20} /><b>Аналитика рекламы</b></div>
               <p className="muted">Сводка по последним {adAdminData.summary.sample_size} показам.</p>
               <div className="admin-grid">
-                <div className="admin-feature"><Eye size={22} /><b>{adAdminData.summary.sample_size}</b><span>Показов в выборке</span></div>
+                <div className="admin-feature"><Play size={22} /><b>{adAdminData.summary.sample_size}</b><span>Показов в выборке</span></div>
                 <div className="admin-feature"><Users size={22} /><b>{adAdminData.summary.unique_users}</b><span>Уникальных зрителей</span></div>
               </div>
               <h4>По рекламным кампаниям</h4>
