@@ -2219,7 +2219,8 @@ def send_telegram_message(chat_id: int, text: str, reply_markup: dict | None = N
 
 
 def telegram_main_menu(language: str):
-    texts = BOT_TEXTS.get(language, BOT_TEXTS["ru"])
+    language = language if language in BOT_TEXTS else "ru"
+    texts = BOT_TEXTS[language]
     return {
         "inline_keyboard": [
             [{
@@ -2227,11 +2228,34 @@ def telegram_main_menu(language: str):
                 "web_app": {"url": MINIDRAMA_WEBAPP_URL}
             }],
             [
-                {"text": texts["language"], "callback_data": "bot:language"},
-                {"text": texts["help_button"], "callback_data": "bot:help"}
+                {"text": texts["language"], "callback_data": f"bot:language:{language}"},
+                {"text": texts["help_button"], "callback_data": f"bot:help:{language}"}
             ]
         ]
     }
+
+
+def telegram_set_chat_language(chat_id: int, language: str):
+    language = language if language in BOT_TEXTS else "ru"
+    texts = BOT_TEXTS[language]
+    commands = [
+        {"command": "start", "description": texts["open"][:32]},
+        {"command": "menu", "description": "Главное меню" if language == "ru" else "Main menu" if language == "en" else "Башкы меню" if language == "ky" else "Menu principal"},
+        {"command": "help", "description": texts["help_button"][:32]},
+        {"command": "language", "description": texts["language"][:32]}
+    ]
+    telegram_api("setMyCommands", {
+        "commands": commands,
+        "scope": {"type": "chat", "chat_id": chat_id}
+    })
+    telegram_api("setChatMenuButton", {
+        "chat_id": chat_id,
+        "menu_button": {
+            "type": "web_app",
+            "text": texts["open"][:32],
+            "web_app": {"url": MINIDRAMA_WEBAPP_URL}
+        }
+    })
 
 
 def telegram_language_menu():
@@ -2385,17 +2409,28 @@ def telegram_bot_webhook(
         if callback_id:
             telegram_api("answerCallbackQuery", {"callback_query_id": callback_id})
 
-        if chat_id and callback_data == "bot:language":
+        if chat_id and callback_data.startswith("bot:language"):
+            language = callback_data.rsplit(":", 1)[-1]
+            if language not in BOT_TEXTS:
+                language = "ru"
             send_telegram_message(
                 chat_id,
-                BOT_TEXTS["ru"]["choose_language"],
+                BOT_TEXTS[language]["choose_language"],
                 telegram_language_menu()
             )
-        elif chat_id and callback_data == "bot:help":
-            send_telegram_message(chat_id, BOT_TEXTS["ru"]["help"])
+        elif chat_id and callback_data.startswith("bot:help"):
+            language = callback_data.rsplit(":", 1)[-1]
+            if language not in BOT_TEXTS:
+                language = "ru"
+            send_telegram_message(
+                chat_id,
+                BOT_TEXTS[language]["help"],
+                telegram_main_menu(language)
+            )
         elif chat_id and callback_data.startswith("bot:setlang:"):
             language = callback_data.rsplit(":", 1)[-1]
             if language in BOT_TEXTS:
+                telegram_set_chat_language(chat_id, language)
                 texts = BOT_TEXTS[language]
                 send_telegram_message(
                     chat_id,
@@ -2432,14 +2467,25 @@ def telegram_bot_webhook(
         language = (message.get("from") or {}).get("language_code", "ru").lower()
         if language not in BOT_TEXTS:
             language = "ru"
+        telegram_set_chat_language(chat_id, language)
         texts = BOT_TEXTS[language]
         send_telegram_message(chat_id, texts["welcome"], telegram_main_menu(language))
     elif command in ("/help", "/about"):
-        send_telegram_message(chat_id, BOT_TEXTS["ru"]["help"], telegram_main_menu("ru"))
-    elif command in ("/language", "/lang"):
+        language = (message.get("from") or {}).get("language_code", "ru").lower()
+        if language not in BOT_TEXTS:
+            language = "ru"
         send_telegram_message(
             chat_id,
-            BOT_TEXTS["ru"]["choose_language"],
+            BOT_TEXTS[language]["help"],
+            telegram_main_menu(language)
+        )
+    elif command in ("/language", "/lang"):
+        language = (message.get("from") or {}).get("language_code", "ru").lower()
+        if language not in BOT_TEXTS:
+            language = "ru"
+        send_telegram_message(
+            chat_id,
+            BOT_TEXTS[language]["choose_language"],
             telegram_language_menu()
         )
     else:
