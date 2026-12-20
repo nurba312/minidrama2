@@ -1639,3 +1639,45 @@ nav button.nav-active {
     gap: 14px;
   }
 }
+
+
+/* Premium visual identity: restrained gold on the existing dark interface */
+.premium-card {
+  border: 1px solid rgba(212, 175, 55, 0.48);
+  background:
+    radial-gradient(ellipse at 88% 10%, rgba(212, 175, 55, 0.16), transparent 48%),
+    linear-gradient(135deg, #17150f 0%, #101010 58%, #18140a 100%);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.24), inset 0 0 24px rgba(212, 175, 55, 0.035);
+}
+.premium-card > svg,
+.premium-admin-heading .premium-avatar svg,
+.premium-feature > svg {
+  color: #D4AF37;
+  stroke: #D4AF37;
+}
+.premium-card b,
+.premium-admin-heading h2 {
+  color: #F0D98A;
+}
+.premium-card button,
+.premium-feature {
+  border-color: rgba(212, 175, 55, 0.55);
+}
+.premium-card button {
+  background: linear-gradient(135deg, #D4AF37, #A98220);
+  color: #17130a;
+  font-weight: 800;
+}
+.premium-feature {
+  background: linear-gradient(145deg, rgba(212, 175, 55, 0.12), rgba(20, 18, 13, 0.92));
+}
+.premium-feature b {
+  color: #F0D98A;
+}
+.premium-avatar {
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid rgba(212, 175, 55, 0.4);
+}
+.premium-admin-row {
+  border-color: rgba(212, 175, 55, 0.2);
+}
