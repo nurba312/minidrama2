@@ -67,7 +67,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -523,7 +523,7 @@ def admin_update_premium_prices(
 ):
     if admin["role"] != "owner":
         raise HTTPException(status_code=403, detail="Owner access required")
-    values = payload.model_dump()
+    values = payload.dict()
     if any(value < 0 or value > 100000000 for value in values.values()):
         raise HTTPException(status_code=422, detail="Premium prices are outside the allowed range")
     db = get_supabase()
