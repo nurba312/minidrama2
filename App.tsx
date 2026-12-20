@@ -3327,16 +3327,37 @@ export default function App() {
             </div>
 
             <div className="profile-shortcuts">
-              <button className="profile-shortcut" onClick={() => setTab('Favorites')}>
-                <Bookmark size={21} />
-                <span><b>{t('favoriteSeries')}</b><small>{favorites.length} · {t('browseCatalog')}</small></span>
-                <span className="shortcut-arrow">›</span>
-              </button>
               <button className="profile-shortcut" onClick={() => setTab('Catalog')}>
                 <Compass size={21} />
                 <span><b>{t('browseCatalog')}</b><small>{series.length} {t('allSeries').toLowerCase()}</small></span>
                 <span className="shortcut-arrow">›</span>
               </button>
+            </div>
+
+            <div className="profile-favorites-section">
+              <div className="profile-section-heading profile-favorites-heading">
+                <h3>{t('favoriteSeries')}</h3>
+                <span>{favorites.length}</span>
+              </div>
+              {favorites.length > 0 && series.some(item => favorites.includes(item.id)) ? (
+                <div className="profile-favorites-grid">
+                  {series.filter(item => favorites.includes(item.id)).map(item => (
+                    <article className="profile-favorite-card" key={item.id} onClick={() => void open(item)}>
+                      <div className="profile-favorite-poster">
+                        {item.poster ? <img src={item.poster} alt={item.title} /> : <div className="history-placeholder"><Film size={20} /></div>}
+                      </div>
+                      <b>{item.title}</b>
+                      <small>{item.genre}</small>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="profile-empty-history">
+                  <Bookmark size={24} />
+                  <p>{t('yourFavorites')}</p>
+                  <button onClick={() => setTab('Catalog')}>{t('browseCatalog')}</button>
+                </div>
+              )}
             </div>
 
             <div className="profile-section-heading history-heading">
@@ -3668,7 +3689,6 @@ export default function App() {
         {[
           { name: 'Home', label: t('home'), icon: Home },
           { name: 'Catalog', label: t('discover'), icon: Compass },
-          { name: 'Favorites', label: t('favorites'), icon: Bookmark },
           { name: 'Profile', label: t('profile'), icon: User }
         ].map(({ name, label, icon: Icon }) => (
           <button
