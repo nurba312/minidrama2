@@ -3393,6 +3393,13 @@ export default function App() {
                 <div className="admin-feature"><Play size={22} /><b>{adAdminData.summary.sample_size}</b><span>Показов в выборке</span></div>
                 <div className="admin-feature"><Users size={22} /><b>{adAdminData.summary.unique_users}</b><span>Уникальных зрителей</span></div>
               </div>
+              <h4>Оценка дохода по CPM</h4>
+              {(adAdminData.summary.estimated_cpm_revenue || []).length ? adAdminData.summary.estimated_cpm_revenue.map((item: any) => <div className="admin-list-row" key={item.currency}><b>{item.currency}</b><span>{Number(item.amount).toFixed(4)}</span></div>) : <p className="muted">Оценка появится после первых рекламных показов и настройки CPM-тарифов.</p>}
+              <p className="muted">Фиксированные тарифы кампаний отображаются отдельно и не считаются заработанными деньгами автоматически. Это расчётная оценка по установленным тарифам, не подтверждённая выплата.</p>
+              {(adAdminData.summary.fixed_campaign_rates_reference || []).length > 0 && <>
+                <h4>Фиксированные тарифы (справочно)</h4>
+                {adAdminData.summary.fixed_campaign_rates_reference.map((item: any) => <div className="admin-list-row" key={item.campaign_id}><b>Кампания #{item.campaign_id}</b><span>{item.rate} {item.currency}</span></div>)}
+              </>}
               <h4>По рекламным кампаниям</h4>
               {(adAdminData.summary.by_campaign || []).length ? adAdminData.summary.by_campaign.map((item: any) => <div className="admin-list-row" key={item.name}><b>{item.name}</b><span>{item.impressions} показов</span></div>) : <p className="muted">Пока нет показов.</p>}
               <h4>По странам</h4>
