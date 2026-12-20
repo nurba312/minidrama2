@@ -502,6 +502,50 @@ class PremiumGrantRequest(BaseModel):
     telegram_user_id: str
     plan_code: str
 
+class PremiumRevokeRequest(BaseModel):
+    subscription_id: int
+
+
+@app.post("/admin/premium/revoke")
+def admin_revoke_premium(
+    payload: PremiumRevokeRequest,
+    admin: dict = Depends(get_admin_user)
+):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    db = get_supabase()
+    now = datetime.now(timezone.utc)
+    try:
+        found = (
+            db.table("user_subscriptions")
+            .select("id,telegram_user_id,status,expires_at")
+            .eq("id", payload.subscription_id)
+            .limit(1)
+            .execute()
+        )
+        subscription = found.data[0] if found.data else None
+        if not subscription:
+            raise HTTPException(status_code=404, detail="Subscription not found")
+        if subscription["status"] != "active":
+            raise HTTPException(status_code=409, detail="Only active subscriptions can be revoked")
+        db.table("user_subscriptions").update({
+            "status": "revoked",
+            "updated_at": now.isoformat()
+        }).eq("id", payload.subscription_id).execute()
+        return {
+            "ok": True,
+            "subscription_id": payload.subscription_id,
+            "telegram_user_id": subscription["telegram_user_id"],
+            "status": "revoked"
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Premium revoke failed")
+        raise HTTPException(status_code=500, detail="Unable to revoke Premium")
+
+
+
 
 def add_calendar_months(value: datetime, months: int) -> datetime:
     month_index = value.month - 1 + months
