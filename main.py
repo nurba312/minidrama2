@@ -216,6 +216,124 @@ def get_telegram_user(
     return validate_telegram_init_data(init_data)
 
 
+# REGIONAL PRICING AND USER COUNTRY
+DEFAULT_REGION_CODE = "default"
+
+def get_user_region(db, user_id: str):
+    profile = (
+        db.table("user_region_profiles")
+        .select("country_code,region_code,country_source")
+        .eq("telegram_user_id", user_id)
+        .limit(1)
+        .execute()
+    )
+    row = profile.data[0] if profile.data else None
+    if row and row.get("region_code"):
+        return row
+    return {
+        "country_code": row.get("country_code") if row else None,
+        "region_code": DEFAULT_REGION_CODE,
+        "country_source": row.get("country_source", "suggested") if row else "suggested"
+    }
+
+
+class UserCountryUpdate(BaseModel):
+    country_code: str
+
+
+@app.get("/region/me")
+def region_me(user: dict = Depends(get_telegram_user)):
+    db = get_supabase()
+    user_id = str(user["id"])
+    try:
+        region = get_user_region(db, user_id)
+        group = (
+            db.table("regional_groups")
+            .select("region_code,name")
+            .eq("region_code", region["region_code"])
+            .limit(1)
+            .execute()
+        )
+        return {"ok": True, **region, "region": group.data[0] if group.data else None}
+    except Exception:
+        logger.exception("User region lookup failed")
+        raise HTTPException(status_code=500, detail="Unable to load user region")
+
+
+@app.put("/region/me")
+def update_user_region(payload: UserCountryUpdate, user: dict = Depends(get_telegram_user)):
+    country_code = payload.country_code.strip().upper()
+    if len(country_code) != 2 or not country_code.isalpha():
+        raise HTTPException(status_code=422, detail="Use a two-letter ISO country code")
+    db = get_supabase()
+    try:
+        mapping = (
+            db.table("region_country_map")
+            .select("region_code")
+            .eq("country_code", country_code)
+            .limit(1)
+            .execute()
+        )
+        region_code = mapping.data[0]["region_code"] if mapping.data else DEFAULT_REGION_CODE
+        row = {
+            "telegram_user_id": str(user["id"]),
+            "country_code": country_code,
+            "region_code": region_code,
+            "country_source": "user_selected",
+            "country_updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+        db.table("user_region_profiles").upsert(row, on_conflict="telegram_user_id").execute()
+        return {"ok": True, "country_code": country_code, "region_code": region_code}
+    except Exception:
+        logger.exception("User region update failed")
+        raise HTTPException(status_code=500, detail="Unable to update user region")
+
+
+@app.get("/admin/regional-pricing")
+def admin_get_regional_pricing(admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    db = get_supabase()
+    try:
+        groups = db.table("regional_groups").select("*").order("sort_order").execute().data or []
+        prices = db.table("regional_premium_prices").select("*").execute().data or []
+        countries = db.table("region_country_map").select("*").order("country_name").execute().data or []
+        ad_rates = db.table("regional_ad_rates").select("*").execute().data or []
+        return {"ok": True, "regions": groups, "premium_prices": prices, "countries": countries, "ad_rates": ad_rates}
+    except Exception:
+        logger.exception("Regional pricing lookup failed")
+        raise HTTPException(status_code=500, detail="Unable to load regional pricing")
+
+
+class RegionalPremiumPriceUpdate(BaseModel):
+    region_code: str
+    month_1: int
+    month_3: int
+    year_1: int
+
+
+@app.put("/admin/regional-pricing/premium")
+def admin_update_regional_premium_prices(payload: RegionalPremiumPriceUpdate, admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    if any(value < 0 or value > 100000000 for value in [payload.month_1, payload.month_3, payload.year_1]):
+        raise HTTPException(status_code=422, detail="Premium prices are outside the allowed range")
+    db = get_supabase()
+    try:
+        rows = [
+            {"region_code": payload.region_code, "plan_code": code, "amount_stars": amount,
+             "updated_at": datetime.now(timezone.utc).isoformat(), "updated_by": admin["id"]}
+            for code, amount in (("month_1", payload.month_1), ("month_3", payload.month_3), ("year_1", payload.year_1))
+        ]
+        db.table("regional_premium_prices").upsert(rows, on_conflict="region_code,plan_code").execute()
+        return {"ok": True, "region_code": payload.region_code,
+                "prices": {"month_1": payload.month_1, "month_3": payload.month_3, "year_1": payload.year_1}}
+    except Exception:
+        logger.exception("Regional Premium price update failed")
+        raise HTTPException(status_code=500, detail="Unable to save regional Premium prices")
+
+
 # ADMIN ACCESS CONTROL
 
 def get_admin_user(
@@ -312,14 +430,26 @@ def create_premium_invoice(
     db = get_supabase()
     user_id = str(user["id"])
     try:
+        region = get_user_region(db, user_id)
         price_result = (
-            db.table("premium_plan_prices")
+            db.table("regional_premium_prices")
             .select("amount_stars")
+            .eq("region_code", region["region_code"])
             .eq("plan_code", plan_code)
             .limit(1)
             .execute()
         )
         amount = int(price_result.data[0]["amount_stars"]) if price_result.data else 0
+        if amount <= 0 and region["region_code"] != DEFAULT_REGION_CODE:
+            fallback = (
+                db.table("regional_premium_prices")
+                .select("amount_stars")
+                .eq("region_code", DEFAULT_REGION_CODE)
+                .eq("plan_code", plan_code)
+                .limit(1)
+                .execute()
+            )
+            amount = int(fallback.data[0]["amount_stars"]) if fallback.data else 0
     except Exception:
         logger.exception("Premium plan price lookup failed")
         raise HTTPException(status_code=503, detail="Premium pricing is unavailable")
@@ -332,7 +462,9 @@ def create_premium_invoice(
             "status": "pending",
             "payment_provider": "telegram_stars",
             "total_amount": amount,
-            "currency": "XTR"
+            "currency": "XTR",
+            "country_code": region.get("country_code"),
+            "region_code": region["region_code"]
         }).execute()
         if not pending.data:
             raise RuntimeError("Pending subscription was not created")
@@ -470,20 +602,25 @@ def premium_me(user: dict = Depends(get_telegram_user)):
             .execute()
         )
         subscription = result.data[0] if result.data else None
+        region = get_user_region(db, user_id)
         price_result = (
-            db.table("premium_plan_prices")
+            db.table("regional_premium_prices")
             .select("plan_code,amount_stars")
+            .eq("region_code", region["region_code"])
             .execute()
         )
         prices = {
             item["plan_code"]: int(item["amount_stars"])
             for item in (price_result.data or [])
         }
+        group_result = db.table("regional_groups").select("name").eq("region_code", region["region_code"]).limit(1).execute()
+        region_name = group_result.data[0]["name"] if group_result.data else "Other countries"
         return {
             "ok": True,
             "is_premium": subscription is not None,
             "subscription": subscription,
-            "prices": prices
+            "prices": prices,
+            "region": {"country_code": region.get("country_code"), "region_code": region["region_code"], "name": region_name}
         }
     except Exception:
         logger.exception("Premium status lookup failed")
