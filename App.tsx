@@ -55,6 +55,7 @@ const supportedLanguages: Array<{ code: AppLanguage; label: string; nativeName: 
 
 const translations: Record<AppLanguage, Record<string, string>> = {
   ky: {
+    allGenres: 'Баары', genreDrama: 'Драма', genreHorror: 'Коркунуч',
     home: 'Башкы бет', discover: 'Издөө', favorites: 'Тандалгандар', profile: 'Профиль',
     language: 'Тиркеме тили', guest: 'Конок көрүүчү', personalSpace: 'Сиздин жеке драма мейкиндигиңиз',
     verified: 'Telegram аккаунту ырасталды', verifying: 'Telegram аккаунту текшерилүүдө...',
@@ -75,6 +76,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     maintenance: 'Техникалык тейлөө', backLater: 'Сураныч, кийинчерээк келиңиз. Түшүнгөнүңүз үчүн рахмат.'
   },
   ru: {
+    allGenres: 'Все', genreDrama: 'Драма', genreHorror: 'Ужасы',
     home: 'Главная', discover: 'Обзор', favorites: 'Избранное', profile: 'Профиль',
     language: 'Язык приложения', guest: 'Гость', personalSpace: 'Ваше личное пространство MiniDrama',
     verified: 'Аккаунт Telegram подтверждён', verifying: 'Проверяем аккаунт Telegram...',
@@ -95,6 +97,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     maintenance: 'Техническое обслуживание', backLater: 'Пожалуйста, вернитесь позже. Спасибо за понимание.'
   },
   en: {
+    allGenres: 'All', genreDrama: 'Drama', genreHorror: 'Horror',
     home: 'Home', discover: 'Discover', favorites: 'Favorites', profile: 'Profile',
     language: 'App language', guest: 'Guest viewer', personalSpace: 'Your personal drama space',
     verified: 'Telegram account verified', verifying: 'Verifying Telegram account...',
@@ -115,6 +118,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     maintenance: 'Under maintenance', backLater: 'Please come back later. Thank you for understanding.'
   },
   fr: {
+    allGenres: 'Tout', genreDrama: 'Drame', genreHorror: 'Horreur',
     home: 'Accueil', discover: 'Découvrir', favorites: 'Favoris', profile: 'Profil',
     language: 'Langue de l’application', guest: 'Visiteur', personalSpace: 'Votre espace drama personnel',
     verified: 'Compte Telegram vérifié', verifying: 'Vérification du compte Telegram...',
@@ -135,6 +139,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     maintenance: 'Maintenance', backLater: 'Veuillez revenir plus tard. Merci de votre compréhension.'
   },
   es: {
+    allGenres: 'Todos', genreDrama: 'Drama', genreHorror: 'Terror',
     home: 'Inicio', discover: 'Explorar', favorites: 'Favoritos', profile: 'Perfil',
     language: 'Idioma de la aplicación', guest: 'Usuario invitado', personalSpace: 'Tu espacio personal de dramas',
     verified: 'Cuenta de Telegram verificada', verifying: 'Verificando cuenta de Telegram...',
@@ -750,6 +755,13 @@ export default function App() {
   const [tab, setTab] = useState('Home');
   const [appLanguage, setAppLanguage] = useState<AppLanguage>(detectAppLanguage);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
+  const displayGenre = (value: string) => {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'all') return t('allGenres');
+    if (normalized === 'drama') return t('genreDrama');
+    if (normalized === 'horror') return t('genreHorror');
+    return value;
+  };
   const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || episodeTranslations.en[key] || key;
   const changeAppLanguage = (language: AppLanguage) => {
     setAppLanguage(language);
@@ -3163,7 +3175,7 @@ export default function App() {
                   className={genre === g ? 'active' : ''}
                   onClick={() => setGenre(g)}
                 >
-                  {g}
+                  {displayGenre(g)}
                 </button>
               ))}
             </div>
