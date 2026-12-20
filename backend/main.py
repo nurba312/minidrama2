@@ -8,7 +8,7 @@ import urllib.request
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 from urllib.parse import parse_qsl
-from fastapi import FastAPI, Header, HTTPException, Depends
+from fastapi import FastAPI, Header, HTTPException, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from supabase import create_client, Client
@@ -1754,6 +1754,270 @@ def get_watch_history(
             detail="Unable to load watch history"
         )
 
+# REGIONAL PRICING AND USER COUNTRY
+DEFAULT_REGION_CODE = "default"
+
+def get_user_region(db, user_id: str, request: Request | None = None):
+    """
+    Resolve Premium pricing from the Vercel edge country header only.
+    User-editable profile values are never trusted for pricing.
+    Unavailable or unmapped countries use the default region.
+    """
+    detected_country = None
+    if request is not None:
+        candidate = (request.headers.get("x-vercel-ip-country") or "").strip().upper()
+        if len(candidate) == 2 and candidate.isalpha() and candidate != "XX":
+            detected_country = candidate
+
+    region_code = DEFAULT_REGION_CODE
+    if detected_country:
+        mapped = (
+            db.table("region_country_map")
+            .select("region_code")
+            .eq("country_code", detected_country)
+            .limit(1)
+            .execute()
+        )
+        if mapped.data:
+            region_code = mapped.data[0]["region_code"]
+        else:
+            detected_country = None
+
+    resolved = {
+        "country_code": detected_country,
+        "region_code": region_code,
+        "country_source": "vercel_ip" if detected_country else "default"
+    }
+    # Snapshot for display/analytics only. It is never read to set prices.
+    db.table("user_region_profiles").upsert({
+        "telegram_user_id": user_id,
+        **resolved,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }, on_conflict="telegram_user_id").execute()
+    return resolved
+
+class UserCountryUpdate(BaseModel):
+    country_code: str
+
+
+@app.get("/region/me")
+def region_me(request: Request, user: dict = Depends(get_telegram_user)):
+    db = get_supabase()
+    user_id = str(user["id"])
+    try:
+        region = get_user_region(db, user_id, request)
+        group = (
+            db.table("regional_groups")
+            .select("region_code,name")
+            .eq("region_code", region["region_code"])
+            .limit(1)
+            .execute()
+        )
+        return {"ok": True, **region, "region": group.data[0] if group.data else None}
+    except Exception:
+        logger.exception("User region lookup failed")
+        raise HTTPException(status_code=500, detail="Unable to load user region")
+
+
+@app.put("/region/me")
+def update_user_region(payload: UserCountryUpdate, request: Request, user: dict = Depends(get_telegram_user)):
+    # Validate the UI preference, but never use it to determine pricing.
+    country_code = payload.country_code.strip().upper()
+    if len(country_code) != 2 or not country_code.isalpha():
+        raise HTTPException(status_code=422, detail="Use a two-letter ISO country code")
+    db = get_supabase()
+    try:
+        region = get_user_region(db, str(user["id"]), request)
+        group = (
+            db.table("regional_groups")
+            .select("region_code,name")
+            .eq("region_code", region["region_code"])
+            .limit(1)
+            .execute()
+        )
+        return {
+            "ok": True,
+            **region,
+            "region": group.data[0] if group.data else None,
+            "pricing_country_locked": True
+        }
+    except Exception:
+        logger.exception("Unable to resolve server pricing region")
+        raise HTTPException(status_code=500, detail="Unable to resolve server pricing region")
+
+
+@app.get("/admin/regional-pricing")
+def admin_get_regional_pricing(admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    db = get_supabase()
+    try:
+        groups = db.table("regional_groups").select("*").order("sort_order").execute().data or []
+        prices = db.table("regional_premium_prices").select("*").execute().data or []
+        countries = db.table("region_country_map").select("*").order("country_name").execute().data or []
+        ad_rates = db.table("regional_ad_rates").select("*").execute().data or []
+        country_ad_rates = db.table("country_ad_rates").select("*").execute().data or []
+        return {"ok": True, "regions": groups, "premium_prices": prices, "countries": countries, "ad_rates": ad_rates, "country_ad_rates": country_ad_rates}
+    except Exception:
+        logger.exception("Regional pricing lookup failed")
+        raise HTTPException(status_code=500, detail="Unable to load regional pricing")
+
+
+class RegionalPremiumPriceUpdate(BaseModel):
+    region_code: str
+    month_1: int
+    month_3: int
+    year_1: int
+
+
+class RegionalAdRateUpdate(BaseModel):
+    region_code: str
+    pricing_model: str = "cpm"
+    rate_per_1000_impressions: float | None = None
+    fixed_campaign_rate: float | None = None
+    currency: str = "USD"
+
+
+class CountryAdRateUpdate(BaseModel):
+    country_code: str
+    pricing_model: str = "cpm"
+    rate_per_1000_impressions: float | None = None
+    fixed_campaign_rate: float | None = None
+    currency: str = "USD"
+
+
+@app.put("/admin/regional-pricing/ads/country")
+def admin_update_country_ad_rate(payload: CountryAdRateUpdate, admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    country_code = payload.country_code.strip().upper()
+    if len(country_code) != 2 or not country_code.isalpha():
+        raise HTTPException(status_code=422, detail="Use a two-letter ISO country code")
+    if payload.pricing_model not in ("cpm", "fixed_campaign") or payload.currency not in ("USD", "EUR"):
+        raise HTTPException(status_code=422, detail="Unsupported advertising pricing model or currency")
+    for amount in (payload.rate_per_1000_impressions, payload.fixed_campaign_rate):
+        if amount is not None and (amount < 0 or amount > 100000000):
+            raise HTTPException(status_code=422, detail="Advertising rate is outside the allowed range")
+    db = get_supabase()
+    try:
+        row = {
+            "country_code": country_code,
+            "pricing_model": payload.pricing_model,
+            "rate_per_1000_impressions": payload.rate_per_1000_impressions,
+            "fixed_campaign_rate": payload.fixed_campaign_rate,
+            "currency": payload.currency,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_by": admin["id"]
+        }
+        db.table("country_ad_rates").upsert(row, on_conflict="country_code").execute()
+        return {"ok": True, "rate": row}
+    except Exception:
+        logger.exception("Country advertising rate update failed")
+        raise HTTPException(status_code=500, detail="Unable to save country advertising rate")
+
+
+@app.put("/admin/regional-pricing/ads")
+def admin_update_regional_ad_rate(payload: RegionalAdRateUpdate, admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    if payload.pricing_model not in ("cpm", "fixed_campaign") or payload.currency not in ("USD", "EUR"):
+        raise HTTPException(status_code=422, detail="Unsupported advertising pricing model or currency")
+    for amount in (payload.rate_per_1000_impressions, payload.fixed_campaign_rate):
+        if amount is not None and (amount < 0 or amount > 100000000):
+            raise HTTPException(status_code=422, detail="Advertising rate is outside the allowed range")
+    db = get_supabase()
+    try:
+        row = {
+            "region_code": payload.region_code,
+            "pricing_model": payload.pricing_model,
+            "rate_per_1000_impressions": payload.rate_per_1000_impressions,
+            "fixed_campaign_rate": payload.fixed_campaign_rate,
+            "currency": payload.currency,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_by": admin["id"]
+        }
+        db.table("regional_ad_rates").upsert(row, on_conflict="region_code").execute()
+        return {"ok": True, "rate": row}
+    except Exception:
+        logger.exception("Regional advertising rate update failed")
+        raise HTTPException(status_code=500, detail="Unable to save regional advertising rate")
+
+
+@app.put("/admin/regional-pricing/premium")
+def admin_update_regional_premium_prices(payload: RegionalPremiumPriceUpdate, admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    if any(value < 0 or value > 100000000 for value in [payload.month_1, payload.month_3, payload.year_1]):
+        raise HTTPException(status_code=422, detail="Premium prices are outside the allowed range")
+    db = get_supabase()
+    try:
+        rows = [
+            {"region_code": payload.region_code, "plan_code": code, "amount_stars": amount,
+             "updated_at": datetime.now(timezone.utc).isoformat(), "updated_by": admin["id"]}
+            for code, amount in (("month_1", payload.month_1), ("month_3", payload.month_3), ("year_1", payload.year_1))
+        ]
+        db.table("regional_premium_prices").upsert(rows, on_conflict="region_code,plan_code").execute()
+        return {"ok": True, "region_code": payload.region_code,
+                "prices": {"month_1": payload.month_1, "month_3": payload.month_3, "year_1": payload.year_1}}
+    except Exception:
+        logger.exception("Regional Premium price update failed")
+        raise HTTPException(status_code=500, detail="Unable to save regional Premium prices")
+
+
+
+
+
+# PREMIUM SUBSCRIPTIONS
+
+@app.get("/premium/me")
+def premium_me(request: Request, user: dict = Depends(get_telegram_user)):
+    """Return the authenticated user's current Premium entitlement."""
+    db = get_supabase()
+    user_id = str(user["id"])
+    now = datetime.now(timezone.utc).isoformat()
+
+    try:
+        result = (
+            db.table("user_subscriptions")
+            .select("id,plan_code,status,started_at,expires_at")
+            .eq("telegram_user_id", user_id)
+            .eq("status", "active")
+            .gt("expires_at", now)
+            .order("expires_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        subscription = result.data[0] if result.data else None
+        region = get_user_region(db, user_id, request)
+        price_result = (
+            db.table("regional_premium_prices")
+            .select("plan_code,amount_stars")
+            .eq("region_code", region["region_code"])
+            .execute()
+        )
+        prices = {
+            item["plan_code"]: int(item["amount_stars"])
+            for item in (price_result.data or [])
+        }
+        group_result = db.table("regional_groups").select("name").eq("region_code", region["region_code"]).limit(1).execute()
+        region_name = group_result.data[0]["name"] if group_result.data else "Other countries"
+        return {
+            "ok": True,
+            "is_premium": subscription is not None,
+            "subscription": subscription,
+            "prices": prices,
+            "region": {"country_code": region.get("country_code"), "region_code": region["region_code"], "name": region_name}
+        }
+    except Exception:
+        logger.exception("Premium status lookup failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load Premium status"
+        )
+
+
+
+
 # TELEGRAM BOT WEBHOOK
 TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
 MINIDRAMA_WEBAPP_URL = os.getenv(
@@ -1890,7 +2154,28 @@ def setup_telegram_webhook(setup_key: str = ""):
     if not result:
         raise HTTPException(status_code=502, detail="Telegram webhook setup failed")
 
-    return {"ok": True, "webhook_url": webhook_url, "telegram": result.get("description", "Webhook configured")}
+    commands = [
+        {"command": "start", "description": "Открыть MiniDrama"},
+        {"command": "menu", "description": "Главное меню"},
+        {"command": "help", "description": "Помощь"},
+        {"command": "language", "description": "Выбрать язык"}
+    ]
+    commands_result = telegram_api("setMyCommands", {"commands": commands})
+    menu_result = telegram_api("setChatMenuButton", {
+        "menu_button": {
+            "type": "web_app",
+            "text": "Открыть MiniDrama",
+            "web_app": {"url": MINIDRAMA_WEBAPP_URL}
+        }
+    })
+
+    return {
+        "ok": True,
+        "webhook_url": webhook_url,
+        "commands_configured": bool(commands_result),
+        "menu_button_configured": bool(menu_result),
+        "telegram": result.get("description", "Webhook configured")
+    }
 
 
 @app.post("/telegram/webhook")
