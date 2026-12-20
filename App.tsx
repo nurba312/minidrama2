@@ -973,6 +973,9 @@ export default function App() {
 
   const [adminFormMessage, setAdminFormMessage] = useState('');
 
+  const [premiumStatus, setPremiumStatus] = useState<any>(null);
+  const [premiumLoading, setPremiumLoading] = useState(false);
+  const [premiumPurchaseError, setPremiumPurchaseError] = useState('');
   // PREMIUM AND AD MANAGEMENT (OWNER ONLY)
   const [premiumAdminData, setPremiumAdminData] = useState<any>(null);
   const [premiumAdminLoading, setPremiumAdminLoading] = useState(false);
@@ -1058,6 +1061,26 @@ export default function App() {
     return result;
   };
 
+  const refreshPremiumStatus = async () => {
+    try { setPremiumStatus(await apiRequest('/premium/me')); }
+    catch (error) { console.error('Premium status check failed', error); }
+  };
+
+  const startPremiumPurchase = async (planCode: 'month_1' | 'month_3' | 'year_1') => {
+    setPremiumLoading(true); setPremiumPurchaseError('');
+    try {
+      const result = await apiRequest('/premium/invoice', { method: 'POST', body: JSON.stringify({ plan_code: planCode }) });
+      const webApp = window.Telegram?.WebApp;
+      if (webApp?.openInvoice) {
+        webApp.openInvoice(result.invoice_url, (status: string) => {
+          if (status === 'paid') void refreshPremiumStatus();
+        });
+      } else if (result.invoice_url) {
+        window.open(result.invoice_url, '_blank', 'noopener,noreferrer');
+      }
+    } catch (error: any) { setPremiumPurchaseError(error.message || 'Не удалось создать счёт'); }
+    finally { setPremiumLoading(false); }
+  };
   const openPremiumManagement = async () => {
     setAdminSection('premium'); setPremiumAdminLoading(true); setPremiumAdminError('');
     try { setPremiumAdminData(await apiRequest('/admin/premium')); }
@@ -1073,6 +1096,9 @@ export default function App() {
     } catch (error: any) { setAdAdminError(error.message || 'Не удалось загрузить рекламу'); }
     finally { setAdAdminLoading(false); }
   };
+  useEffect(() => {
+    if (authStatus === 'verified') void refreshPremiumStatus();
+  }, [authStatus]);
   // PUBLIC ANNOUNCEMENTS: load published announcements and refresh scheduled visibility.
   useEffect(() => {
     let active = true;
@@ -3335,19 +3361,15 @@ export default function App() {
             <Crown />
             <div>
               <b>{t('premium')}</b>
-              <span>
-                {t('premiumDescription')}
-              </span>
+              <span>{premiumStatus?.is_premium ? `Premium активен до ${premiumStatus.subscription?.expires_at ? new Date(premiumStatus.subscription.expires_at).toLocaleDateString() : ''}` : t('premiumDescription')}</span>
             </div>
-
-            <button
-              onClick={() =>
-                alert(t('paymentsLater'))
-              }
-            >
-              {t('explore')}
-            </button>
+            {premiumStatus?.is_premium ? <span className="premium-active-label">АКТИВЕН</span> : <div className="premium-plan-actions">
+              <button disabled={premiumLoading} onClick={() => void startPremiumPurchase('month_1')}>1 месяц</button>
+              <button disabled={premiumLoading} onClick={() => void startPremiumPurchase('month_3')}>3 месяца</button>
+              <button disabled={premiumLoading} onClick={() => void startPremiumPurchase('year_1')}>12 месяцев</button>
+            </div>}
           </div>
+          {premiumPurchaseError && <p className="admin-message error">{premiumPurchaseError}</p>}
 
           {adminChecking && (
             <p className="muted">{t('checkingAdmin')}</p>
