@@ -3407,9 +3407,9 @@ export default function App() {
               <span>{premiumStatus?.is_premium ? `Premium активен до ${premiumStatus.subscription?.expires_at ? new Date(premiumStatus.subscription.expires_at).toLocaleDateString() : ''}` : t('premiumDescription')}</span>
             </div>
             {premiumStatus?.is_premium ? <span className="premium-active-label">АКТИВЕН</span> : <div className="premium-plan-actions">
-              <button disabled={premiumLoading} onClick={() => void startPremiumPurchase('month_1')}>1 месяц</button>
-              <button disabled={premiumLoading} onClick={() => void startPremiumPurchase('month_3')}>3 месяца</button>
-              <button disabled={premiumLoading} onClick={() => void startPremiumPurchase('year_1')}>12 месяцев</button>
+              <button disabled={premiumLoading || !(premiumStatus?.prices?.month_1 > 0)} onClick={() => void startPremiumPurchase('month_1')}>1 месяц · {premiumStatus?.prices?.month_1 > 0 ? `${premiumStatus.prices.month_1} ⭐` : 'Скоро'}</button>
+              <button disabled={premiumLoading || !(premiumStatus?.prices?.month_3 > 0)} onClick={() => void startPremiumPurchase('month_3')}>3 месяца · {premiumStatus?.prices?.month_3 > 0 ? `${premiumStatus.prices.month_3} ⭐` : 'Скоро'}</button>
+              <button disabled={premiumLoading || !(premiumStatus?.prices?.year_1 > 0)} onClick={() => void startPremiumPurchase('year_1')}>12 месяцев · {premiumStatus?.prices?.year_1 > 0 ? `${premiumStatus.prices.year_1} ⭐` : 'Скоро'}</button>
             </div>}
           </div>
           {premiumPurchaseError && <p className="admin-message error">{premiumPurchaseError}</p>}
