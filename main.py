@@ -1193,12 +1193,6 @@ def get_next_ad(
         )
         last_impression = last_impression_result.data[0] if last_impression_result.data else None
 
-        # Prevent a repeated request for the same episode from showing another ad.
-        if last_impression and (
-            str(last_impression.get("series_id")) == str(payload.series_id)
-            and int(last_impression.get("episode_number") or 0) == payload.episode_number
-        ):
-            return {"ok": True, "ad": None, "reason": "already_shown"}
 
         plays_query = (
             db.table("video_play_events")
@@ -1281,13 +1275,16 @@ def get_next_ad(
         ))
         selected = eligible[0]
 
-        db.table("ad_impressions").insert({
-            "ad_id": selected["id"],
-            "telegram_user_id": user_id,
-            "series_id": str(payload.series_id),
-            "episode_number": payload.episode_number,
-            "shown_at": now_iso
+        recorded = db.rpc("record_ad_impression_once", {
+            "p_ad_id": selected["id"],
+            "p_telegram_user_id": user_id,
+            "p_series_id": str(payload.series_id),
+            "p_episode_number": payload.episode_number,
+            "p_shown_at": now_iso
         }).execute()
+
+        if not recorded.data:
+            return {"ok": True, "ad": None, "reason": "already_shown"}
 
         return {
             "ok": True,
