@@ -56,7 +56,7 @@ const supportedLanguages: Array<{ code: AppLanguage; label: string; nativeName: 
 const translations: Record<AppLanguage, Record<string, string>> = {
   ky: {
     allGenres: 'Баары', genreDrama: 'Драма', genreHorror: 'Коркунуч',
-    home: 'Башкы бет', discover: 'Издөө', favorites: 'Тандалгандар', profile: 'Профиль',
+    home: 'Башкы бет', discover: 'Каталог', favorites: 'Тандалгандар', profile: 'Профиль',
     language: 'Тиркеме тили', guest: 'Конок көрүүчү', personalSpace: 'Сиздин жеке драма мейкиндигиңиз',
     verified: 'Telegram аккаунту ырасталды', verifying: 'Telegram аккаунту текшерилүүдө...',
     verifyFailed: 'Telegram текшерүүсү ишке ашкан жок. MiniDrama тиркемесин Telegram аркылуу кайра ачыңыз.',
@@ -77,7 +77,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
   },
   ru: {
     allGenres: 'Все', genreDrama: 'Драма', genreHorror: 'Ужасы',
-    home: 'Главная', discover: 'Обзор', favorites: 'Избранное', profile: 'Профиль',
+    home: 'Главная', discover: 'Каталог', favorites: 'Избранное', profile: 'Профиль',
     language: 'Язык приложения', guest: 'Гость', personalSpace: 'Ваше личное пространство MiniDrama',
     verified: 'Аккаунт Telegram подтверждён', verifying: 'Проверяем аккаунт Telegram...',
     verifyFailed: 'Не удалось проверить Telegram. Откройте MiniDrama повторно через Telegram.',
@@ -98,7 +98,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
   },
   en: {
     allGenres: 'All', genreDrama: 'Drama', genreHorror: 'Horror',
-    home: 'Home', discover: 'Discover', favorites: 'Favorites', profile: 'Profile',
+    home: 'Home', discover: 'Catalog', favorites: 'Favorites', profile: 'Profile',
     language: 'App language', guest: 'Guest viewer', personalSpace: 'Your personal drama space',
     verified: 'Telegram account verified', verifying: 'Verifying Telegram account...',
     verifyFailed: 'Telegram verification failed. Reopen MiniDrama through Telegram.',
@@ -119,7 +119,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
   },
   fr: {
     allGenres: 'Tout', genreDrama: 'Drame', genreHorror: 'Horreur',
-    home: 'Accueil', discover: 'Découvrir', favorites: 'Favoris', profile: 'Profil',
+    home: 'Accueil', discover: 'Catalogue', favorites: 'Favoris', profile: 'Profil',
     language: 'Langue de l’application', guest: 'Visiteur', personalSpace: 'Votre espace drama personnel',
     verified: 'Compte Telegram vérifié', verifying: 'Vérification du compte Telegram...',
     verifyFailed: 'Échec de la vérification Telegram. Rouvrez MiniDrama depuis Telegram.',
@@ -140,7 +140,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
   },
   es: {
     allGenres: 'Todos', genreDrama: 'Drama', genreHorror: 'Terror',
-    home: 'Inicio', discover: 'Explorar', favorites: 'Favoritos', profile: 'Perfil',
+    home: 'Inicio', discover: 'Catálogo', favorites: 'Favoritos', profile: 'Perfil',
     language: 'Idioma de la aplicación', guest: 'Usuario invitado', personalSpace: 'Tu espacio personal de dramas',
     verified: 'Cuenta de Telegram verificada', verifying: 'Verificando cuenta de Telegram...',
     verifyFailed: 'No se pudo verificar Telegram. Vuelve a abrir MiniDrama desde Telegram.',
@@ -240,7 +240,7 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     premiumTag: 'ПРЕМИУМ', removeFavoriteLabel: 'Тандалгандардан алып салуу', saveFavoriteLabel: 'Тандалгандарга кошуу',
     adminError: 'Администратор катасы', paymentsLater: 'Төлөмдөр кийинки иштеп чыгуу этабында кошулат.',
     premiumCheckout: 'Premium төлөмү Telegram Stars аркылуу жеткиликтүү болот.',
-    selectedForYou: 'СИЗ ҮЧҮН ТАНДАЛДЫ', selectedEpisodes: 'ЭПИЗОД'
+    selectedForYou: 'СИЗ ҮЧҮН ТАНДАЛДЫ', allSeries: 'Бардык сериалдар', selectedEpisodes: 'ЭПИЗОД'
   },
   ru: {
     watchedEpisodes: 'Просмотренные эпизоды и настройки аккаунта будут отображаться здесь.',
@@ -248,7 +248,7 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     premiumTag: 'ПРЕМИУМ', removeFavoriteLabel: 'Убрать из избранного', saveFavoriteLabel: 'Добавить в избранное',
     adminError: 'Ошибка администратора', paymentsLater: 'Платежи будут подключены на следующем этапе разработки.',
     premiumCheckout: 'Оплата Premium будет доступна через Telegram Stars.',
-    selectedForYou: 'ПОДОБРАНО ДЛЯ ВАС', selectedEpisodes: 'ЭПИЗОДОВ'
+    selectedForYou: 'ПОДОБРАНО ДЛЯ ВАС', allSeries: 'Все сериалы', selectedEpisodes: 'ЭПИЗОДОВ'
   },
   en: {
     watchedEpisodes: 'Watched episodes and account settings will appear here.',
@@ -256,7 +256,7 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     premiumTag: 'PREMIUM', removeFavoriteLabel: 'Remove from favorites', saveFavoriteLabel: 'Save to favorites',
     adminError: 'Admin error', paymentsLater: 'Payments will be connected in the next development stage.',
     premiumCheckout: 'Premium checkout will be available with Telegram Stars.',
-    selectedForYou: 'HANDPICKED FOR YOU', selectedEpisodes: 'EPISODES'
+    selectedForYou: 'HANDPICKED FOR YOU', allSeries: 'All series', selectedEpisodes: 'EPISODES'
   },
   fr: {
     watchedEpisodes: 'Les épisodes regardés et les paramètres du compte apparaîtront ici.',
@@ -264,7 +264,7 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     premiumTag: 'PREMIUM', removeFavoriteLabel: 'Retirer des favoris', saveFavoriteLabel: 'Ajouter aux favoris',
     adminError: 'Erreur administrateur', paymentsLater: 'Les paiements seront connectés lors de la prochaine étape de développement.',
     premiumCheckout: 'Le paiement Premium sera disponible avec Telegram Stars.',
-    selectedForYou: 'SÉLECTIONNÉ POUR VOUS', selectedEpisodes: 'ÉPISODES'
+    selectedForYou: 'SÉLECTIONNÉ POUR VOUS', allSeries: 'Toutes les séries', selectedEpisodes: 'ÉPISODES'
   },
   es: {
     watchedEpisodes: 'Los episodios vistos y la configuración de la cuenta aparecerán aquí.',
@@ -272,7 +272,7 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     premiumTag: 'PREMIUM', removeFavoriteLabel: 'Quitar de favoritos', saveFavoriteLabel: 'Guardar en favoritos',
     adminError: 'Error de administrador', paymentsLater: 'Los pagos se conectarán en la siguiente etapa de desarrollo.',
     premiumCheckout: 'El pago Premium estará disponible con Telegram Stars.',
-    selectedForYou: 'SELECCIONADO PARA TI', selectedEpisodes: 'EPISODIOS'
+    selectedForYou: 'SELECCIONADO PARA TI', allSeries: 'Todas las series', selectedEpisodes: 'EPISODIOS'
   }
 };
 
@@ -2990,7 +2990,7 @@ export default function App() {
     <div className="app">
       <header>
         <div className="brand">
-          <div className="brand-mark">M</div>
+          <div className="brand-mark"><img src="/minidrama-logo.svg" alt="MiniDrama" /></div>
           <div>
             <b>MINIDRAMA</b>
             <small>SHORT STORIES. BIG EMOTIONS.</small>
@@ -3103,7 +3103,7 @@ export default function App() {
         </section>
       ) : (
         <>
-          <section className="hero">
+          {tab === 'Home' && <section className="hero">
             <div className="hero-copy">
               <span className="eyebrow">{t('featured')}</span>
 
@@ -3123,9 +3123,9 @@ export default function App() {
             </div>
 
             {series[0]?.poster && <img src={series[0].poster} alt="" />}
-          </section>
+          </section>}
 
-          {publicAnnouncements.length > 0 && (
+          {tab === 'Home' && publicAnnouncements.length > 0 && (
             <section className="content" style={{ paddingBottom: 0 }}>
               <div className="section-head">
                 <div>
@@ -3152,8 +3152,8 @@ export default function App() {
           <section className="content">
             <div className="section-head">
               <div>
-                <span className="eyebrow">{t('selectedForYou')}</span>
-                <h2>{tab === 'Favorites' ? t('watchlist') : t('trending')}</h2>
+                <span className="eyebrow">{tab === 'Catalog' ? t('discover') : t('selectedForYou')}</span>
+                <h2>{tab === 'Favorites' ? t('watchlist') : tab === 'Catalog' ? t('allSeries') : t('trending')}</h2>
               </div>
 
               <span className="count">{shown.length}</span>
@@ -3269,7 +3269,7 @@ export default function App() {
       <nav>
         {[
           { name: 'Home', label: t('home'), icon: Home },
-          { name: 'Discover', label: t('discover'), icon: Compass },
+          { name: 'Catalog', label: t('discover'), icon: Compass },
           { name: 'Favorites', label: t('favorites'), icon: Bookmark },
           { name: 'Profile', label: t('profile'), icon: User }
         ].map(({ name, label, icon: Icon }) => (
@@ -3277,7 +3277,7 @@ export default function App() {
             key={name}
             className={tab === name ? 'nav-active' : ''}
             onClick={() => {
-              setTab(name === 'Discover' ? 'Home' : name);
+              setTab(name);
               setAdminSection('main');
               setGenre('All');
               setQuery('');
