@@ -305,7 +305,7 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     newReleasesShelf: 'ЖАҢЫ СЕРИАЛДАР',
     popularNowShelf: 'АЗЫР ПОПУЛЯРДУУ',
     topRatedTitle: 'Жогорку рейтинг',
-    newReleasesTitle: 'Жаңы сериалдар'
+    newReleasesTitle: 'Жаңы сериалдар',
     myLibrary: 'Менин китепканам',
     favoriteSeries: 'Тандалган сериалдар',
     watchHistory: 'Көрүү тарыхы',
@@ -327,7 +327,7 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     newReleasesShelf: 'СВЕЖИЕ ПРЕМЬЕРЫ',
     popularNowShelf: 'СЕЙЧАС СМОТРЯТ',
     topRatedTitle: 'Высокий рейтинг',
-    newReleasesTitle: 'Новинки'
+    newReleasesTitle: 'Новинки',
     myLibrary: 'Моя библиотека',
     favoriteSeries: 'Избранные сериалы',
     watchHistory: 'История просмотров',
@@ -349,7 +349,7 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     newReleasesShelf: 'FRESH RELEASES',
     popularNowShelf: 'TRENDING NOW',
     topRatedTitle: 'Top rated',
-    newReleasesTitle: 'New releases'
+    newReleasesTitle: 'New releases',
     myLibrary: 'My library',
     favoriteSeries: 'Favorite series',
     watchHistory: 'Watch history',
@@ -371,7 +371,7 @@ const homeProfileTranslations: Record<AppLanguage, Record<string, string>> = {
     newReleasesShelf: 'NOUVEAUTÉS',
     popularNowShelf: 'TENDANCE',
     topRatedTitle: 'Les mieux notées',
-    newReleasesTitle: 'Nouveautés'
+    newReleasesTitle: 'Nouveautés',
     myLibrary: 'Ma bibliothèque',
     favoriteSeries: 'Séries favorites',
     watchHistory: 'Historique',
@@ -455,7 +455,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     newReleasesShelf: 'ESTRENOS RECIENTES',
     popularNowShelf: 'TENDENCIAS',
     topRatedTitle: 'Mejor valoradas',
-    newReleasesTitle: 'Novedades'
+    newReleasesTitle: 'Novedades',
     myLibrary: 'Mi biblioteca',
     favoriteSeries: 'Series favoritas',
     watchHistory: 'Historial',
