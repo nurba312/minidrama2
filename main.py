@@ -386,7 +386,8 @@ def admin_get_regional_pricing(admin: dict = Depends(get_admin_user)):
         prices = db.table("regional_premium_prices").select("*").execute().data or []
         countries = db.table("region_country_map").select("*").order("country_name").execute().data or []
         ad_rates = db.table("regional_ad_rates").select("*").execute().data or []
-        return {"ok": True, "regions": groups, "premium_prices": prices, "countries": countries, "ad_rates": ad_rates}
+        country_ad_rates = db.table("country_ad_rates").select("*").execute().data or []
+        return {"ok": True, "regions": groups, "premium_prices": prices, "countries": countries, "ad_rates": ad_rates, "country_ad_rates": country_ad_rates}
     except Exception:
         logger.exception("Regional pricing lookup failed")
         raise HTTPException(status_code=500, detail="Unable to load regional pricing")
@@ -405,6 +406,44 @@ class RegionalAdRateUpdate(BaseModel):
     rate_per_1000_impressions: float | None = None
     fixed_campaign_rate: float | None = None
     currency: str = "USD"
+
+
+class CountryAdRateUpdate(BaseModel):
+    country_code: str
+    pricing_model: str = "cpm"
+    rate_per_1000_impressions: float | None = None
+    fixed_campaign_rate: float | None = None
+    currency: str = "USD"
+
+
+@app.put("/admin/regional-pricing/ads/country")
+def admin_update_country_ad_rate(payload: CountryAdRateUpdate, admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    country_code = payload.country_code.strip().upper()
+    if len(country_code) != 2 or not country_code.isalpha():
+        raise HTTPException(status_code=422, detail="Use a two-letter ISO country code")
+    if payload.pricing_model not in ("cpm", "fixed_campaign") or payload.currency not in ("USD", "EUR"):
+        raise HTTPException(status_code=422, detail="Unsupported advertising pricing model or currency")
+    for amount in (payload.rate_per_1000_impressions, payload.fixed_campaign_rate):
+        if amount is not None and (amount < 0 or amount > 100000000):
+            raise HTTPException(status_code=422, detail="Advertising rate is outside the allowed range")
+    db = get_supabase()
+    try:
+        row = {
+            "country_code": country_code,
+            "pricing_model": payload.pricing_model,
+            "rate_per_1000_impressions": payload.rate_per_1000_impressions,
+            "fixed_campaign_rate": payload.fixed_campaign_rate,
+            "currency": payload.currency,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_by": admin["id"]
+        }
+        db.table("country_ad_rates").upsert(row, on_conflict="country_code").execute()
+        return {"ok": True, "rate": row}
+    except Exception:
+        logger.exception("Country advertising rate update failed")
+        raise HTTPException(status_code=500, detail="Unable to save country advertising rate")
 
 
 @app.put("/admin/regional-pricing/ads")
@@ -1156,6 +1195,8 @@ def admin_ad_analytics(admin: dict = Depends(get_admin_user)):
             .execute()
         )
         rates = {str(item["region_code"]): item for item in (rate_result.data or [])}
+        country_rate_result = db.table("country_ad_rates").select("country_code,pricing_model,rate_per_1000_impressions,fixed_campaign_rate,currency").execute()
+        country_rates = {str(item["country_code"]).upper(): item for item in (country_rate_result.data or [])}
 
         by_campaign = {}
         by_country = {}
@@ -1176,7 +1217,8 @@ def admin_ad_analytics(admin: dict = Depends(get_admin_user)):
             by_country[country] = by_country.get(country, 0) + 1
 
             region_code = profile.get("region_code") or "default"
-            rate = rates.get(region_code) or rates.get("default")
+            rate = country_rates.get(country) if country != "Не определена" else None
+            rate = rate or rates.get(region_code) or rates.get("default")
             if rate:
                 currency = str(rate.get("currency") or "USD").upper()
                 if rate.get("pricing_model") == "cpm":
