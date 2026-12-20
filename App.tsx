@@ -3229,7 +3229,7 @@ export default function App() {
           {premiumAdminLoading && <div className="empty">Загрузка данных Premium...</div>}
           {premiumAdminError && <div className="admin-message error">{premiumAdminError}</div>}
           <div className="admin-card premium-pricing-card">
-            <div className="admin-card-head"><Globe size={20} /><b>Региональные цены Premium</b></div>
+            <div className="admin-card-head"><Globe2 size={20} /><b>Региональные цены Premium</b></div>
             <p className="muted">Выбери регион и установи стоимость трёх тарифов в Telegram Stars.</p>
             {regionalAdminData && <>
               <label>Регион
@@ -3246,17 +3246,6 @@ export default function App() {
               <small className="muted">Стран в группе: {(regionalAdminData.countries || []).filter((country: any) => country.region_code === regionalSelectedCode).length}</small>
             </>}
             {regionalPricesMessage && <div className="admin-message">{regionalPricesMessage}</div>}
-          </div>
-          <div className="admin-card premium-pricing-card">
-            <div className="admin-card-head"><Crown size={20} /><b>Старые единые цены (резерв)</b></div>
-            <p className="muted">Укажи стоимость тарифов в Telegram Stars. Ноль временно отключает покупку соответствующего тарифа.</p>
-            <div className="admin-form">
-              <label>1 месяц · ⭐<input type="number" min="0" step="1" inputMode="numeric" value={premiumPrices.month_1} onChange={e => setPremiumPrices(v => ({ ...v, month_1: e.target.value }))} /></label>
-              <label>3 месяца · ⭐<input type="number" min="0" step="1" inputMode="numeric" value={premiumPrices.month_3} onChange={e => setPremiumPrices(v => ({ ...v, month_3: e.target.value }))} /></label>
-              <label>12 месяцев · ⭐<input type="number" min="0" step="1" inputMode="numeric" value={premiumPrices.year_1} onChange={e => setPremiumPrices(v => ({ ...v, year_1: e.target.value }))} /></label>
-              <button className="primary" type="button" disabled={premiumPricesSaving} onClick={() => void savePremiumPrices()}>{premiumPricesSaving ? 'Сохранение...' : 'Сохранить цены'}</button>
-            </div>
-            {premiumPricesMessage && <div className="admin-message">{premiumPricesMessage}</div>}
           </div>
           <div className="admin-card premium-pricing-card">
             <div className="admin-card-head"><Users size={20} /><b>Выдать или продлить Premium</b></div>
@@ -3626,7 +3615,7 @@ export default function App() {
           </div>
           {premiumPurchaseError && <p className="admin-message error">{premiumPurchaseError}</p>}
           <div className="admin-card profile-country-card">
-            <div className="admin-card-head"><Globe size={20} /><b>Страна и регион</b></div>
+            <div className="admin-card-head"><Globe2 size={20} /><b>Страна и регион</b></div>
             <p className="muted">Выбранная страна определяет региональную стоимость Premium.</p>
             <p>{userRegion?.name || userRegion?.region?.name || 'Регион пока не выбран'}</p>
             <label>Страна
