@@ -1183,44 +1183,6 @@ def get_next_ad(
         region_code = region.get("region_code") or DEFAULT_REGION_CODE
         country_code = (region.get("country_code") or "").upper()
 
-        last_impression_result = (
-            db.table("ad_impressions")
-            .select("shown_at,series_id,episode_number")
-            .eq("telegram_user_id", user_id)
-            .order("shown_at", desc=True)
-            .limit(1)
-            .execute()
-        )
-        last_impression = last_impression_result.data[0] if last_impression_result.data else None
-
-
-        plays_query = (
-            db.table("video_play_events")
-            .select("series_id,episode_number,started_at")
-            .eq("user_id", user_id)
-            .order("started_at", desc=True)
-            .limit(1000)
-        )
-        if last_impression and last_impression.get("shown_at"):
-            plays_query = plays_query.gt("started_at", last_impression["shown_at"])
-        plays_result = plays_query.execute()
-
-        played_episodes = {
-            (str(item["series_id"]), int(item["episode_number"]))
-            for item in (plays_result.data or [])
-            if item.get("series_id") and item.get("episode_number")
-        }
-        # Include the boundary episode in case the play-event request is still in flight.
-        played_episodes.add((str(payload.series_id), payload.episode_number))
-        required_episodes = max(1, int(settings.get("frequency_episodes") or 3))
-        if len(played_episodes) < required_episodes:
-            return {
-                "ok": True,
-                "ad": None,
-                "reason": "frequency_cap",
-                "episodes_until_ad": required_episodes - len(played_episodes)
-            }
-
         creatives_result = (
             db.table("ad_creatives")
             .select("id,title,video_url,click_url,priority,target_region_codes,target_country_codes,starts_at,ends_at,created_at")
@@ -1280,11 +1242,22 @@ def get_next_ad(
             "p_telegram_user_id": user_id,
             "p_series_id": str(payload.series_id),
             "p_episode_number": payload.episode_number,
+            "p_frequency_episodes": max(1, int(settings.get("frequency_episodes") or 3)),
             "p_shown_at": now_iso
         }).execute()
 
-        if not recorded.data:
+        record_status = recorded.data
+        if record_status == "already_shown":
             return {"ok": True, "ad": None, "reason": "already_shown"}
+        if record_status == "frequency_cap":
+            return {
+                "ok": True,
+                "ad": None,
+                "reason": "frequency_cap",
+                "episodes_until_ad": max(0, int(settings.get("frequency_episodes") or 3) - 1)
+            }
+        if record_status != "recorded":
+            raise RuntimeError("Unexpected ad impression reservation result")
 
         return {
             "ok": True,
