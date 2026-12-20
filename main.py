@@ -938,6 +938,7 @@ def admin_premium(admin: dict = Depends(get_admin_user)):
 class AdSettingsUpdate(BaseModel):
     enabled: bool
     frequency_episodes: int
+    daily_limit_per_user: int = 5
 
 
 class AdCreativeCreate(BaseModel):
@@ -968,6 +969,8 @@ def admin_update_ad_settings(
     require_ad_owner(admin)
     if payload.frequency_episodes < 1 or payload.frequency_episodes > 20:
         raise HTTPException(status_code=422, detail="Ad frequency must be between 1 and 20 episodes")
+    if payload.daily_limit_per_user < 1 or payload.daily_limit_per_user > 100:
+        raise HTTPException(status_code=422, detail="Daily ad limit must be between 1 and 100")
     db = get_supabase()
     try:
         result = db.table("ad_settings").upsert({
@@ -975,6 +978,7 @@ def admin_update_ad_settings(
             "enabled": payload.enabled,
             "placement": "between_episodes",
             "frequency_episodes": payload.frequency_episodes,
+            "daily_limit_per_user": payload.daily_limit_per_user,
             "updated_at": datetime.now(timezone.utc).isoformat(),
             "updated_by": str(admin["id"])
         }, on_conflict="id").execute()
@@ -1076,7 +1080,7 @@ def admin_get_ad_settings(admin: dict = Depends(get_admin_user)):
     try:
         result = (
             db.table("ad_settings")
-            .select("id,enabled,placement,frequency_episodes,updated_at,updated_by")
+            .select("id,enabled,placement,frequency_episodes,daily_limit_per_user,updated_at,updated_by")
             .eq("id", 1)
             .limit(1)
             .execute()
@@ -1170,7 +1174,7 @@ def get_next_ad(
 
         settings_result = (
             db.table("ad_settings")
-            .select("enabled,frequency_episodes")
+            .select("enabled,frequency_episodes,daily_limit_per_user")
             .eq("id", 1)
             .limit(1)
             .execute()
@@ -1243,12 +1247,15 @@ def get_next_ad(
             "p_series_id": str(payload.series_id),
             "p_episode_number": payload.episode_number,
             "p_frequency_episodes": max(1, int(settings.get("frequency_episodes") or 3)),
+            "p_daily_limit": max(1, int(settings.get("daily_limit_per_user") or 5)),
             "p_shown_at": now_iso
         }).execute()
 
         record_status = recorded.data
         if record_status == "already_shown":
             return {"ok": True, "ad": None, "reason": "already_shown"}
+        if record_status == "daily_cap":
+            return {"ok": True, "ad": None, "reason": "daily_cap"}
         if record_status == "frequency_cap":
             return {
                 "ok": True,
