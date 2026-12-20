@@ -365,6 +365,41 @@ class RegionalPremiumPriceUpdate(BaseModel):
     year_1: int
 
 
+class RegionalAdRateUpdate(BaseModel):
+    region_code: str
+    pricing_model: str = "cpm"
+    rate_per_1000_impressions: float | None = None
+    fixed_campaign_rate: float | None = None
+    currency: str = "USD"
+
+
+@app.put("/admin/regional-pricing/ads")
+def admin_update_regional_ad_rate(payload: RegionalAdRateUpdate, admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    if payload.pricing_model not in ("cpm", "fixed_campaign") or payload.currency not in ("USD", "EUR"):
+        raise HTTPException(status_code=422, detail="Unsupported advertising pricing model or currency")
+    for amount in (payload.rate_per_1000_impressions, payload.fixed_campaign_rate):
+        if amount is not None and (amount < 0 or amount > 100000000):
+            raise HTTPException(status_code=422, detail="Advertising rate is outside the allowed range")
+    db = get_supabase()
+    try:
+        row = {
+            "region_code": payload.region_code,
+            "pricing_model": payload.pricing_model,
+            "rate_per_1000_impressions": payload.rate_per_1000_impressions,
+            "fixed_campaign_rate": payload.fixed_campaign_rate,
+            "currency": payload.currency,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_by": admin["id"]
+        }
+        db.table("regional_ad_rates").upsert(row, on_conflict="region_code").execute()
+        return {"ok": True, "rate": row}
+    except Exception:
+        logger.exception("Regional advertising rate update failed")
+        raise HTTPException(status_code=500, detail="Unable to save regional advertising rate")
+
+
 @app.put("/admin/regional-pricing/premium")
 def admin_update_regional_premium_prices(payload: RegionalPremiumPriceUpdate, admin: dict = Depends(get_admin_user)):
     if admin["role"] != "owner":
