@@ -1874,7 +1874,7 @@ export default function App() {
   // FILTER CATALOG
 
   const catalogCountries = useMemo(
-    () => [...new Set(series.map(s => s.country?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    () => [...new Set(series.map(s => s.country.trim()).filter(value => value.length > 0))].sort((a, b) => a.localeCompare(b)),
     [series]
   );
   const catalogYears = useMemo(
@@ -1882,11 +1882,11 @@ export default function App() {
     [series]
   );
   const catalogAudioLanguages = useMemo(
-    () => [...new Set(series.map(s => s.audioLanguage?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    () => [...new Set(series.map(s => s.audioLanguage.trim()).filter(value => value.length > 0))].sort((a, b) => a.localeCompare(b)),
     [series]
   );
   const catalogSubtitleLanguages = useMemo(
-    () => [...new Set(series.map(s => s.subtitleLanguage?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    () => [...new Set(series.map(s => s.subtitleLanguage.trim()).filter(value => value.length > 0))].sort((a, b) => a.localeCompare(b)),
     [series]
   );
 
