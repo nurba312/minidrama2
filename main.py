@@ -270,11 +270,7 @@ def admin_me(
 # TELEGRAM STARS PAYMENTS
 
 TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
-PREMIUM_PRICES = {
-    "month_1": int(os.getenv("PREMIUM_PRICE_1M_STARS", "0") or 0),
-    "month_3": int(os.getenv("PREMIUM_PRICE_3M_STARS", "0") or 0),
-    "year_1": int(os.getenv("PREMIUM_PRICE_12M_STARS", "0") or 0),
-}
+PREMIUM_PLAN_CODES = ("month_1", "month_3", "year_1")
 
 
 def telegram_bot_api(method: str, payload: dict):
@@ -309,14 +305,25 @@ def create_premium_invoice(
     user: dict = Depends(get_telegram_user)
 ):
     plan_code = payload.plan_code
-    amount = PREMIUM_PRICES.get(plan_code, 0)
-    if plan_code not in PREMIUM_PRICES:
+    if plan_code not in PREMIUM_PLAN_CODES:
         raise HTTPException(status_code=422, detail="Unsupported Premium plan")
-    if amount <= 0:
-        raise HTTPException(status_code=503, detail="Premium plan prices are not configured")
 
     db = get_supabase()
     user_id = str(user["id"])
+    try:
+        price_result = (
+            db.table("premium_plan_prices")
+            .select("amount_stars")
+            .eq("plan_code", plan_code)
+            .limit(1)
+            .execute()
+        )
+        amount = int(price_result.data[0]["amount_stars"]) if price_result.data else 0
+    except Exception:
+        logger.exception("Premium plan price lookup failed")
+        raise HTTPException(status_code=503, detail="Premium pricing is unavailable")
+    if amount <= 0:
+        raise HTTPException(status_code=503, detail="This Premium plan is not available yet")
     try:
         pending = db.table("user_subscriptions").insert({
             "telegram_user_id": user_id,
@@ -473,6 +480,68 @@ def premium_me(user: dict = Depends(get_telegram_user)):
             status_code=500,
             detail="Unable to load Premium status"
         )
+
+
+class PremiumPricesUpdate(BaseModel):
+    month_1: int
+    month_3: int
+    year_1: int
+
+
+@app.get("/admin/premium/prices")
+def admin_get_premium_prices(admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    db = get_supabase()
+    try:
+        result = (
+            db.table("premium_plan_prices")
+            .select("plan_code,amount_stars,updated_at,updated_by")
+            .execute()
+        )
+        prices = {item["plan_code"]: item for item in (result.data or [])}
+        return {
+            "ok": True,
+            "prices": {
+                code: int(prices.get(code, {}).get("amount_stars") or 0)
+                for code in PREMIUM_PLAN_CODES
+            },
+            "updated_at": max(
+                (item.get("updated_at") for item in prices.values() if item.get("updated_at")),
+                default=None
+            )
+        }
+    except Exception:
+        logger.exception("Premium prices lookup failed")
+        raise HTTPException(status_code=500, detail="Unable to load Premium prices")
+
+
+@app.put("/admin/premium/prices")
+def admin_update_premium_prices(
+    payload: PremiumPricesUpdate,
+    admin: dict = Depends(get_admin_user)
+):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    values = payload.model_dump()
+    if any(value < 0 or value > 100000000 for value in values.values()):
+        raise HTTPException(status_code=422, detail="Premium prices are outside the allowed range")
+    db = get_supabase()
+    try:
+        rows = [
+            {
+                "plan_code": code,
+                "amount_stars": values[code],
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "updated_by": admin["id"]
+            }
+            for code in PREMIUM_PLAN_CODES
+        ]
+        db.table("premium_plan_prices").upsert(rows, on_conflict="plan_code").execute()
+        return {"ok": True, "prices": values}
+    except Exception:
+        logger.exception("Premium prices update failed")
+        raise HTTPException(status_code=500, detail="Unable to save Premium prices")
 
 
 @app.get("/admin/premium")
