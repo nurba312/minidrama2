@@ -1795,3 +1795,13 @@ nav button.nav-active {
   background: rgba(160,0,16,.22);
   color: #fff;
 }
+
+
+.audio-track-admin { margin-top: 16px; }
+.audio-track-admin-list { display: grid; gap: 8px; margin: 12px 0 18px; }
+.audio-track-admin .admin-form { margin-top: 14px; }
+.audio-track-admin .admin-form input[type="url"],
+.audio-track-admin .admin-form input[type="file"],
+.audio-track-admin .admin-form select { width: 100%; max-width: 100%; }
+.audio-default-toggle { display: flex; align-items: center; gap: 10px; }
+.audio-default-toggle input { width: 18px; height: 18px; accent-color: #A00010; }
