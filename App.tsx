@@ -30,7 +30,10 @@ import {
   Trash2,
   Edit3,
   Save,
-  Megaphone
+  Megaphone,
+  Volume2,
+  ChevronDown,
+  Check
 } from 'lucide-react';
 
 declare global {
