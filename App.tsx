@@ -2894,8 +2894,24 @@ export default function App() {
     setCurrentEpisodeId(Number(data.id));
     setCommentScope('series');
     setCommentDraft('');
+    setAudioTracks([]);
+    setSelectedAudioLanguage('');
+    setAudioMenuOpen(false);
     setVideoUrl(data.video_url || '');
     setSubtitleUrl(data.subtitle_url || '');
+    try {
+      const trackResult = await apiRequest(`/episodes/${data.id}/audio-tracks`);
+      const tracks = Array.isArray(trackResult.audio_tracks) ? trackResult.audio_tracks : [];
+      setAudioTracks(tracks);
+      const preferred = tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
+      if (preferred) {
+        setSelectedAudioLanguage(preferred.language_code);
+        setVideoUrl(preferred.video_url || data.video_url || '');
+        setSubtitleUrl(preferred.subtitle_url || data.subtitle_url || '');
+      }
+    } catch (trackError) {
+      console.warn('Audio tracks unavailable, using the default episode video.', trackError);
+    }
     await loadComments('series', s.id, Number(data.id));
 
     await loadWatchHistory(s.id, episodeNumber);
