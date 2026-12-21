@@ -3416,6 +3416,31 @@ export default function App() {
             <p>{t('systemOverview')}</p>
           </div>
 
+        {isOwner && (
+          <div className="admin-card" style={{ marginBottom: 22 }}>
+            <div className="admin-card-head"><ShieldCheck size={20} /><b>Telegram и оплата Stars</b></div>
+            <p className="muted">Проверка соединения бота с MiniDrama и получение подтверждений платежей.</p>
+            <div className="admin-actions">
+              <button type="button" className="secondary" onClick={() => void checkTelegramWebhook()} disabled={webhookBusy}>
+                <RefreshCw size={16} /> {webhookBusy ? 'Проверяем...' : 'Проверить webhook'}
+              </button>
+              <button type="button" className="primary" onClick={() => void configureTelegramWebhook()} disabled={webhookBusy}>
+                <ShieldCheck size={16} /> Настроить webhook
+              </button>
+            </div>
+            {webhookMessage && <p className="admin-status">{webhookMessage}</p>}
+            {webhookError && <p className="admin-error">{webhookError}</p>}
+            {webhookStatus && (
+              <div className="admin-details">
+                <div className="admin-detail"><span>Webhook URL</span><b>{webhookStatus.url || 'Не настроен'}</b></div>
+                <div className="admin-detail"><span>Ожидающие обновления</span><b>{webhookStatus.pending_update_count ?? 0}</b></div>
+                <div className="admin-detail"><span>Типы обновлений</span><b>{(webhookStatus.allowed_updates || []).join(', ') || 'По умолчанию'}</b></div>
+                {webhookStatus.last_error_message && <div className="admin-error">Последняя ошибка Telegram: {webhookStatus.last_error_message}</div>}
+              </div>
+            )}
+          </div>
+        )}
+
           {systemOverviewLoading && (
             <div className="empty">Загрузка информации о системе...</div>
           )}
@@ -4081,31 +4106,6 @@ export default function App() {
             <b className="admin-status">{t('confirmed')}</b>
           </div>
         </div>
-
-        {isOwner && (
-          <div className="admin-card" style={{ marginBottom: 22 }}>
-            <div className="admin-card-head"><ShieldCheck size={20} /><b>Telegram и оплата Stars</b></div>
-            <p className="muted">Проверка соединения бота с MiniDrama и получение подтверждений платежей.</p>
-            <div className="admin-actions">
-              <button type="button" className="secondary" onClick={() => void checkTelegramWebhook()} disabled={webhookBusy}>
-                <RefreshCw size={16} /> {webhookBusy ? 'Проверяем...' : 'Проверить webhook'}
-              </button>
-              <button type="button" className="primary" onClick={() => void configureTelegramWebhook()} disabled={webhookBusy}>
-                <ShieldCheck size={16} /> Настроить webhook
-              </button>
-            </div>
-            {webhookMessage && <p className="admin-status">{webhookMessage}</p>}
-            {webhookError && <p className="admin-error">{webhookError}</p>}
-            {webhookStatus && (
-              <div className="admin-details">
-                <div className="admin-detail"><span>Webhook URL</span><b>{webhookStatus.url || 'Не настроен'}</b></div>
-                <div className="admin-detail"><span>Ожидающие обновления</span><b>{webhookStatus.pending_update_count ?? 0}</b></div>
-                <div className="admin-detail"><span>Типы обновлений</span><b>{(webhookStatus.allowed_updates || []).join(', ') || 'По умолчанию'}</b></div>
-                {webhookStatus.last_error_message && <div className="admin-error">Последняя ошибка Telegram: {webhookStatus.last_error_message}</div>}
-              </div>
-            )}
-          </div>
-        )}
 
         <h3 className="admin-section-title">{t('management')}</h3>
 
