@@ -1997,3 +1997,13 @@ nav button.nav-active {
   background: rgba(92,155,255,.12);
   color: #91baff;
 }
+
+
+.audio-language-unavailable {
+  padding: 11px 12px;
+  color: #aaaab4;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+  max-width: 220px;
+}
