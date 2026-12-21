@@ -2988,7 +2988,7 @@ export default function App() {
   const renderAdministrators = () => (
     <section className="profile admin-panel">
       <button
-        className="icon-btn"
+        className="icon-btn admin-back-button"
         onClick={() => setAdminSection('main')}
       >
         <ArrowLeft size={18} />
@@ -3122,7 +3122,7 @@ export default function App() {
   const renderSeriesManagement = () => (
     <section className="profile admin-panel">
       <button
-        className="icon-btn"
+        className="icon-btn admin-back-button"
         onClick={() => setAdminSection('main')}
       >
         <ArrowLeft size={18} />
@@ -3369,7 +3369,7 @@ export default function App() {
       return (
         <section className="profile">
           <button
-            className="icon-btn"
+            className="icon-btn admin-back-button"
             onClick={() => setTab('Profile')}
           >
             <ArrowLeft size={18} />
@@ -3400,7 +3400,7 @@ export default function App() {
       return (
         <section className="profile admin-panel">
           <button
-            className="icon-btn"
+            className="icon-btn admin-back-button"
             onClick={() => setAdminSection('main')}
           >
             <ArrowLeft size={18} />
@@ -3581,7 +3581,7 @@ export default function App() {
 
       return (
         <section className="profile admin-panel">
-          <button className="icon-btn" onClick={() => setAdminSection('main')}>
+          <button className="icon-btn admin-back-button" onClick={() => setAdminSection('main')}>
             <ArrowLeft size={18} />
             Назад в админ-панель
           </button>
@@ -3858,7 +3858,7 @@ export default function App() {
     if (adminSection === 'premium' && adminInfo.role === 'owner') {
       return (
         <section className="profile admin-panel">
-          <button className="icon-btn" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
+          <button className="icon-btn admin-back-button" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
           <div className="admin-heading premium-admin-heading"><div className="admin-avatar premium-avatar"><Crown size={32} /></div><span className="eyebrow">УПРАВЛЕНИЕ ПОДПИСКАМИ</span><h2>MiniDrama Premium</h2><p>Подписчики, сроки действия и история платежей Telegram Stars</p></div>
           {premiumAdminLoading && <div className="empty">{t('loadingPremium')}</div>}
           {premiumAdminError && <div className="admin-message error">{premiumAdminError}</div>}
@@ -3910,7 +3910,7 @@ export default function App() {
     if (adminSection === 'ads' && adminInfo.role === 'owner') {
       return (
         <section className="profile admin-panel">
-          <button className="icon-btn" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
+          <button className="icon-btn admin-back-button" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
           <div className="admin-heading"><div className="admin-avatar"><Megaphone size={32} /></div><span className="eyebrow">{t('adsEyebrow')}</span><h2>{t('adsPage')}</h2><p>{t('adSubtitle')}</p></div>
           {adAdminLoading && <div className="empty">{t('loadingAds')}</div>}
           {adAdminError && <div className="admin-message error">{adAdminError}</div>}
@@ -4010,7 +4010,7 @@ export default function App() {
     if (adminSection === 'announcements') {
       return (
         <section className="profile admin-panel">
-          <button className="icon-btn" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
+          <button className="icon-btn admin-back-button" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
           <div className="admin-heading">
             <div className="admin-avatar"><Megaphone size={32} /></div>
             <span className="eyebrow">{t('contentManagementTitle')}</span>
@@ -4063,7 +4063,7 @@ export default function App() {
     return (
       <section className="profile admin-panel">
         <button
-          className="icon-btn"
+          className="icon-btn admin-back-button"
           onClick={() => setTab('Profile')}
         >
           <ArrowLeft size={18} />
