@@ -4201,6 +4201,16 @@ export default function App() {
                     <article className="profile-favorite-card" key={item.id} onClick={() => void open(item)}>
                       <div className="profile-favorite-poster">
                         {item.poster ? <img src={item.poster} alt={item.title} /> : <div className="history-placeholder"><Film size={20} /></div>}
+                        <button
+                          type="button"
+                          className="profile-favorite-remove"
+                          aria-label={t('removeFavoriteLabel')}
+                          title={t('removeFavoriteLabel')}
+                          disabled={favoriteBusy.includes(item.id)}
+                          onClick={(event) => { event.stopPropagation(); void toggleFav(item.id); }}
+                        >
+                          ×
+                        </button>
                       </div>
                       <b>{item.title}</b>
                       <small>{item.genre}</small>
