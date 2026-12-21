@@ -2619,3 +2619,105 @@ def telegram_bot_webhook(
         )
 
     return {"ok": True}
+
+
+# COMMENTS
+class CommentCreateRequest(BaseModel):
+    series_id: str | None = None
+    episode_id: int | None = None
+    body: str
+    parent_id: int | None = None
+
+@app.get("/comments")
+def list_comments(
+    series_id: str | None = None,
+    episode_id: int | None = None,
+    limit: int = 50,
+    offset: int = 0
+):
+    if bool(series_id) == bool(episode_id):
+        raise HTTPException(status_code=400, detail="Specify either series_id or episode_id")
+    limit = max(1, min(limit, 100))
+    offset = max(0, offset)
+    db = get_supabase()
+    try:
+        query = db.table("comments").select(
+            "id,series_id,episode_id,telegram_user_id,display_name,username,avatar_url,body,parent_id,like_count,created_at"
+        ).eq("status", "published")
+        query = query.eq("series_id", series_id) if series_id else query.eq("episode_id", episode_id)
+        result = query.order("created_at", desc=False).range(offset, offset + limit - 1).execute()
+        return {"ok": True, "comments": result.data or []}
+    except Exception:
+        logger.exception("Comment list failed")
+        raise HTTPException(status_code=500, detail="Unable to load comments")
+
+@app.post("/comments")
+def create_comment(
+    payload: CommentCreateRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    body = (payload.body or "").strip()
+    if not body or len(body) > 2000:
+        raise HTTPException(status_code=400, detail="Comment must contain 1 to 2000 characters")
+    if bool(payload.series_id) == bool(payload.episode_id):
+        raise HTTPException(status_code=400, detail="Specify either series_id or episode_id")
+    db = get_supabase()
+    try:
+        if payload.series_id:
+            try:
+                UUID(payload.series_id)
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid series_id")
+            target = db.table("series").select("id").eq("id", payload.series_id).limit(1).execute()
+        else:
+            target = db.table("episodes").select("id,series_id").eq("id", payload.episode_id).limit(1).execute()
+        if not target.data:
+            raise HTTPException(status_code=404, detail="Comment target not found")
+        if payload.parent_id:
+            parent = db.table("comments").select("id,series_id,episode_id,status").eq("id", payload.parent_id).eq("status", "published").limit(1).execute()
+            if not parent.data:
+                raise HTTPException(status_code=404, detail="Parent comment not found")
+            parent_record = parent.data[0]
+            if payload.series_id and str(parent_record.get("series_id")) != payload.series_id:
+                raise HTTPException(status_code=400, detail="Reply must belong to the same discussion")
+            if payload.episode_id and parent_record.get("episode_id") != payload.episode_id:
+                raise HTTPException(status_code=400, detail="Reply must belong to the same discussion")
+        display_name = " ".join(filter(None, [user.get("first_name"), user.get("last_name")])).strip() or "Telegram user"
+        result = db.table("comments").insert({
+            "series_id": payload.series_id,
+            "episode_id": payload.episode_id,
+            "telegram_user_id": str(user["id"]),
+            "display_name": display_name[:120],
+            "username": (user.get("username") or "")[:64] or None,
+            "avatar_url": None,
+            "body": body,
+            "parent_id": payload.parent_id,
+            "status": "published"
+        }).execute()
+        return {"ok": True, "comment": result.data[0] if result.data else None}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Comment creation failed")
+        raise HTTPException(status_code=500, detail="Unable to publish comment")
+
+@app.delete("/comments/{comment_id}")
+def delete_comment(
+    comment_id: int,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    try:
+        existing = db.table("comments").select("id,telegram_user_id").eq("id", comment_id).limit(1).execute()
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Comment not found")
+        if str(existing.data[0].get("telegram_user_id")) != str(user["id"]):
+            raise HTTPException(status_code=403, detail="You can delete only your own comments")
+        db.table("comments").delete().eq("id", comment_id).eq("telegram_user_id", str(user["id"])).execute()
+        return {"ok": True}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Comment deletion failed")
+        raise HTTPException(status_code=500, detail="Unable to delete comment")
+
