@@ -1734,3 +1734,64 @@ nav button.nav-active {
   opacity: 0.45;
   cursor: wait;
 }
+
+
+/* In-player audio language selector */
+.video-player-shell {
+  position: relative;
+  width: 100%;
+}
+.video-player-shell .video-player {
+  display: block;
+  width: 100%;
+}
+.audio-language-control {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 8;
+}
+.audio-language-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 999px;
+  background: rgba(12,12,15,.88);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  backdrop-filter: blur(12px);
+}
+.audio-language-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  min-width: 156px;
+  padding: 5px;
+  border: 1px solid #38383f;
+  border-radius: 12px;
+  background: rgba(20,20,24,.97);
+  box-shadow: 0 12px 32px rgba(0,0,0,.4);
+}
+.audio-language-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #eee;
+  text-align: left;
+  font-size: 13px;
+}
+.audio-language-menu button.active {
+  background: rgba(160,0,16,.22);
+  color: #fff;
+}
