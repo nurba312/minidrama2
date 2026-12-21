@@ -1431,7 +1431,7 @@ def delete_episode(
             detail="Unable to delete episode"
         )
 # MULTI-LANGUAGE EPISODE AUDIO TRACKS
-SUPPORTED_AUDIO_LANGUAGES = {"ru", "en", "ky", "fr", "es"}
+SUPPORTED_AUDIO_LANGUAGES = {"ru", "en", "fr", "es"}
 
 class EpisodeAudioTrackRequest(BaseModel):
     language_code: str
