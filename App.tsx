@@ -975,13 +975,13 @@ const adminAdsExtraTranslations: Record<AppLanguage, Record<string, string>> = {
     deleteCampaign: 'Өчүрүү'
   },
   ru: {
-    adFrequencyLabel: 'Показывать рекламу каждые N эпизодов', saveAdSettings: 'Сохранить настройки рекламы',
+    adFrequencyLabel: '{t('adFrequencyLabel')}', saveAdSettings: 'Сохранить настройки рекламы',
     regionalAdDescription: 'Задайте ориентировочную стоимость рекламы для каждого региона. CPM означает цену за 1000 показов. Тарифы информационные, автоматическое выставление счетов рекламодателям не включено.',
     paymentModel: 'Модель оплаты', cpmThousand: 'CPM · за 1000 показов', fixedCampaign: 'Фиксированная цена кампании',
     priceThousand: 'Цена за 1000 показов', campaignCost: 'Цена кампании', saveCountryRate: 'Сохранить тариф страны',
     countryRatePriority: 'Тариф страны имеет приоритет над региональным. Если отдельный тариф не задан, применяется тариф выбранного региона.',
-    campaignTitle: 'Название кампании', targetRegionCodes: 'Целевые регионы (коды через запятую, пусто = все регионы)',
-    targetCountryCodes: 'Целевые страны (ISO-коды через запятую, пусто = все страны)',
+    campaignTitle: 'Название кампании', targetRegionCodes: '{t('targetRegionCodes')}',
+    targetCountryCodes: '{t('targetCountryCodes')}',
     priorityLabel: 'Приоритет', addDraft: 'Добавить черновик', adServing: 'Подача рекламы',
     episodesBetween: 'Эпизодов между показами', maxDaily: 'Максимум показов в сутки', latestImpressions: 'Последних показов',
     adAnalytics: 'Аналитика рекламы', recentSummary: 'Сводка по последним {count} показам.',
@@ -3671,7 +3671,7 @@ export default function App() {
             <div className="admin-card-head"><Globe2 size={20} /><b>{t('regionalPremiumPrices')}</b></div>
             <p className="muted">{t('setStarPrices')}</p>
             {regionalAdminData && <>
-              <label>Регион
+              <label>{t('region')}
                 <select value={regionalSelectedCode} onChange={e => selectRegionalPricingGroup(e.target.value)}>
                   {(regionalAdminData.regions || []).map((region: any) => <option key={region.region_code} value={region.region_code}>{region.name}</option>)}
                 </select>
@@ -3722,40 +3722,40 @@ export default function App() {
           {adAdminData && <>
             <div className="admin-card">
               <div className="admin-card-head"><Settings size={20} /><b>{t('adSettings')}</b></div>
-              <label className="admin-toggle-row"><span><b>{t('adEnabledLabel')}</b><small className="muted">Показывать рекламу бесплатным пользователям</small></span><input type="checkbox" checked={adEnabled} onChange={e => setAdEnabled(e.target.checked)} /></label>
+              <label className="admin-toggle-row"><span><b>{t('adEnabledLabel')}</b><small className="muted">{t('freeAdUsers')}</small></span><input type="checkbox" checked={adEnabled} onChange={e => setAdEnabled(e.target.checked)} /></label>
               <label>Показывать рекламу каждые N эпизодов<input type="number" min="1" max="20" step="1" value={adFrequency} onChange={e => setAdFrequency(e.target.value)} /></label>
               <label>{t('dailyAdLimit')}<input type="number" min="1" max="100" step="1" value={adDailyLimit} onChange={e => setAdDailyLimit(e.target.value)} /></label>
-              <button className="primary" type="button" disabled={adSettingsSaving} onClick={() => void saveAdSettings()}>{adSettingsSaving ? 'Сохранение...' : 'Сохранить настройки'}</button>
+              <button className="primary" type="button" disabled={adSettingsSaving} onClick={() => void saveAdSettings()}>{adSettingsSaving ? t('saving') : t('saveAdSettings')}</button>
             </div>
             <div className="admin-card">
               <div className="admin-card-head"><Globe2 size={20} /><b>{t('regionalAdRates')}</b></div>
-              <p className="muted">Задай ориентировочную стоимость рекламы для каждого региона. CPM означает цену за 1000 показов. Эти тарифы пока информационные, автоматическое выставление счетов рекламодателям не включено.</p>
+              <p className="muted">{t('regionalAdDescription')}</p>
               {regionalAdminData && <>
                 <label>Регион
                   <select value={regionalSelectedCode} onChange={e => selectRegionalAdGroup(e.target.value)}>
                     {(regionalAdminData.regions || []).map((region: any) => <option key={region.region_code} value={region.region_code}>{region.name}</option>)}
                   </select>
                 </label>
-                <label>Модель оплаты
+                <label>{t('paymentModel')}
                   <select value={regionalAdForm.pricing_model} onChange={e => setRegionalAdForm(v => ({ ...v, pricing_model: e.target.value }))}>
-                    <option value="cpm">CPM · за 1000 показов</option>
-                    <option value="fixed_campaign">Фиксированная цена кампании</option>
+                    <option value="cpm">{t('cpmThousand')}</option>
+                    <option value="fixed_campaign">{t('fixedCampaign')}</option>
                   </select>
                 </label>
-                <label>Валюта
+                <label>{t('currency')}
                   <select value={regionalAdForm.currency} onChange={e => setRegionalAdForm(v => ({ ...v, currency: e.target.value }))}>
                     <option value="USD">USD</option><option value="EUR">EUR</option>
                   </select>
                 </label>
                 <div className="admin-form">
-                  <label>Цена за 1000 показов<input type="number" min="0" step="0.01" value={regionalAdForm.rate_per_1000_impressions} onChange={e => setRegionalAdForm(v => ({ ...v, rate_per_1000_impressions: e.target.value }))} /></label>
-                  <label>Цена кампании<input type="number" min="0" step="0.01" value={regionalAdForm.fixed_campaign_rate} onChange={e => setRegionalAdForm(v => ({ ...v, fixed_campaign_rate: e.target.value }))} /></label>
-                  <button className="primary" type="button" disabled={regionalAdSaving} onClick={() => void saveRegionalAdRate()}>{regionalAdSaving ? 'Сохранение...' : 'Сохранить рекламный тариф'}</button>
+                  <label>{t('priceThousand')}<input type="number" min="0" step="0.01" value={regionalAdForm.rate_per_1000_impressions} onChange={e => setRegionalAdForm(v => ({ ...v, rate_per_1000_impressions: e.target.value }))} /></label>
+                  <label>{t('campaignCost')}<input type="number" min="0" step="0.01" value={regionalAdForm.fixed_campaign_rate} onChange={e => setRegionalAdForm(v => ({ ...v, fixed_campaign_rate: e.target.value }))} /></label>
+                  <button className="primary" type="button" disabled={regionalAdSaving} onClick={() => void saveRegionalAdRate()}>{regionalAdSaving ? t('saving') : t('saveAdRate')}</button>
                 </div>
                 <div className="admin-divider" />
                 <h4>{t('countryRate')}</h4>
-                <p className="muted">Ставка страны имеет приоритет над региональной. Если тариф не задан, применяется тариф выбранного региона.</p>
-                <label>Страна
+                <p className="muted">{t('countryRatePriority')}</p>
+                <label>{t('country')}
                   <select value={countryAdSelectedCode} onChange={e => selectCountryAdRate(e.target.value)}>
                     {(regionalAdminData.countries || []).map((country: any) => <option key={country.country_code} value={country.country_code}>{country.country_name} ({country.country_code})</option>)}
                   </select>
@@ -3763,50 +3763,50 @@ export default function App() {
                 <div className="admin-form">
                   <label>Цена за 1000 показов<input type="number" min="0" step="0.01" value={regionalAdForm.rate_per_1000_impressions} onChange={e => setRegionalAdForm(v => ({ ...v, rate_per_1000_impressions: e.target.value }))} /></label>
                   <label>Цена кампании<input type="number" min="0" step="0.01" value={regionalAdForm.fixed_campaign_rate} onChange={e => setRegionalAdForm(v => ({ ...v, fixed_campaign_rate: e.target.value }))} /></label>
-                  <button className="primary" type="button" disabled={regionalAdSaving} onClick={() => void saveCountryAdRate()}>{regionalAdSaving ? 'Сохранение...' : 'Сохранить тариф страны'}</button>
+                  <button className="primary" type="button" disabled={regionalAdSaving} onClick={() => void saveCountryAdRate()}>{regionalAdSaving ? t('saving') : t('saveCountryRate')}</button>
                 </div>
               </>}
               {regionalAdMessage && <div className="admin-message">{regionalAdMessage}</div>}
             </div>
             <form className="admin-card admin-form" onSubmit={createAdCreative}>
               <div className="admin-card-head"><Plus size={20} /><b>{t('addAdVideo')}</b></div>
-              <label>Название кампании<input required maxLength={160} value={adCreativeForm.title} onChange={e => setAdCreativeForm(v => ({ ...v, title: e.target.value }))} placeholder="Например, Реклама партнёра" /></label>
+              <label>{t('campaignTitle')}<input required maxLength={160} value={adCreativeForm.title} onChange={e => setAdCreativeForm(v => ({ ...v, title: e.target.value }))} placeholder="Например, Реклама партнёра" /></label>
               <label>Ссылка на видео<input required type="url" value={adCreativeForm.video_url} onChange={e => setAdCreativeForm(v => ({ ...v, video_url: e.target.value }))} placeholder="https://..." /></label>
               <label>Ссылка при нажатии (необязательно)<input type="url" value={adCreativeForm.click_url} onChange={e => setAdCreativeForm(v => ({ ...v, click_url: e.target.value }))} placeholder="https://..." /></label>
-              <label>Приоритет<input type="number" min="0" max="100000" value={adCreativeForm.priority} onChange={e => setAdCreativeForm(v => ({ ...v, priority: e.target.value }))} /></label>
+              <label>{t('priorityLabel')}<input type="number" min="0" max="100000" value={adCreativeForm.priority} onChange={e => setAdCreativeForm(v => ({ ...v, priority: e.target.value }))} /></label>
               <label>Целевые регионы (коды через запятую, пусто = все регионы)
                 <input value={adCreativeForm.target_region_codes} onChange={e => setAdCreativeForm(v => ({ ...v, target_region_codes: e.target.value }))} placeholder="cis_ex_ru, russia, europe" />
               </label>
               <label>Целевые страны (ISO-коды через запятую, пусто = все страны)
                 <input value={adCreativeForm.target_country_codes} onChange={e => setAdCreativeForm(v => ({ ...v, target_country_codes: e.target.value }))} placeholder="KG, KZ, US, GB" />
               </label>
-              <button className="primary" type="submit" disabled={adCreativeSaving}>{adCreativeSaving ? 'Добавление...' : 'Добавить черновик'}</button>
+              <button className="primary" type="submit" disabled={adCreativeSaving}>{adCreativeSaving ? t('adding') : t('addDraft')}</button>
             </form>
             {adCreativeMessage && <div className="admin-message">{adCreativeMessage}</div>}
-            <div className="admin-grid"><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.enabled ? t('enabled') : t('disabled')}</b><span>Подача рекламы</span></div><div className="admin-feature"><Play size={24} /><b>{adAdminData.settings?.frequency_episodes ?? 1}</b><span>Эпизодов между показами</span></div><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.daily_limit_per_user ?? 100}</b><span>Максимум показов в сутки</span></div><div className="admin-feature"><Users size={24} /><b>{adAdminData.impressions?.length ?? 0}</b><span>Последних показов в выборке</span></div></div>
+            <div className="admin-grid"><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.enabled ? t('enabled') : t('disabled')}</b><span>{t('adServing')}</span></div><div className="admin-feature"><Play size={24} /><b>{adAdminData.settings?.frequency_episodes ?? 1}</b><span>{t('episodesBetween')}</span></div><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.daily_limit_per_user ?? 100}</b><span>{t('maxDaily')}</span></div><div className="admin-feature"><Users size={24} /><b>{adAdminData.impressions?.length ?? 0}</b><span>{t('latestImpressions')}</span></div></div>
             {adAdminData.summary && <div className="admin-card">
-              <div className="admin-card-head"><Megaphone size={20} /><b>Аналитика рекламы</b></div>
-              <p className="muted">Сводка по последним {adAdminData.summary.sample_size} показам.</p>
+              <div className="admin-card-head"><Megaphone size={20} /><b>{t('adAnalytics')}</b></div>
+              <p className="muted">{t('recentSummary').replace('{count}', String(adAdminData.summary.sample_size))}</p>
               <div className="admin-grid">
-                <div className="admin-feature"><Play size={22} /><b>{adAdminData.summary.sample_size}</b><span>Показов в выборке</span></div>
-                <div className="admin-feature"><Users size={22} /><b>{adAdminData.summary.unique_users}</b><span>Уникальных зрителей</span></div>
+                <div className="admin-feature"><Play size={22} /><b>{adAdminData.summary.sample_size}</b><span>{t('sampleImpressions')}</span></div>
+                <div className="admin-feature"><Users size={22} /><b>{adAdminData.summary.unique_users}</b><span>{t('uniqueViewers')}</span></div>
               </div>
-              <h4>Оценка дохода по CPM</h4>
+              <h4>{t('cpmEstimate')}</h4>
               {(adAdminData.summary.estimated_cpm_revenue || []).length ? adAdminData.summary.estimated_cpm_revenue.map((item: any) => <div className="admin-list-row" key={item.currency}><b>{item.currency}</b><span>{Number(item.amount).toFixed(4)}</span></div>) : <p className="muted">Оценка появится после первых рекламных показов и настройки CPM-тарифов.</p>}
               <p className="muted">Фиксированные тарифы кампаний отображаются отдельно и не считаются заработанными деньгами автоматически. Это расчётная оценка по установленным тарифам, не подтверждённая выплата.</p>
               {(adAdminData.summary.fixed_campaign_rates_reference || []).length > 0 && <>
-                <h4>Фиксированные тарифы (справочно)</h4>
+                <h4>{t('fixedRates')}</h4>
                 {adAdminData.summary.fixed_campaign_rates_reference.map((item: any) => <div className="admin-list-row" key={item.campaign_id}><b>Кампания #{item.campaign_id}</b><span>{item.rate} {item.currency}</span></div>)}
               </>}
-              <h4>По рекламным кампаниям</h4>
+              <h4>{t('byCampaign')}</h4>
               {(adAdminData.summary.by_campaign || []).length ? adAdminData.summary.by_campaign.map((item: any) => <div className="admin-list-row" key={item.name}><b>{item.name}</b><span>{item.impressions} показов</span></div>) : <p className="muted">Пока нет показов.</p>}
-              <h4>По странам</h4>
+              <h4>{t('byCountry')}</h4>
               {(adAdminData.summary.by_country || []).length ? adAdminData.summary.by_country.map((item: any) => <div className="admin-list-row" key={item.country_code}><b>{item.country_code}</b><span>{item.impressions} показов</span></div>) : <p className="muted">Данные о странах появятся после первых показов.</p>}
-              <h4>По дням</h4>
+              <h4>{t('byDay')}</h4>
               {(adAdminData.summary.by_day || []).length ? adAdminData.summary.by_day.map((item: any) => <div className="admin-list-row" key={item.date}><b>{item.date}</b><span>{item.impressions} показов</span></div>) : <p className="muted">Пока нет показов.</p>}
             </div>}
-            <div className="admin-list-heading"><h3>Рекламные ролики</h3><button className="icon-btn" onClick={() => void openAdManagement()}><RefreshCw size={16} /> Обновить</button></div>
-            {(adAdminData.creatives || []).length === 0 ? <div className="empty">Рекламные ролики пока не добавлены.</div> : adAdminData.creatives.map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status}</span></div><small className="muted">Приоритет: {item.priority} · Регионы: {(item.target_region_codes || []).length ? item.target_region_codes.join(', ') : 'Все регионы'} · Страны: {(item.target_country_codes || []).length ? item.target_country_codes.join(', ') : 'Все страны'} · {item.video_url}</small><div className="admin-actions"><button className="icon-btn" type="button" onClick={() => void updateAdCreativeStatus(item.id, item.status === 'active' ? 'paused' : 'active')}>{item.status === 'active' ? t('pauseAd') : t('activateAd')}</button><button className="icon-btn danger" type="button" onClick={() => void deleteAdCreative(item.id, item.title)}><Trash2 size={15} /> Удалить</button></div></div>)}
+            <div className="admin-list-heading"><h3>{t('adVideos')}</h3><button className="icon-btn" onClick={() => void openAdManagement()}><RefreshCw size={16} /> Обновить</button></div>
+            {(adAdminData.creatives || []).length === 0 ? <div className="empty">{t('noAdCreatives')}</div> : adAdminData.creatives.map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status}</span></div><small className="muted">Приоритет: {item.priority} · Регионы: {(item.target_region_codes || []).length ? item.target_region_codes.join(', ') : 'Все регионы'} · Страны: {(item.target_country_codes || []).length ? item.target_country_codes.join(', ') : 'Все страны'} · {item.video_url}</small><div className="admin-actions"><button className="icon-btn" type="button" onClick={() => void updateAdCreativeStatus(item.id, item.status === 'active' ? 'paused' : 'active')}>{item.status === 'active' ? t('pauseAd') : t('activateAd')}</button><button className="icon-btn danger" type="button" onClick={() => void deleteAdCreative(item.id, item.title)}><Trash2 size={15} /> {t('deleteAd')}</button></div></div>)}
           </>}
           <div className="admin-note"><ShieldCheck size={18} />{t('campaignsOwnerOnly')}</div>
         </section>
