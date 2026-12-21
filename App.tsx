@@ -4681,7 +4681,7 @@ export default function App() {
                               setAudioMenuOpen(false);
                             }}
                           >
-                            <span>{{ru:'Русский',en:'English',ky:'Кыргызский',fr:'Français',es:'Español'}[track.language_code] || track.language_code}</span>
+                            <span>{{ru:'Русский',en:'English',fr:'Français',es:'Español'}[track.language_code] || track.language_code}</span>
                             {selectedAudioLanguage === track.language_code && <Check size={15} />}
                           </button>
                         ))}
