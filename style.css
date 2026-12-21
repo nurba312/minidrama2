@@ -1601,6 +1601,7 @@ nav button.nav-active {
   text-align: left;
 }
 .profile-favorite-poster {
+  position: relative;
   width: 100%;
   aspect-ratio: 2 / 3;
   overflow: hidden;
@@ -1708,4 +1709,28 @@ nav button.nav-active {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
+}
+
+
+.profile-favorite-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(12, 12, 15, 0.88);
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 2;
+}
+.profile-favorite-remove:disabled {
+  opacity: 0.45;
+  cursor: wait;
 }
