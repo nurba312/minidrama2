@@ -1160,6 +1160,20 @@ type PlatformStatistics = {
   daily_plays_30d: Array<{ date: string; count: number }>;
 };
 
+type CommentItem = {
+  id: number;
+  series_id: string | null;
+  episode_id: number | null;
+  telegram_user_id: string;
+  display_name: string;
+  username: string | null;
+  avatar_url: string | null;
+  body: string;
+  parent_id: number | null;
+  like_count: number;
+  created_at: string;
+};
+
 type AuthStatus = 'checking' | 'verified' | 'guest' | 'error';
 
 type Announcement = {
@@ -1261,6 +1275,13 @@ export default function App() {
   const [favoriteError, setFavoriteError] = useState('');
 
   const [episode, setEpisode] = useState(1);
+  const [currentEpisodeId, setCurrentEpisodeId] = useState<number | null>(null);
+  const [commentScope, setCommentScope] = useState<'series' | 'episode'>('series');
+  const [comments, setComments] = useState<CommentItem[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentDraft, setCommentDraft] = useState('');
+  const [commentSending, setCommentSending] = useState(false);
+  const [commentsError, setCommentsError] = useState('');
   const [series, setSeries] = useState<Series[]>([]);
   const [popularSeriesCounts, setPopularSeriesCounts] = useState<Array<{ series_id: string; play_count: number }>>([]);
   const [watchHistoryItems, setWatchHistoryItems] = useState<Array<{ series_id: string; episode_number: number; progress_seconds: number; created_at: string }>>([]);
@@ -1439,6 +1460,61 @@ export default function App() {
     }
 
     return result;
+  };
+
+  const loadComments = async (scope: 'series' | 'episode', seriesId: string, episodeId?: number | null) => {
+    if (scope === 'episode' && !episodeId) {
+      setComments([]);
+      return;
+    }
+    setCommentsLoading(true);
+    setCommentsError('');
+    try {
+      const params = scope === 'series'
+        ? `series_id=${encodeURIComponent(seriesId)}`
+        : `episode_id=${encodeURIComponent(String(episodeId))}`;
+      const response = await fetch(`${API_URL}/comments?${params}`);
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.detail || 'Не удалось загрузить комментарии.');
+      setComments(Array.isArray(result.comments) ? result.comments : []);
+    } catch (error: any) {
+      setCommentsError(error.message || 'Не удалось загрузить комментарии.');
+      setComments([]);
+    } finally {
+      setCommentsLoading(false);
+    }
+  };
+
+  const sendComment = async () => {
+    if (!selected || !commentDraft.trim() || commentSending) return;
+    setCommentSending(true);
+    setCommentsError('');
+    try {
+      await apiRequest('/comments', {
+        method: 'POST',
+        body: JSON.stringify({
+          series_id: commentScope === 'series' ? selected.id : null,
+          episode_id: commentScope === 'episode' ? currentEpisodeId : null,
+          body: commentDraft.trim()
+        })
+      });
+      setCommentDraft('');
+      await loadComments(commentScope, selected.id, currentEpisodeId);
+    } catch (error: any) {
+      setCommentsError(error.message || 'Не удалось отправить комментарий.');
+    } finally {
+      setCommentSending(false);
+    }
+  };
+
+  const deleteComment = async (commentId: number) => {
+    if (!window.confirm('Удалить этот комментарий?')) return;
+    try {
+      await apiRequest(`/comments/${commentId}`, { method: 'DELETE' });
+      if (selected) await loadComments(commentScope, selected.id, currentEpisodeId);
+    } catch (error: any) {
+      setCommentsError(error.message || 'Не удалось удалить комментарий.');
+    }
   };
 
   const refreshPremiumStatus = async () => {
@@ -2761,6 +2837,7 @@ export default function App() {
     }
 
     setEpisode(episodeNumber);
+    setCurrentEpisodeId(Number(data.id));
     setVideoUrl(data.video_url || '');
     setSubtitleUrl(data.subtitle_url || '');
     setAudioTracks([]);
@@ -2810,8 +2887,12 @@ export default function App() {
       return;
     }
 
+    setCurrentEpisodeId(Number(data.id));
+    setCommentScope('series');
+    setCommentDraft('');
     setVideoUrl(data.video_url || '');
     setSubtitleUrl(data.subtitle_url || '');
+    await loadComments('series', s.id, Number(data.id));
 
     await loadWatchHistory(s.id, episodeNumber);
     setEpisodeLoading(false);
@@ -2829,6 +2910,10 @@ export default function App() {
     }
 
     setSelected(null);
+    setCurrentEpisodeId(null);
+    setComments([]);
+    setCommentDraft('');
+    setCommentsError('');
     setVideoUrl('');
     setSubtitleUrl('');
     setEpisodeLoading(false);
@@ -4773,12 +4858,92 @@ export default function App() {
                     className={episode === index + 1 ? 'ep-active' : ''}
                     key={index}
                     disabled={episodeLoading}
-                    onClick={() => void loadEpisode(selected.id, index + 1)}
+                    onClick={() => {
+                      void loadEpisode(selected.id, index + 1).then(() => {
+                        if (commentScope === 'episode') {
+                          void loadComments('episode', selected.id, currentEpisodeId);
+                        }
+                      });
+                    }}
                   >
                     EP {index + 1}
                   </button>
                 ))}
               </div>
+
+              <section className="comments-section">
+                <div className="comments-heading">
+                  <h3>{appLanguage === 'ru' ? 'Обсуждение' : appLanguage === 'ky' ? 'Талкуу' : appLanguage === 'fr' ? 'Discussion' : appLanguage === 'es' ? 'Comentarios' : 'Discussion'}</h3>
+                  <span>{comments.length}</span>
+                </div>
+                <div className="comments-tabs">
+                  <button
+                    type="button"
+                    className={commentScope === 'series' ? 'active' : ''}
+                    onClick={() => {
+                      setCommentScope('series');
+                      void loadComments('series', selected.id, currentEpisodeId);
+                    }}
+                  >
+                    {appLanguage === 'ru' ? 'Сериал' : appLanguage === 'ky' ? 'Сериал' : appLanguage === 'fr' ? 'Série' : appLanguage === 'es' ? 'Serie' : 'Series'}
+                  </button>
+                  <button
+                    type="button"
+                    className={commentScope === 'episode' ? 'active' : ''}
+                    onClick={() => {
+                      setCommentScope('episode');
+                      void loadComments('episode', selected.id, currentEpisodeId);
+                    }}
+                    disabled={!currentEpisodeId}
+                  >
+                    {appLanguage === 'ru' ? `Эпизод ${episode}` : appLanguage === 'ky' ? `Эпизод ${episode}` : appLanguage === 'fr' ? `Épisode ${episode}` : appLanguage === 'es' ? `Episodio ${episode}` : `Episode ${episode}`}
+                  </button>
+                </div>
+                {commentsLoading ? (
+                  <p className="comments-empty">{appLanguage === 'ru' ? 'Загружаем комментарии...' : 'Loading comments...'}</p>
+                ) : comments.length === 0 ? (
+                  <p className="comments-empty">{appLanguage === 'ru' ? 'Пока нет комментариев. Начните обсуждение.' : appLanguage === 'ky' ? 'Азырынча комментарий жок.' : appLanguage === 'fr' ? 'Aucun commentaire pour le moment.' : appLanguage === 'es' ? 'Todavía no hay comentarios.' : 'No comments yet. Start the discussion.'}</p>
+                ) : (
+                  <div className="comments-list">
+                    {comments.map(comment => (
+                      <article className="comment-item" key={comment.id}>
+                        <div className="comment-avatar">
+                          {comment.avatar_url ? <img src={comment.avatar_url} alt="" /> : (comment.display_name || 'U').slice(0, 1).toUpperCase()}
+                        </div>
+                        <div className="comment-content">
+                          <div className="comment-meta">
+                            <b>{comment.display_name}</b>
+                            <time>{new Date(comment.created_at).toLocaleDateString()}</time>
+                          </div>
+                          <p>{comment.body}</p>
+                          {comment.telegram_user_id === String(telegramUser?.id || '') && (
+                            <button type="button" className="comment-delete" onClick={() => void deleteComment(comment.id)}>
+                              {appLanguage === 'ru' ? 'Удалить' : appLanguage === 'ky' ? 'Өчүрүү' : appLanguage === 'fr' ? 'Supprimer' : appLanguage === 'es' ? 'Eliminar' : 'Delete'}
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+                {commentsError && <p className="comments-error">{commentsError}</p>}
+                {authStatus === 'verified' ? (
+                  <div className="comment-composer">
+                    <textarea
+                      value={commentDraft}
+                      onChange={event => setCommentDraft(event.target.value)}
+                      placeholder={appLanguage === 'ru' ? 'Напишите комментарий...' : appLanguage === 'ky' ? 'Комментарий жазыңыз...' : appLanguage === 'fr' ? 'Écrire un commentaire...' : appLanguage === 'es' ? 'Escribe un comentario...' : 'Write a comment...'}
+                      maxLength={2000}
+                      rows={3}
+                    />
+                    <button type="button" className="primary" onClick={() => void sendComment()} disabled={!commentDraft.trim() || commentSending}>
+                      {commentSending ? (appLanguage === 'ru' ? 'Отправка...' : 'Sending...') : (appLanguage === 'ru' ? 'Отправить' : appLanguage === 'ky' ? 'Жөнөтүү' : appLanguage === 'fr' ? 'Envoyer' : appLanguage === 'es' ? 'Enviar' : 'Send')}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="comments-login-hint">{appLanguage === 'ru' ? 'Откройте MiniDrama через Telegram, чтобы оставлять комментарии.' : 'Open MiniDrama through Telegram to post comments.'}</p>
+                )}
+              </section>
             </div>
           </div>
         </div>
