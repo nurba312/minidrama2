@@ -1172,6 +1172,7 @@ type CommentItem = {
   parent_id: number | null;
   like_count: number;
   created_at: string;
+  author_role?: 'owner' | 'admin' | null;
 };
 
 type AuthStatus = 'checking' | 'verified' | 'guest' | 'error';
@@ -4910,6 +4911,11 @@ export default function App() {
                         <div className="comment-content">
                           <div className="comment-meta">
                             <b>{comment.display_name}</b>
+                            {comment.author_role && (
+                              <span className={`comment-role-badge comment-role-${comment.author_role}`}>
+                                {comment.author_role === 'owner' ? '✓ OWNER' : '✓ ADMIN'}
+                              </span>
+                            )}
                             <time>{new Date(comment.created_at).toLocaleDateString()}</time>
                           </div>
                           <p>{comment.body}</p>
