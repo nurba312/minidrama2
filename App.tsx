@@ -728,7 +728,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     announcementCategory: 'Категория', announcementStatus: 'Статус'
   },
   ru: {
-    backProfile: 'Назад в профиль', ownerPanel: 'Панель управления владельца', adminWorkPanel: 'Рабочая панель администратора',
+    backProfile: '{t('backProfile')}', ownerPanel: 'Панель управления владельца', adminWorkPanel: 'Рабочая панель администратора',
     ownerRole: 'ВЛАДЕЛЕЦ', adminRole: 'АДМИНИСТРАТОР', statusLabel: 'Статус', openSection: 'Открыть раздел',
     premiumManagement: 'Управление Premium', premiumSubtitle: 'Подписки и платежи Stars',
     adManagement: 'Реклама', adSubtitle: 'Ролики и статистика показов',
@@ -3023,7 +3023,7 @@ export default function App() {
             onClick={() => setAdminSection('main')}
           >
             <ArrowLeft size={18} />
-            Назад в админ-панель
+            {t('backAdmin')}
           </button>
 
           <div className="admin-heading">
@@ -3454,11 +3454,11 @@ export default function App() {
         <section className="profile admin-panel">
           <button className="icon-btn" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
           <div className="admin-heading premium-admin-heading"><div className="admin-avatar premium-avatar"><Crown size={32} /></div><span className="eyebrow">УПРАВЛЕНИЕ ПОДПИСКАМИ</span><h2>MiniDrama Premium</h2><p>Подписчики, сроки действия и история платежей Telegram Stars</p></div>
-          {premiumAdminLoading && <div className="empty">Загрузка данных Premium...</div>}
+          {premiumAdminLoading && <div className="empty">{t('loadingPremium')}</div>}
           {premiumAdminError && <div className="admin-message error">{premiumAdminError}</div>}
           <div className="admin-card premium-pricing-card">
-            <div className="admin-card-head"><Globe2 size={20} /><b>Региональные цены Premium</b></div>
-            <p className="muted">Выбери регион и установи стоимость трёх тарифов в Telegram Stars.</p>
+            <div className="admin-card-head"><Globe2 size={20} /><b>{t('regionalPremiumPrices')}</b></div>
+            <p className="muted">{t('setStarPrices')}</p>
             {regionalAdminData && <>
               <label>Регион
                 <select value={regionalSelectedCode} onChange={e => selectRegionalPricingGroup(e.target.value)}>
@@ -3476,7 +3476,7 @@ export default function App() {
             {regionalPricesMessage && <div className="admin-message">{regionalPricesMessage}</div>}
           </div>
           <div className="admin-card premium-pricing-card">
-            <div className="admin-card-head"><Users size={20} /><b>Выдать или продлить Premium</b></div>
+            <div className="admin-card-head"><Users size={20} /><b>{t('grantPremium')}</b></div>
             <p className="muted">Укажи Telegram ID пользователя и срок подписки. Если Premium уже активен, новый срок добавится к текущей дате окончания.</p>
             <div className="admin-form">
               <label>Telegram ID пользователя<input type="text" inputMode="numeric" placeholder="Например, 123456789" value={premiumGrantUserId} onChange={e => setPremiumGrantUserId(e.target.value)} /></label>
@@ -3487,14 +3487,14 @@ export default function App() {
           </div>
           {premiumAdminData && <>
             <div className="admin-grid">
-              <div className="admin-feature premium-feature"><Crown size={24} /><b>{premiumAdminData.active_subscribers ?? 0}</b><span>Активных подписчиков</span></div>
-              <div className="admin-feature"><Users size={24} /><b>{premiumAdminData.subscriptions?.length ?? 0}</b><span>Записей о подписках</span></div>
-              <div className="admin-feature"><ShieldCheck size={24} /><b>{premiumAdminData.payments?.length ?? 0}</b><span>Платежей в истории</span></div>
+              <div className="admin-feature premium-feature"><Crown size={24} /><b>{premiumAdminData.active_subscribers ?? 0}</b><span>{t('activeSubscribers')}</span></div>
+              <div className="admin-feature"><Users size={24} /><b>{premiumAdminData.subscriptions?.length ?? 0}</b><span>{t('subscriptionRecords')}</span></div>
+              <div className="admin-feature"><ShieldCheck size={24} /><b>{premiumAdminData.payments?.length ?? 0}</b><span>{t('paymentHistory')}</span></div>
             </div>
-            <div className="admin-list-heading"><h3>Подписки</h3><button className="icon-btn" onClick={() => void openPremiumManagement()}><RefreshCw size={16} /> Обновить</button></div>
-            {(premiumAdminData.subscriptions || []).length === 0 ? <div className="empty">Подписок пока нет.</div> : premiumAdminData.subscriptions.map((item: any) => <div className="admin-card premium-admin-row" key={item.id}><div className="admin-card-head"><Crown size={18} /><b>Telegram ID: {item.telegram_user_id}</b><span className="admin-role">{item.status}</span></div><p>Тариф: {item.plan_code} · Истекает: {item.expires_at ? new Date(item.expires_at).toLocaleString() : 'Не указано'}</p><small className="muted">Источник: {item.payment_provider} · Создано: {item.created_at ? new Date(item.created_at).toLocaleString() : 'неизвестно'}</small>{item.status === 'active' && item.expires_at && new Date(item.expires_at).getTime() > Date.now() && <button className="icon-btn danger" type="button" onClick={() => void revokePremiumSubscription(item.id, item.telegram_user_id)}><Trash2 size={16} /> Отозвать Premium</button>}</div>)}
-            <div className="admin-list-heading"><h3>Последние платежи</h3></div>
-            {(premiumAdminData.payments || []).length === 0 ? <div className="empty">Платежей пока нет.</div> : premiumAdminData.payments.slice(0, 30).map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><ShieldCheck size={18} /><b>{item.amount} ⭐</b><span className="admin-role">{item.status}</span></div><small className="muted">Telegram ID: {item.telegram_user_id} · {item.plan_code} · {item.paid_at ? new Date(item.paid_at).toLocaleString() : ''}</small></div>)}
+            <div className="admin-list-heading"><h3>{t('subscriptions')}</h3><button className="icon-btn" onClick={() => void openPremiumManagement()}><RefreshCw size={16} /> Обновить</button></div>
+            {(premiumAdminData.subscriptions || []).length === 0 ? <div className="empty">{t('noSubscriptions')}</div> : premiumAdminData.subscriptions.map((item: any) => <div className="admin-card premium-admin-row" key={item.id}><div className="admin-card-head"><Crown size={18} /><b>Telegram ID: {item.telegram_user_id}</b><span className="admin-role">{item.status}</span></div><p>Тариф: {item.plan_code} · Истекает: {item.expires_at ? new Date(item.expires_at).toLocaleString() : 'Не указано'}</p><small className="muted">Источник: {item.payment_provider} · Создано: {item.created_at ? new Date(item.created_at).toLocaleString() : 'неизвестно'}</small>{item.status === 'active' && item.expires_at && new Date(item.expires_at).getTime() > Date.now() && <button className="icon-btn danger" type="button" onClick={() => void revokePremiumSubscription(item.id, item.telegram_user_id)}><Trash2 size={16} /> {t('revokePremium')}</button>}</div>)}
+            <div className="admin-list-heading"><h3>{t('recentPayments')}</h3></div>
+            {(premiumAdminData.payments || []).length === 0 ? <div className="empty">{t('noPayments')}</div> : premiumAdminData.payments.slice(0, 30).map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><ShieldCheck size={18} /><b>{item.amount} ⭐</b><span className="admin-role">{item.status}</span></div><small className="muted">Telegram ID: {item.telegram_user_id} · {item.plan_code} · {item.paid_at ? new Date(item.paid_at).toLocaleString() : ''}</small></div>)}
           </>}
           <div className="admin-note"><ShieldCheck size={18} />Ручная выдача и продление доступны только владельцу MiniDrama. Платные подписки продолжают обрабатываться через Telegram Stars.</div>
         </section>
@@ -3505,12 +3505,12 @@ export default function App() {
       return (
         <section className="profile admin-panel">
           <button className="icon-btn" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
-          <div className="admin-heading"><div className="admin-avatar"><Megaphone size={32} /></div><span className="eyebrow">УПРАВЛЕНИЕ МОНЕТИЗАЦИЕЙ</span><h2>Реклама MiniDrama</h2><p>Настройки рекламных показов и статистика просмотров</p></div>
-          {adAdminLoading && <div className="empty">Загрузка рекламных данных...</div>}
+          <div className="admin-heading"><div className="admin-avatar"><Megaphone size={32} /></div><span className="eyebrow">УПРАВЛЕНИЕ МОНЕТИЗАЦИЕЙ</span><h2>{t('adsPage')}</h2><p>{t('adSubtitle')}</p></div>
+          {adAdminLoading && <div className="empty">{t('loadingAds')}</div>}
           {adAdminError && <div className="admin-message error">{adAdminError}</div>}
           {adAdminData && <>
             <div className="admin-card">
-              <div className="admin-card-head"><Settings size={20} /><b>Настройки рекламных показов</b></div>
+              <div className="admin-card-head"><Settings size={20} /><b>{t('adSettings')}</b></div>
               <label className="admin-toggle-row"><span><b>Реклама включена</b><small className="muted">Показывать рекламу бесплатным пользователям</small></span><input type="checkbox" checked={adEnabled} onChange={e => setAdEnabled(e.target.checked)} /></label>
               <label>Показывать рекламу каждые N эпизодов<input type="number" min="1" max="20" step="1" value={adFrequency} onChange={e => setAdFrequency(e.target.value)} /></label>
               <label>Максимум рекламных показов на пользователя в сутки<input type="number" min="1" max="100" step="1" value={adDailyLimit} onChange={e => setAdDailyLimit(e.target.value)} /></label>
@@ -3558,7 +3558,7 @@ export default function App() {
               {regionalAdMessage && <div className="admin-message">{regionalAdMessage}</div>}
             </div>
             <form className="admin-card admin-form" onSubmit={createAdCreative}>
-              <div className="admin-card-head"><Plus size={20} /><b>Добавить рекламный ролик</b></div>
+              <div className="admin-card-head"><Plus size={20} /><b>{t('addAdVideo')}</b></div>
               <label>Название кампании<input required maxLength={160} value={adCreativeForm.title} onChange={e => setAdCreativeForm(v => ({ ...v, title: e.target.value }))} placeholder="Например, Реклама партнёра" /></label>
               <label>Ссылка на видео<input required type="url" value={adCreativeForm.video_url} onChange={e => setAdCreativeForm(v => ({ ...v, video_url: e.target.value }))} placeholder="https://..." /></label>
               <label>Ссылка при нажатии (необязательно)<input type="url" value={adCreativeForm.click_url} onChange={e => setAdCreativeForm(v => ({ ...v, click_url: e.target.value }))} placeholder="https://..." /></label>
@@ -3597,7 +3597,7 @@ export default function App() {
             <div className="admin-list-heading"><h3>Рекламные ролики</h3><button className="icon-btn" onClick={() => void openAdManagement()}><RefreshCw size={16} /> Обновить</button></div>
             {(adAdminData.creatives || []).length === 0 ? <div className="empty">Рекламные ролики пока не добавлены.</div> : adAdminData.creatives.map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status}</span></div><small className="muted">Приоритет: {item.priority} · Регионы: {(item.target_region_codes || []).length ? item.target_region_codes.join(', ') : 'Все регионы'} · Страны: {(item.target_country_codes || []).length ? item.target_country_codes.join(', ') : 'Все страны'} · {item.video_url}</small><div className="admin-actions"><button className="icon-btn" type="button" onClick={() => void updateAdCreativeStatus(item.id, item.status === 'active' ? 'paused' : 'active')}>{item.status === 'active' ? 'Приостановить' : 'Активировать'}</button><button className="icon-btn danger" type="button" onClick={() => void deleteAdCreative(item.id, item.title)}><Trash2 size={15} /> Удалить</button></div></div>)}
           </>}
-          <div className="admin-note"><ShieldCheck size={18} />Управление кампаниями доступно владельцу. Реклама предназначена для бесплатных пользователей; Premium-подписчики её не видят.</div>
+          <div className="admin-note"><ShieldCheck size={18} />{t('campaignsOwnerOnly')}</div>
         </section>
       );
     }
@@ -3607,25 +3607,25 @@ export default function App() {
           <button className="icon-btn" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
           <div className="admin-heading">
             <div className="admin-avatar"><Megaphone size={32} /></div>
-            <span className="eyebrow">УПРАВЛЕНИЕ КОНТЕНТОМ</span>
+            <span className="eyebrow">{t('contentManagementTitle')}</span>
             <h2>{t('announcements')}</h2>
-            <p>Создание, публикация и управление объявлениями MiniDrama</p>
+            <p>{t('announcementIntro')}</p>
           </div>
           <form className="admin-card admin-form announcement-form" onSubmit={saveAnnouncement}>
             <div className="admin-card-head"><Megaphone size={20} /><b>{announcementEditingId !== null ? t('editAnnouncement') : t('newAnnouncement')}</b></div>
             <label>{t('announcementTitle')}<input required maxLength={160} value={announcementForm.title} onChange={e => setAnnouncementForm(v => ({ ...v, title: e.target.value }))} placeholder={t('announcementExample')} /></label>
             <label>{t('announcementText')}<textarea required maxLength={5000} rows={5} value={announcementForm.message} onChange={e => setAnnouncementForm(v => ({ ...v, message: e.target.value }))} placeholder={t('writeViewerMessage')} /></label>
-            <label>{t('category')}<select value={announcementForm.category} onChange={e => setAnnouncementForm(v => ({ ...v, category: e.target.value as AnnouncementForm['category'] }))}><option value="news">Новости</option><option value="new_episodes">Новые эпизоды</option><option value="maintenance">Техобслуживание</option></select></label>
-            <label>{t('announcementStatus')}<select value={announcementForm.status} onChange={e => setAnnouncementForm(v => ({ ...v, status: e.target.value as AnnouncementForm['status'] }))}><option value="draft">Черновик</option><option value="published">Опубликовано</option></select></label>
+            <label>{t('category')}<select value={announcementForm.category} onChange={e => setAnnouncementForm(v => ({ ...v, category: e.target.value as AnnouncementForm['category'] }))}><option value="news">{t('categoryNews')}</option><option value="new_episodes">{t('categoryNewEpisodes')}</option><option value="maintenance">{t('categoryMaintenance')}</option></select></label>
+            <label>{t('announcementStatus')}<select value={announcementForm.status} onChange={e => setAnnouncementForm(v => ({ ...v, status: e.target.value as AnnouncementForm['status'] }))}><option value="draft">{t('draftOption')}</option><option value="published">{t('publishedOption')}</option></select></label>
             <label>{t('startDisplay')}<input type="datetime-local" value={announcementForm.starts_at} onChange={e => setAnnouncementForm(v => ({ ...v, starts_at: e.target.value }))} /></label>
             <label>{t('endDisplay')}<input type="datetime-local" value={announcementForm.ends_at} onChange={e => setAnnouncementForm(v => ({ ...v, ends_at: e.target.value }))} /></label>
             {announcementError && <div className="admin-message error">{announcementError}</div>}
             {announcementMessage && <div className="admin-message">{announcementMessage}</div>}
-            <button className="primary wide" type="submit" disabled={announcementSaving}>{announcementSaving ? 'Сохранение...' : announcementEditingId !== null ? 'Сохранить изменения' : 'Создать объявление'}</button>
-            {announcementEditingId !== null && <button type="button" className="secondary wide" onClick={() => { setAnnouncementEditingId(null); setAnnouncementForm({ ...emptyAnnouncementForm }); }}>Отменить редактирование</button>}
+            <button className="primary wide" type="submit" disabled={announcementSaving}>{announcementSaving ? t('saving') : announcementEditingId !== null ? t('saveChanges') : t('createAnnouncement')}</button>
+            {announcementEditingId !== null && <button type="button" className="secondary wide" onClick={() => { setAnnouncementEditingId(null); setAnnouncementForm({ ...emptyAnnouncementForm }); }}>{t('cancelEditing')}</button>}
           </form>
           <div className="admin-list-heading"><h3>{t('allAnnouncements')}</h3><button type="button" onClick={() => void loadAnnouncements()} disabled={announcementsLoading}><RefreshCw size={15} /> {t('refresh')}</button></div>
-          {announcementsLoading ? <div className="empty">Загрузка объявлений...</div> : announcements.length === 0 ? <div className="empty">Объявлений пока нет.</div> : announcements.map(item => (
+          {announcementsLoading ? <div className="empty">{t('loadingAnnouncements')}</div> : announcements.length === 0 ? <div className="empty">{t('noAnnouncements')}</div> : announcements.map(item => (
             <div className="admin-card" key={item.id} style={{ marginBottom: 12 }}>
               <div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status === 'published' ? t('publishedStatus') : t('draftStatus')}</span></div>
               <p style={{ whiteSpace: 'pre-wrap' }}>{item.message}</p>
@@ -3636,7 +3636,7 @@ export default function App() {
               </div>
             </div>
           ))}
-          <div className="admin-note"><ShieldCheck size={18} />Владельцы и обычные администраторы имеют одинаковые права на объявления.</div>
+          <div className="admin-note"><ShieldCheck size={18} />{t('sameAnnouncementRights')}</div>
         </section>
       );
     }
@@ -3671,7 +3671,7 @@ export default function App() {
 
           <span className="eyebrow">A.N. ENTERTAINMENT</span>
           <h2>MiniDrama Admin</h2>
-          <p>{isOwner ? 'Панель управления владельца' : 'Рабочая панель администратора'}</p>
+          <p>{isOwner ? t('ownerPanel') : t('adminWorkPanel')}</p>
         </div>
 
         <div className="admin-card">
@@ -3692,11 +3692,11 @@ export default function App() {
 
           <div className="admin-detail">
             <span>{t('role')}</span>
-            <b className="admin-role">{isOwner ? 'ВЛАДЕЛЕЦ' : 'АДМИНИСТРАТОР'}</b>
+            <b className="admin-role">{isOwner ? t('ownerRole') : t('adminRole')}</b>
           </div>
 
           <div className="admin-detail">
-            <span>Статус</span>
+            <span>{t('statusLabel')}</span>
             <b className="admin-status">{t('confirmed')}</b>
           </div>
         </div>
@@ -3734,13 +3734,13 @@ export default function App() {
             <Play size={25} />
             <b>{t('episodesLabel')}</b>
             <span>{t('videoSubtitles')}</span>
-            <small>Открыть раздел</small>
+            <small>{t('openSection')}</small>
           </button>
 
           {isOwner && (
             <>
-              <button type="button" className="admin-feature admin-feature-button premium-feature" onClick={() => void openPremiumManagement()}><Crown size={25} /><b>Premium</b><span>Подписки и платежи Stars</span><small>Открыть раздел</small></button>
-              <button type="button" className="admin-feature admin-feature-button" onClick={() => void openAdManagement()}><Megaphone size={25} /><b>Реклама</b><span>Ролики и статистика показов</span><small>Открыть раздел</small></button>
+              <button type="button" className="admin-feature admin-feature-button premium-feature" onClick={() => void openPremiumManagement()}><Crown size={25} /><b>{t('premiumManagement')}</b><span>{t('premiumSubtitle')}</span><small>{t('openSection')}</small></button>
+              <button type="button" className="admin-feature admin-feature-button" onClick={() => void openAdManagement()}><Megaphone size={25} /><b>{t('adManagement')}</b><span>{t('adSubtitle')}</span><small>{t('openSection')}</small></button>
               <button
                 type="button"
                 className="admin-feature admin-feature-button"
