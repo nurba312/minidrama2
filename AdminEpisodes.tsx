@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Upload,
   Video,
+  Volume2,
   ShieldCheck
 } from 'lucide-react';
 import { supabase } from './supabase';
