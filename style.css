@@ -1747,7 +1747,7 @@ nav button.nav-active {
 }
 .audio-language-control {
   position: absolute;
-  top: 12px;
+  top: 44px;
   right: 12px;
   z-index: 8;
 }
