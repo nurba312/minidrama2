@@ -833,6 +833,129 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
   }
 };
 
+const adminDetailTranslations: Record<AppLanguage, Record<string, string>> = {
+  ky: {
+    announcementUpdated: 'Жарыя жаңыртылды.', announcementCreated: 'Жарыя түзүлдү.', announcementDeleted: 'Жарыя өчүрүлдү.',
+    confirmDeleteAnnouncement: 'Жарыяны өчүрөсүзбү? Бул аракетти кайтаруу мүмкүн эмес.',
+    adsEyebrow: 'МОНЕТИЗАЦИЯНЫ БАШКАРУУ', adEnabledLabel: 'Жарнама күйгүзүлгөн',
+    freeAdUsers: 'Акысыз колдонуучуларга жарнама көрсөтүү', adFrequency: 'Ар бир канча эпизоддон кийин жарнама көрсөтүлөт',
+    dailyAdLimit: 'Бир колдонуучуга күнүмдүк жарнама чеги', regionalAdRates: 'Аймактык жарнама тарифтери',
+    region: 'Аймак', pricingModel: 'Төлөм модели', currency: 'Валюта', pricePerThousand: '1000 көрсөтүү үчүн баа',
+    campaignPrice: 'Кампаниянын баасы', saveAdRate: 'Жарнама тарифин сактоо', countryRate: 'Өлкө үчүн өзүнчө тариф',
+    countryRateHint: 'Өлкөнүн тарифи аймактык тарифтен жогору турат.', addCampaign: 'Жарнамалык кампания кошуу',
+    adName: 'Кампаниянын аталышы', clickLink: 'Баскандагы шилтеме', targetRegions: 'Максаттуу аймактар',
+    targetCountries: 'Максаттуу өлкөлөр', enabled: 'Күйгүзүлгөн', disabled: 'Өчүрүлгөн',
+    adDelivery: 'Жарнама көрсөтүү', episodesBetweenAds: 'Жарнамалардын ортосундагы эпизоддор',
+    dailyImpressions: 'Күнүмдүк көрсөтүүлөрдүн чеги', recentImpressions: 'Акыркы көрсөтүүлөр',
+    adSummary: 'Акыркы көрсөтүүлөр боюнча жыйынтык', impressions: 'Көрсөтүүлөр',
+    uniqueAdViewers: 'Уникалдуу көрүүчүлөр', cpmEstimate: 'CPM боюнча киреше баасы',
+    noEstimate: 'Алгачкы жарнама көрсөтүүлөрдөн жана CPM тарифтерин орноткондон кийин баа чыгат.',
+    fixedRates: 'Белгиленген тарифтер (маалымат үчүн)', byCampaign: 'Кампаниялар боюнча',
+    byCountry: 'Өлкөлөр боюнча', byDay: 'Күндөр боюнча', noImpressions: 'Азырынча көрсөтүүлөр жок.',
+    adCampaigns: 'Жарнамалык кампаниялар', noAdCreatives: 'Жарнамалык видеолор азырынча кошула элек.',
+    activateAd: 'Күйгүзүү', pauseAd: 'Токтотуу', deleteAd: 'Өчүрүү',
+    adminStatsLoading: 'Статистика жүктөлүүдө...', playsLast7: 'Акыркы 7 күндөгү видео баштоолор.',
+    playsLast30: 'Акыркы 30 күндөгү күнүмдүк видео баштоолор.',
+    episodeChartHelp: 'Ар бир тилкенин астында эпизод номери көрсөтүлгөн. Эң көп көрүлгөн 8 эпизод көрсөтүлөт.'
+  },
+  ru: {
+    announcementUpdated: 'Объявление обновлено.', announcementCreated: 'Объявление создано.', announcementDeleted: 'Объявление удалено.',
+    confirmDeleteAnnouncement: 'Удалить объявление? Это действие нельзя отменить.',
+    adsEyebrow: 'УПРАВЛЕНИЕ МОНЕТИЗАЦИЕЙ', adEnabledLabel: 'Реклама включена',
+    freeAdUsers: 'Показывать рекламу бесплатным пользователям', adFrequency: 'Показывать рекламу каждые N эпизодов',
+    dailyAdLimit: 'Максимум показов на пользователя в сутки', regionalAdRates: 'Региональные тарифы рекламы',
+    region: 'Регион', pricingModel: 'Модель оплаты', currency: 'Валюта', pricePerThousand: 'Цена за 1000 показов',
+    campaignPrice: 'Цена кампании', saveAdRate: 'Сохранить рекламный тариф', countryRate: 'Индивидуальный тариф страны',
+    countryRateHint: 'Тариф страны имеет приоритет над региональным тарифом.', addCampaign: 'Добавить рекламную кампанию',
+    adName: 'Название кампании', clickLink: 'Ссылка при нажатии', targetRegions: 'Целевые регионы',
+    targetCountries: 'Целевые страны', enabled: 'Включена', disabled: 'Выключена',
+    adDelivery: 'Подача рекламы', episodesBetweenAds: 'Эпизодов между показами',
+    dailyImpressions: 'Максимум показов в сутки', recentImpressions: 'Последних показов',
+    adSummary: 'Сводка по последним показам', impressions: 'Показов',
+    uniqueAdViewers: 'Уникальных зрителей', cpmEstimate: 'Оценка дохода по CPM',
+    noEstimate: 'Оценка появится после первых рекламных показов и настройки CPM-тарифов.',
+    fixedRates: 'Фиксированные тарифы (справочно)', byCampaign: 'По рекламным кампаниям',
+    byCountry: 'По странам', byDay: 'По дням', noImpressions: 'Пока нет показов.',
+    adCampaigns: 'Рекламные кампании', noAdCreatives: 'Рекламные ролики пока не добавлены.',
+    activateAd: 'Активировать', pauseAd: 'Приостановить', deleteAd: 'Удалить',
+    adminStatsLoading: 'Загрузка статистики...', playsLast7: 'Количество запусков видео за последние 7 дней.',
+    playsLast30: 'Ежедневные запуски видео за последние 30 дней.',
+    episodeChartHelp: 'Номер эпизода указан под каждым столбцом. Показаны до 8 самых просматриваемых эпизодов.'
+  },
+  en: {
+    announcementUpdated: 'Announcement updated.', announcementCreated: 'Announcement created.', announcementDeleted: 'Announcement deleted.',
+    confirmDeleteAnnouncement: 'Delete this announcement? This action cannot be undone.',
+    adsEyebrow: 'MONETIZATION MANAGEMENT', adEnabledLabel: 'Advertising enabled',
+    freeAdUsers: 'Show ads to free users', adFrequency: 'Show an ad every N episodes',
+    dailyAdLimit: 'Maximum ad impressions per user per day', regionalAdRates: 'Regional advertising rates',
+    region: 'Region', pricingModel: 'Pricing model', currency: 'Currency', pricePerThousand: 'Price per 1,000 impressions',
+    campaignPrice: 'Campaign price', saveAdRate: 'Save advertising rate', countryRate: 'Country-specific rate',
+    countryRateHint: 'The country rate takes priority over the regional rate.', addCampaign: 'Add an ad campaign',
+    adName: 'Campaign name', clickLink: 'Click-through URL', targetRegions: 'Target regions',
+    targetCountries: 'Target countries', enabled: 'Enabled', disabled: 'Disabled',
+    adDelivery: 'Ad delivery', episodesBetweenAds: 'Episodes between ads',
+    dailyImpressions: 'Daily impression limit', recentImpressions: 'Recent impressions',
+    adSummary: 'Recent impressions summary', impressions: 'Impressions',
+    uniqueAdViewers: 'Unique viewers', cpmEstimate: 'Estimated CPM revenue',
+    noEstimate: 'An estimate will appear after the first ad impressions and CPM rate setup.',
+    fixedRates: 'Fixed rates (reference)', byCampaign: 'By campaign',
+    byCountry: 'By country', byDay: 'By day', noImpressions: 'No impressions yet.',
+    adCampaigns: 'Ad campaigns', noAdCreatives: 'No ad videos have been added yet.',
+    activateAd: 'Activate', pauseAd: 'Pause', deleteAd: 'Delete',
+    adminStatsLoading: 'Loading statistics...', playsLast7: 'Video starts over the last 7 days.',
+    playsLast30: 'Daily video starts over the last 30 days.',
+    episodeChartHelp: 'Episode numbers appear below each bar. Up to 8 most-viewed episodes are shown.'
+  },
+  fr: {
+    announcementUpdated: 'Annonce mise à jour.', announcementCreated: 'Annonce créée.', announcementDeleted: 'Annonce supprimée.',
+    confirmDeleteAnnouncement: 'Supprimer cette annonce ? Cette action est irréversible.',
+    adsEyebrow: 'GESTION DE LA MONÉTISATION', adEnabledLabel: 'Publicité activée',
+    freeAdUsers: 'Afficher des publicités aux utilisateurs gratuits', adFrequency: 'Afficher une publicité tous les N épisodes',
+    dailyAdLimit: 'Nombre maximal d’impressions par utilisateur et par jour', regionalAdRates: 'Tarifs publicitaires régionaux',
+    region: 'Région', pricingModel: 'Modèle tarifaire', currency: 'Devise', pricePerThousand: 'Prix pour 1 000 impressions',
+    campaignPrice: 'Prix de la campagne', saveAdRate: 'Enregistrer le tarif publicitaire', countryRate: 'Tarif spécifique au pays',
+    countryRateHint: 'Le tarif du pays est prioritaire sur le tarif régional.', addCampaign: 'Ajouter une campagne publicitaire',
+    adName: 'Nom de la campagne', clickLink: 'Lien au clic', targetRegions: 'Régions ciblées',
+    targetCountries: 'Pays ciblés', enabled: 'Activée', disabled: 'Désactivée',
+    adDelivery: 'Diffusion publicitaire', episodesBetweenAds: 'Épisodes entre les publicités',
+    dailyImpressions: 'Limite quotidienne d’impressions', recentImpressions: 'Impressions récentes',
+    adSummary: 'Résumé des impressions récentes', impressions: 'Impressions',
+    uniqueAdViewers: 'Spectateurs uniques', cpmEstimate: 'Estimation des revenus CPM',
+    noEstimate: 'Une estimation apparaîtra après les premières impressions et la configuration du CPM.',
+    fixedRates: 'Tarifs fixes (référence)', byCampaign: 'Par campagne',
+    byCountry: 'Par pays', byDay: 'Par jour', noImpressions: 'Aucune impression pour le moment.',
+    adCampaigns: 'Campagnes publicitaires', noAdCreatives: 'Aucune vidéo publicitaire ajoutée.',
+    activateAd: 'Activer', pauseAd: 'Mettre en pause', deleteAd: 'Supprimer',
+    adminStatsLoading: 'Chargement des statistiques...', playsLast7: 'Lancements vidéo des 7 derniers jours.',
+    playsLast30: 'Lancements vidéo quotidiens des 30 derniers jours.',
+    episodeChartHelp: 'Le numéro de chaque épisode apparaît sous la barre. Jusqu’à 8 épisodes les plus vus sont affichés.'
+  },
+  es: {
+    announcementUpdated: 'Anuncio actualizado.', announcementCreated: 'Anuncio creado.', announcementDeleted: 'Anuncio eliminado.',
+    confirmDeleteAnnouncement: '¿Eliminar este anuncio? Esta acción no se puede deshacer.',
+    adsEyebrow: 'GESTIÓN DE MONETIZACIÓN', adEnabledLabel: 'Publicidad activada',
+    freeAdUsers: 'Mostrar anuncios a usuarios gratuitos', adFrequency: 'Mostrar un anuncio cada N episodios',
+    dailyAdLimit: 'Máximo de impresiones por usuario al día', regionalAdRates: 'Tarifas publicitarias regionales',
+    region: 'Región', pricingModel: 'Modelo de precios', currency: 'Moneda', pricePerThousand: 'Precio por 1.000 impresiones',
+    campaignPrice: 'Precio de la campaña', saveAdRate: 'Guardar tarifa publicitaria', countryRate: 'Tarifa específica del país',
+    countryRateHint: 'La tarifa del país tiene prioridad sobre la regional.', addCampaign: 'Añadir campaña publicitaria',
+    adName: 'Nombre de la campaña', clickLink: 'Enlace al hacer clic', targetRegions: 'Regiones objetivo',
+    targetCountries: 'Países objetivo', enabled: 'Activada', disabled: 'Desactivada',
+    adDelivery: 'Difusión de anuncios', episodesBetweenAds: 'Episodios entre anuncios',
+    dailyImpressions: 'Límite diario de impresiones', recentImpressions: 'Impresiones recientes',
+    adSummary: 'Resumen de impresiones recientes', impressions: 'Impresiones',
+    uniqueAdViewers: 'Espectadores únicos', cpmEstimate: 'Ingresos estimados por CPM',
+    noEstimate: 'La estimación aparecerá después de las primeras impresiones y de configurar el CPM.',
+    fixedRates: 'Tarifas fijas (referencia)', byCampaign: 'Por campaña',
+    byCountry: 'Por país', byDay: 'Por día', noImpressions: 'Todavía no hay impresiones.',
+    adCampaigns: 'Campañas publicitarias', noAdCreatives: 'Todavía no se han añadido vídeos publicitarios.',
+    activateAd: 'Activar', pauseAd: 'Pausar', deleteAd: 'Eliminar',
+    adminStatsLoading: 'Cargando estadísticas...', playsLast7: 'Inicios de vídeo de los últimos 7 días.',
+    playsLast30: 'Inicios diarios de vídeo de los últimos 30 días.',
+    episodeChartHelp: 'El número de episodio aparece debajo de cada barra. Se muestran hasta 8 episodios más vistos.'
+  }
+};
+
 const episodeTranslations: Record<AppLanguage, Record<string, string>> = {"ky":{"episodesManagement":"Эпизоддорду башкаруу","selectSeries":"Сериалды тандаңыз","episodeNumber":"Эпизоддун номери","episodeTitle":"Эпизоддун аталышы","videoLink":"Видео шилтемеси","subtitleLink":"Субтитр шилтемеси","durationSeconds":"Узактыгы (секунд)","episodesList":"Эпизоддор","uploadVideo":"Видео жүктөө","saveEpisode":"Эпизодду сактоо","editEpisode":"Эпизодду түзөтүү","deleteEpisode":"Эпизодду өчүрүү","episodeIntro":"Видеолорду, субтитрлерди кошуп, эпизоддорду башкарыңыз","loadingSeriesShort":"Сериалдар жүктөлүүдө...","noSeriesCreate":"Сериалдар жок. Адегенде сериал түзүңүз.","editEpisodeLabel":"Эпизодду түзөтүү","addEpisodeLabel":"Эпизод кошуу","videoFile":"Видео файл (MP4, MOV, M4V, WEBM)","uploading":"Жүктөлүүдө...","uploadVideoLabel":"Видеону жүктөө","savingEpisode":"Сакталууда...","saveEpisodeChanges":"Өзгөртүүлөрдү сактоо","createEpisode":"Эпизод түзүү","cancelEditingEpisode":"Түзөтүүнү жокко чыгаруу","loadingEpisodes":"Эпизоддор жүктөлүүдө...","noEpisodes":"Эпизоддор жок. Биринчи эпизодду жогорудан кошуңуз.","durationMissing":"Узактыгы көрсөтүлгөн эмес","videoAdded":"Видео кошулду","videoMissing":"Видео жок","subtitlesAdded":"Субтитрлер кошулду","noSubtitles":"Субтитрлер жок","episodePermissions":"Администраторлор эпизоддорду кошуп жана түзөтө алышат. Эпизоддорду ээси гана өчүрө алат."},"ru":{"episodesManagement":"Управление эпизодами","selectSeries":"Выберите сериал","episodeNumber":"Номер эпизода","episodeTitle":"Название эпизода","videoLink":"Ссылка на видео","subtitleLink":"Ссылка на субтитры","durationSeconds":"Длительность (секунды)","episodesList":"Эпизоды","uploadVideo":"Загрузить видео","saveEpisode":"Сохранить эпизод","editEpisode":"Редактировать эпизод","deleteEpisode":"Удалить эпизод","episodeIntro":"Загружайте видео и субтитры, управляйте эпизодами","loadingSeriesShort":"Загрузка сериалов...","noSeriesCreate":"Сериалов нет. Сначала создайте сериал.","editEpisodeLabel":"Редактировать эпизод","addEpisodeLabel":"Добавить эпизод","videoFile":"Видеофайл (MP4, MOV, M4V, WEBM)","uploading":"Загрузка...","uploadVideoLabel":"Загрузить видео","savingEpisode":"Сохранение...","saveEpisodeChanges":"Сохранить изменения","createEpisode":"Создать эпизод","cancelEditingEpisode":"Отменить редактирование","loadingEpisodes":"Загрузка эпизодов...","noEpisodes":"Эпизодов пока нет. Добавьте первый эпизод выше.","durationMissing":"Длительность не указана","videoAdded":"Видео добавлено","videoMissing":"Видео отсутствует","subtitlesAdded":"Субтитры добавлены","noSubtitles":"Субтитров нет","episodePermissions":"Администраторы могут добавлять и редактировать эпизоды. Удалять эпизоды может только владелец."},"en":{"episodesManagement":"Episode management","selectSeries":"Select a series","episodeNumber":"Episode number","episodeTitle":"Episode title","videoLink":"Video URL","subtitleLink":"Subtitle URL","durationSeconds":"Duration (seconds)","episodesList":"Episodes","uploadVideo":"Upload video","saveEpisode":"Save episode","editEpisode":"Edit episode","deleteEpisode":"Delete episode","episodeIntro":"Upload videos and subtitles, and manage episodes","loadingSeriesShort":"Loading series...","noSeriesCreate":"No series found. Create a series first.","editEpisodeLabel":"Edit episode","addEpisodeLabel":"Add episode","videoFile":"Video file (MP4, MOV, M4V, WEBM)","uploading":"Uploading...","uploadVideoLabel":"Upload video","savingEpisode":"Saving...","saveEpisodeChanges":"Save changes","createEpisode":"Create episode","cancelEditingEpisode":"Cancel editing","loadingEpisodes":"Loading episodes...","noEpisodes":"No episodes yet. Add the first episode above.","durationMissing":"Duration not specified","videoAdded":"Video added","videoMissing":"Video missing","subtitlesAdded":"Subtitles added","noSubtitles":"No subtitles","episodePermissions":"Administrators can add and edit episodes. Only the owner can delete episodes."},"fr":{"episodesManagement":"Gestion des épisodes","selectSeries":"Choisir une série","episodeNumber":"Numéro de l’épisode","episodeTitle":"Titre de l’épisode","videoLink":"Lien vidéo","subtitleLink":"Lien des sous-titres","durationSeconds":"Durée (secondes)","episodesList":"Épisodes","uploadVideo":"Téléverser la vidéo","saveEpisode":"Enregistrer l’épisode","editEpisode":"Modifier l’épisode","deleteEpisode":"Supprimer l’épisode","episodeIntro":"Téléversez des vidéos et des sous-titres, et gérez les épisodes","loadingSeriesShort":"Chargement des séries...","noSeriesCreate":"Aucune série. Créez d’abord une série.","editEpisodeLabel":"Modifier l’épisode","addEpisodeLabel":"Ajouter un épisode","videoFile":"Fichier vidéo (MP4, MOV, M4V, WEBM)","uploading":"Téléversement...","uploadVideoLabel":"Téléverser la vidéo","savingEpisode":"Enregistrement...","saveEpisodeChanges":"Enregistrer les modifications","createEpisode":"Créer un épisode","cancelEditingEpisode":"Annuler la modification","loadingEpisodes":"Chargement des épisodes...","noEpisodes":"Aucun épisode. Ajoutez le premier épisode ci-dessus.","durationMissing":"Durée non indiquée","videoAdded":"Vidéo ajoutée","videoMissing":"Vidéo absente","subtitlesAdded":"Sous-titres ajoutés","noSubtitles":"Aucun sous-titre","episodePermissions":"Les administrateurs peuvent ajouter et modifier les épisodes. Seul le propriétaire peut les supprimer."},"es":{"episodesManagement":"Gestión de episodios","selectSeries":"Seleccionar una serie","episodeNumber":"Número del episodio","episodeTitle":"Título del episodio","videoLink":"Enlace del vídeo","subtitleLink":"Enlace de subtítulos","durationSeconds":"Duración (segundos)","episodesList":"Episodios","uploadVideo":"Subir vídeo","saveEpisode":"Guardar episodio","editEpisode":"Editar episodio","deleteEpisode":"Eliminar episodio","episodeIntro":"Sube vídeos y subtítulos, y administra los episodios","loadingSeriesShort":"Cargando series...","noSeriesCreate":"No hay series. Primero crea una serie.","editEpisodeLabel":"Editar episodio","addEpisodeLabel":"Añadir episodio","videoFile":"Archivo de vídeo (MP4, MOV, M4V, WEBM)","uploading":"Subiendo...","uploadVideoLabel":"Subir vídeo","savingEpisode":"Guardando...","saveEpisodeChanges":"Guardar cambios","createEpisode":"Crear episodio","cancelEditingEpisode":"Cancelar edición","loadingEpisodes":"Cargando episodios...","noEpisodes":"Todavía no hay episodios. Añade el primero arriba.","durationMissing":"Duración no especificada","videoAdded":"Vídeo añadido","videoMissing":"Vídeo no disponible","subtitlesAdded":"Subtítulos añadidos","noSubtitles":"Sin subtítulos","episodePermissions":"Los administradores pueden añadir y editar episodios. Solo el propietario puede eliminarlos."}};
 
 function detectAppLanguage(): AppLanguage {
@@ -1027,7 +1150,7 @@ export default function App() {
     if (normalized === 'horror') return t('genreHorror');
     return value;
   };
-  const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || adminUiTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || adminUiTranslations.en[key] || episodeTranslations.en[key] || key;
+  const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || adminUiTranslations[appLanguage][key] || adminDetailTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || adminUiTranslations.en[key] || adminDetailTranslations.en[key] || episodeTranslations.en[key] || key;
   const changeAppLanguage = (language: AppLanguage) => {
     setAppLanguage(language);
     window.localStorage.setItem('minidrama-language', language);
