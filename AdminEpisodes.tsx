@@ -76,6 +76,16 @@ export default function AdminEpisodes({
   const [uploading, setUploading] = useState(false);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [trackEpisodeId, setTrackEpisodeId] = useState<number | null>(null);
+  const [trackLanguage, setTrackLanguage] = useState('en');
+  const [trackFile, setTrackFile] = useState<File | null>(null);
+  const [trackVideoUrl, setTrackVideoUrl] = useState('');
+  const [trackSubtitleUrl, setTrackSubtitleUrl] = useState('');
+  const [trackDefault, setTrackDefault] = useState(false);
+  const [trackSaving, setTrackSaving] = useState(false);
+  const [trackUploading, setTrackUploading] = useState(false);
+  const [trackItems, setTrackItems] = useState<Array<{id:number;language_code:string;video_url:string;subtitle_url?:string|null;is_default:boolean}>>([]);
+  const [trackLoading, setTrackLoading] = useState(false);
 
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -322,6 +332,112 @@ export default function AdminEpisodes({
       );
     } finally {
       setUploading(false);
+    }
+  };
+
+  const loadAudioTracks = async (episodeId: number) => {
+    setTrackEpisodeId(episodeId);
+    setTrackLoading(true);
+    setError('');
+    try {
+      const result = await apiRequest(`/episodes/${episodeId}/audio-tracks`);
+      setTrackItems(Array.isArray(result.audio_tracks) ? result.audio_tracks : []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load audio tracks.');
+      setTrackItems([]);
+    } finally {
+      setTrackLoading(false);
+    }
+  };
+
+  const uploadAudioTrack = async () => {
+    if (!trackFile || !selectedSeriesId || trackEpisodeId === null) {
+      setError('Choose an audio-language video file first.');
+      return;
+    }
+    const extension = trackFile.name.split('.').pop()?.toLowerCase() || '';
+    const mimeByExtension: Record<string,string> = {
+      mp4:'video/mp4', mov:'video/quicktime', m4v:'video/x-m4v', webm:'video/webm'
+    };
+    const contentType = mimeByExtension[extension];
+    if (!contentType) {
+      setError('Supported video formats: MP4, MOV, M4V and WEBM.');
+      return;
+    }
+    const episode = episodes.find(item => item.id === trackEpisodeId);
+    if (!episode) {
+      setError('Episode not found.');
+      return;
+    }
+    setTrackUploading(true);
+    setError('');
+    setMessage('');
+    try {
+      const signed = await apiRequest('/admin/uploads/sign', {
+        method:'POST',
+        body:JSON.stringify({
+          series_id:selectedSeriesId,
+          episode_number:episode.episode_number,
+          file_name:trackFile.name,
+          content_type:contentType
+        })
+      });
+      const {error:uploadError} = await supabase.storage.from(signed.bucket).uploadToSignedUrl(
+        signed.path, signed.token, trackFile, {contentType,upsert:true}
+      );
+      if (uploadError) throw uploadError;
+      const {data} = supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
+      if (!data?.publicUrl) throw new Error('Video uploaded, but its public URL could not be created.');
+      setTrackVideoUrl(data.publicUrl);
+      setTrackFile(null);
+      setMessage('Audio-language video uploaded. Save the track to apply it.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Audio-language video upload failed.');
+    } finally {
+      setTrackUploading(false);
+    }
+  };
+
+  const saveAudioTrack = async () => {
+    if (trackEpisodeId === null || !trackVideoUrl.trim()) {
+      setError('Upload a video or enter its URL first.');
+      return;
+    }
+    setTrackSaving(true);
+    setError('');
+    setMessage('');
+    try {
+      await apiRequest(`/admin/episodes/${trackEpisodeId}/audio-tracks`, {
+        method:'POST',
+        body:JSON.stringify({
+          language_code:trackLanguage,
+          video_url:trackVideoUrl.trim(),
+          subtitle_url:trackSubtitleUrl.trim(),
+          is_default:trackDefault
+        })
+      });
+      setMessage('Audio language saved successfully.');
+      setTrackFile(null);
+      setTrackVideoUrl('');
+      setTrackSubtitleUrl('');
+      await loadAudioTracks(trackEpisodeId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save audio language.');
+    } finally {
+      setTrackSaving(false);
+    }
+  };
+
+  const deleteAudioTrack = async (languageCode: string) => {
+    if (trackEpisodeId === null || !window.confirm(`Delete ${languageCode.toUpperCase()} audio track?`)) return;
+    setError('');
+    setMessage('');
+    try {
+      await apiRequest(`/admin/episodes/${trackEpisodeId}/audio-tracks/${languageCode}`, {method:'DELETE'});
+      setMessage('Audio track deleted.');
+      await loadAudioTracks(trackEpisodeId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to delete audio track.');
     }
   };
 
@@ -719,6 +835,51 @@ export default function AdminEpisodes({
             </div>
           )}
 
+          {trackEpisodeId !== null && (
+            <div className="admin-card audio-track-admin">
+              <div className="admin-card-head">
+                <Video size={20} />
+                <b>Аудиодорожки эпизода {episodes.find(item => item.id === trackEpisodeId)?.episode_number}</b>
+              </div>
+              {trackLoading ? <div className="empty">Загрузка языков...</div> : (
+                <>
+                  {trackItems.length > 0 && (
+                    <div className="audio-track-admin-list">
+                      {trackItems.map(track => (
+                        <div className="admin-person" key={track.id}>
+                          <div className="admin-person-info">
+                            <div className="admin-person-avatar"><Video size={17} /></div>
+                            <div>
+                              <b>{({ru:'Русский',en:'English',ky:'Кыргызский',fr:'Français',es:'Español'} as Record<string,string>)[track.language_code] || track.language_code}</b>
+                              <small>{track.is_default ? 'Основная дорожка' : 'Дополнительная дорожка'}</small>
+                            </div>
+                          </div>
+                          <button type="button" className="admin-delete" onClick={() => void deleteAudioTrack(track.language_code)}><Trash2 size={16}/></button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="admin-form">
+                    <label>Язык озвучки</label>
+                    <select className="admin-select" value={trackLanguage} onChange={event => setTrackLanguage(event.target.value)}>
+                      <option value="ru">Русский</option><option value="en">English</option><option value="ky">Кыргызский</option><option value="fr">Français</option><option value="es">Español</option>
+                    </select>
+                    <label>Видеофайл озвучки</label>
+                    <input type="file" accept="video/mp4,video/quicktime,video/x-m4v,video/webm,.mp4,.mov,.m4v,.webm" onChange={event => setTrackFile(event.target.files?.[0] || null)} />
+                    {trackFile && <div className="admin-upload-row"><span>{trackFile.name}</span><button type="button" className="secondary-button" onClick={() => void uploadAudioTrack()} disabled={trackUploading}>{trackUploading ? <RefreshCw size={15}/> : <Upload size={15}/>} {trackUploading ? 'Загрузка...' : 'Загрузить видео'}</button></div>}
+                    <label>Или ссылка на видео</label>
+                    <input type="url" value={trackVideoUrl} onChange={event => setTrackVideoUrl(event.target.value)} placeholder="https://..." />
+                    <label>Ссылка на субтитры (VTT), если есть</label>
+                    <input type="url" value={trackSubtitleUrl} onChange={event => setTrackSubtitleUrl(event.target.value)} placeholder="https://..." />
+                    <label className="audio-default-toggle"><input type="checkbox" checked={trackDefault} onChange={event => setTrackDefault(event.target.checked)}/> Использовать как основную озвучку</label>
+                    <button type="button" className="primary wide" onClick={() => void saveAudioTrack()} disabled={trackSaving || trackUploading || !trackVideoUrl.trim()}><Save size={16}/>{trackSaving ? 'Сохранение...' : 'Сохранить озвучку'}</button>
+                  </div>
+                </>
+              )}
+              <button type="button" className="icon-btn" onClick={() => {setTrackEpisodeId(null);setTrackItems([]);}}>Закрыть</button>
+            </div>
+          )}
+
           {!episodesLoading &&
             episodes.map(item => (
               <div
@@ -754,6 +915,14 @@ export default function AdminEpisodes({
                 </div>
 
                 <div className="admin-series-actions">
+                  <button
+                    className="icon-btn"
+                    title="Управление озвучками"
+                    aria-label={`Audio languages for episode ${item.episode_number}`}
+                    onClick={() => void loadAudioTracks(item.id)}
+                  >
+                    <Volume2 size={17}/>
+                  </button>
                   <button
                     className="icon-btn"
                     aria-label={`${t('editEpisode')} ${item.episode_number}`}
