@@ -862,7 +862,7 @@ const adminDetailTranslations: Record<AppLanguage, Record<string, string>> = {
     announcementUpdated: 'Объявление обновлено.', announcementCreated: 'Объявление создано.', announcementDeleted: 'Объявление удалено.',
     confirmDeleteAnnouncement: 'Удалить объявление? Это действие нельзя отменить.',
     adsEyebrow: 'УПРАВЛЕНИЕ МОНЕТИЗАЦИЕЙ', adEnabledLabel: 'Реклама включена',
-    freeAdUsers: '{t('freeAdUsers')}', adFrequency: '{t('adFrequency')}',
+    freeAdUsers: 'Показывать рекламу бесплатным пользователям', adFrequency: 'Показывать рекламу каждые N эпизодов',
     dailyAdLimit: 'Максимум показов на пользователя в сутки', regionalAdRates: 'Региональные тарифы рекламы',
     region: 'Регион', pricingModel: 'Модель оплаты', currency: 'Валюта', pricePerThousand: 'Цена за 1000 показов',
     campaignPrice: 'Цена кампании', saveAdRate: 'Сохранить рекламный тариф', countryRate: 'Индивидуальный тариф страны',
@@ -878,9 +878,9 @@ const adminDetailTranslations: Record<AppLanguage, Record<string, string>> = {
     byCountry: 'По странам', byDay: 'По дням', noImpressions: 'Пока нет показов.',
     adCampaigns: 'Рекламные кампании', noAdCreatives: 'Рекламные ролики пока не добавлены.',
     activateAd: 'Активировать', pauseAd: 'Приостановить', deleteAd: 'Удалить',
-    adminStatsLoading: 'Загрузка статистики...', playsLast7: '{t('playsLast7')}',
-    playsLast30: '{t('playsLast30')}',
-    episodeChartHelp: '{t('episodeChartHelp')}'
+    adminStatsLoading: 'Загрузка статистики...', playsLast7: 'Запуски видео за последние 7 дней.',
+    playsLast30: 'Ежедневные запуски видео за последние 30 дней.',
+    episodeChartHelp: 'Номер эпизода указан под каждым столбцом. Показаны до 8 самых просматриваемых эпизодов.'
   },
   en: {
     announcementUpdated: 'Announcement updated.', announcementCreated: 'Announcement created.', announcementDeleted: 'Announcement deleted.',
@@ -975,13 +975,13 @@ const adminAdsExtraTranslations: Record<AppLanguage, Record<string, string>> = {
     deleteCampaign: 'Өчүрүү'
   },
   ru: {
-    adFrequencyLabel: '{t('adFrequencyLabel')}', saveAdSettings: 'Сохранить настройки рекламы',
+    adFrequencyLabel: 'Показывать рекламу каждые N эпизодов', saveAdSettings: 'Сохранить настройки рекламы',
     regionalAdDescription: 'Задайте ориентировочную стоимость рекламы для каждого региона. CPM означает цену за 1000 показов. Тарифы информационные, автоматическое выставление счетов рекламодателям не включено.',
     paymentModel: 'Модель оплаты', cpmThousand: 'CPM · за 1000 показов', fixedCampaign: 'Фиксированная цена кампании',
     priceThousand: 'Цена за 1000 показов', campaignCost: 'Цена кампании', saveCountryRate: 'Сохранить тариф страны',
     countryRatePriority: 'Тариф страны имеет приоритет над региональным. Если отдельный тариф не задан, применяется тариф выбранного региона.',
-    campaignTitle: 'Название кампании', targetRegionCodes: '{t('targetRegionCodes')}',
-    targetCountryCodes: '{t('targetCountryCodes')}',
+    campaignTitle: 'Название кампании', targetRegionCodes: 'Целевые регионы (через запятую, пусто означает все регионы)',
+    targetCountryCodes: 'Целевые страны (коды ISO через запятую, пусто означает все страны)',
     priorityLabel: 'Приоритет', addDraft: 'Добавить черновик', adServing: 'Подача рекламы',
     episodesBetween: 'Эпизодов между показами', maxDaily: 'Максимум показов в сутки', latestImpressions: 'Последних показов',
     adAnalytics: 'Аналитика рекламы', recentSummary: 'Сводка по последним {count} показам.',
