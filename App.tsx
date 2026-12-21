@@ -2246,10 +2246,10 @@ export default function App() {
     try {
       if (announcementEditingId !== null) {
         await apiRequest(`/admin/announcements/${announcementEditingId}`, { method: 'PUT', body: JSON.stringify(payload) });
-        setAnnouncementMessage('Объявление обновлено.');
+        setAnnouncementMessage(t('announcementUpdated'));
       } else {
         await apiRequest('/admin/announcements', { method: 'POST', body: JSON.stringify(payload) });
-        setAnnouncementMessage('Объявление создано.');
+        setAnnouncementMessage(t('announcementCreated'));
       }
       setAnnouncementForm({ ...emptyAnnouncementForm }); setAnnouncementEditingId(null);
       await loadAnnouncements();
@@ -2260,11 +2260,11 @@ export default function App() {
 
   const deleteAnnouncement = async (item: Announcement) => {
     if (!adminInfo) return;
-    if (!window.confirm(`Удалить объявление «${item.title}»? Это действие нельзя отменить.`)) return;
+    if (!window.confirm(`${t('confirmDeleteAnnouncement')} «${item.title}»?`)) return;
     setAnnouncementDeleting(item.id); setAnnouncementError(''); setAnnouncementMessage('');
     try {
       await apiRequest(`/admin/announcements/${item.id}`, { method: 'DELETE' });
-      setAnnouncementMessage('Объявление удалено.');
+      setAnnouncementMessage(t('announcementDeleted'));
       if (announcementEditingId === item.id) { setAnnouncementEditingId(null); setAnnouncementForm({ ...emptyAnnouncementForm }); }
       await loadAnnouncements();
     } catch (error) {
