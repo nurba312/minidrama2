@@ -1268,6 +1268,10 @@ export default function App() {
   const [videoUrl, setVideoUrl] = useState('');
   const [subtitleUrl, setSubtitleUrl] = useState('');
   const [episodeLoading, setEpisodeLoading] = useState(false);
+  const [audioTracks, setAudioTracks] = useState<Array<{ id: number; episode_id: number; language_code: string; video_url: string; subtitle_url?: string | null; is_default: boolean }>>([]);
+  const [selectedAudioLanguage, setSelectedAudioLanguage] = useState('');
+  const [audioMenuOpen, setAudioMenuOpen] = useState(false);
+  const pendingAudioSeek = useRef<number | null>(null);
 
   // VIDEO RESUME
 
@@ -2741,7 +2745,7 @@ export default function App() {
 
     const { data, error } = await supabase
       .from('episodes')
-      .select('video_url, subtitle_url')
+      .select('id, video_url, subtitle_url')
       .eq('series_id', seriesId)
       .eq('episode_number', episodeNumber)
       .single();
@@ -2756,6 +2760,22 @@ export default function App() {
     setEpisode(episodeNumber);
     setVideoUrl(data.video_url || '');
     setSubtitleUrl(data.subtitle_url || '');
+    setAudioTracks([]);
+    setSelectedAudioLanguage('');
+    setAudioMenuOpen(false);
+    try {
+      const trackResult = await apiRequest(`/episodes/${data.id}/audio-tracks`);
+      const tracks = Array.isArray(trackResult.audio_tracks) ? trackResult.audio_tracks : [];
+      setAudioTracks(tracks);
+      const preferred = tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
+      if (preferred) {
+        setSelectedAudioLanguage(preferred.language_code);
+        setVideoUrl(preferred.video_url || data.video_url || '');
+        setSubtitleUrl(preferred.subtitle_url || data.subtitle_url || '');
+      }
+    } catch (trackError) {
+      console.warn('Audio tracks unavailable, using the default episode video.', trackError);
+    }
 
     await loadWatchHistory(seriesId, episodeNumber);
     setEpisodeLoading(false);
@@ -2775,7 +2795,7 @@ export default function App() {
 
     const { data, error } = await supabase
       .from('episodes')
-      .select('video_url, subtitle_url')
+      .select('id, video_url, subtitle_url')
       .eq('series_id', s.id)
       .eq('episode_number', episodeNumber)
       .single();
@@ -4629,7 +4649,44 @@ export default function App() {
                 <div className="empty">{t('loadingEpisode')}</div>
               )}
 
-              <video
+              <div className="video-player-shell">
+                {audioTracks.length > 0 && (
+                  <div className="audio-language-control">
+                    <button
+                      type="button"
+                      className="audio-language-trigger"
+                      onClick={() => setAudioMenuOpen(value => !value)}
+                      aria-expanded={audioMenuOpen}
+                    >
+                      <Volume2 size={15} />
+                      {selectedAudioLanguage.toUpperCase()}
+                      <ChevronDown size={14} />
+                    </button>
+                    {audioMenuOpen && (
+                      <div className="audio-language-menu">
+                        {audioTracks.map(track => (
+                          <button
+                            type="button"
+                            key={track.id}
+                            className={selectedAudioLanguage === track.language_code ? 'active' : ''}
+                            onClick={() => {
+                              const currentTime = videoRef.current?.currentTime || 0;
+                              pendingAudioSeek.current = currentTime;
+                              setSelectedAudioLanguage(track.language_code);
+                              setVideoUrl(track.video_url);
+                              setSubtitleUrl(track.subtitle_url || '');
+                              setAudioMenuOpen(false);
+                            }}
+                          >
+                            <span>{{ru:'Русский',en:'English',ky:'Кыргызский',fr:'Français',es:'Español'}[track.language_code] || track.language_code}</span>
+                            {selectedAudioLanguage === track.language_code && <Check size={15} />}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                <video
                 ref={videoRef}
                 key={`${selected.id}-${episode}-${videoUrl}`}
                 className="video-player"
@@ -4637,6 +4694,12 @@ export default function App() {
                 controls
                 playsInline
                 preload="metadata"
+                onLoadedMetadata={event => {
+                  if (pendingAudioSeek.current !== null) {
+                    event.currentTarget.currentTime = pendingAudioSeek.current;
+                    pendingAudioSeek.current = null;
+                  }
+                }}
                 onTimeUpdate={handleVideoProgress}
                 onPlay={() => {
                   void recordVideoPlay();
@@ -4665,7 +4728,8 @@ export default function App() {
                     default
                   />
                 )}
-              </video>
+                </video>
+              </div>
 
               <button
                 className="primary wide"
