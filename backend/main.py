@@ -2646,7 +2646,16 @@ def list_comments(
         ).eq("status", "published")
         query = query.eq("series_id", series_id) if series_id else query.eq("episode_id", episode_id)
         result = query.order("created_at", desc=False).range(offset, offset + limit - 1).execute()
-        return {"ok": True, "comments": result.data or []}
+        rows = result.data or []
+        author_ids = {str(row.get("telegram_user_id")) for row in rows}
+        admin_roles = {}
+        if author_ids:
+            admins = db.table("admin_users").select("telegram_id,role").in_("telegram_id", list(author_ids)).eq("role", "admin").execute()
+            admin_roles = {str(item.get("telegram_id")): "admin" for item in (admins.data or [])}
+        for row in rows:
+            author_id = str(row.get("telegram_user_id"))
+            row["author_role"] = "owner" if OWNER_TELEGRAM_ID and author_id == OWNER_TELEGRAM_ID else admin_roles.get(author_id)
+        return {"ok": True, "comments": rows}
     except Exception:
         logger.exception("Comment list failed")
         raise HTTPException(status_code=500, detail="Unable to load comments")
