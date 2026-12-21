@@ -728,7 +728,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     announcementCategory: 'Категория', announcementStatus: 'Статус'
   },
   ru: {
-    backProfile: '{t('backProfile')}', ownerPanel: 'Панель управления владельца', adminWorkPanel: 'Рабочая панель администратора',
+    backProfile: 'Назад в профиль', ownerPanel: 'Панель управления владельца', adminWorkPanel: 'Рабочая панель администратора',
     ownerRole: 'ВЛАДЕЛЕЦ', adminRole: 'АДМИНИСТРАТОР', statusLabel: 'Статус', openSection: 'Открыть раздел',
     premiumManagement: 'Управление Premium', premiumSubtitle: 'Подписки и платежи Stars',
     adManagement: 'Реклама', adSubtitle: 'Ролики и статистика показов',
