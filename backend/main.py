@@ -1430,6 +1430,130 @@ def delete_episode(
             status_code=500,
             detail="Unable to delete episode"
         )
+# MULTI-LANGUAGE EPISODE AUDIO TRACKS
+SUPPORTED_AUDIO_LANGUAGES = {"ru", "en", "ky", "fr", "es"}
+
+class EpisodeAudioTrackRequest(BaseModel):
+    language_code: str
+    video_url: str
+    subtitle_url: str = ""
+    is_default: bool = False
+
+def validate_audio_track_values(values: dict):
+    language = str(values.get("language_code") or "").strip().lower()
+    if language not in SUPPORTED_AUDIO_LANGUAGES:
+        raise HTTPException(status_code=400, detail="Unsupported audio language")
+    values["language_code"] = language
+    video_url = str(values.get("video_url") or "").strip()
+    subtitle_url = str(values.get("subtitle_url") or "").strip()
+    if not video_url or len(video_url) > 2048:
+        raise HTTPException(status_code=400, detail="A valid video URL is required")
+    if len(subtitle_url) > 2048:
+        raise HTTPException(status_code=400, detail="Subtitle URL is too long")
+    values["video_url"] = video_url
+    values["subtitle_url"] = subtitle_url or None
+    return values
+
+@app.get("/episodes/{episode_id}/audio-tracks")
+def get_episode_audio_tracks(episode_id: int):
+    db = get_supabase()
+    try:
+        episode = db.table("episodes").select("id").eq("id", episode_id).limit(1).execute()
+        if not episode.data:
+            raise HTTPException(status_code=404, detail="Episode not found")
+        result = (
+            db.table("episode_audio_tracks")
+            .select("id, episode_id, language_code, video_url, subtitle_url, is_default")
+            .eq("episode_id", episode_id)
+            .order("language_code")
+            .execute()
+        )
+        return {"ok": True, "audio_tracks": result.data or []}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Episode audio tracks loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load audio tracks")
+
+@app.post("/admin/episodes/{episode_id}/audio-tracks")
+def save_episode_audio_track(
+    episode_id: int,
+    request: EpisodeAudioTrackRequest,
+    admin: dict = Depends(get_admin_user)
+):
+    values = validate_audio_track_values(request.dict())
+    db = get_supabase()
+    try:
+        episode = (
+            db.table("episodes")
+            .select("id, series_id, episode_number")
+            .eq("id", episode_id)
+            .limit(1)
+            .execute()
+        )
+        if not episode.data:
+            raise HTTPException(status_code=404, detail="Episode not found")
+        if values["is_default"]:
+            db.table("episode_audio_tracks").update({"is_default": False}).eq("episode_id", episode_id).execute()
+        existing = (
+            db.table("episode_audio_tracks")
+            .select("id")
+            .eq("episode_id", episode_id)
+            .eq("language_code", values["language_code"])
+            .limit(1)
+            .execute()
+        )
+        if existing.data:
+            saved = (
+                db.table("episode_audio_tracks")
+                .update({**values, "updated_at": datetime.now(timezone.utc).isoformat()})
+                .eq("id", existing.data[0]["id"])
+                .execute()
+            )
+        else:
+            saved = db.table("episode_audio_tracks").insert({**values, "episode_id": episode_id}).execute()
+        if not saved.data:
+            raise HTTPException(status_code=500, detail="Audio track was not saved")
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": admin["id"],
+            "action": "episode_audio_track_saved",
+            "details": {"episode_id": episode_id, "language_code": values["language_code"]}
+        }).execute()
+        return {"ok": True, "audio_track": saved.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Episode audio track save failed")
+        raise HTTPException(status_code=500, detail="Unable to save audio track")
+
+@app.delete("/admin/episodes/{episode_id}/audio-tracks/{language_code}")
+def delete_episode_audio_track(
+    episode_id: int,
+    language_code: str,
+    admin: dict = Depends(get_admin_user)
+):
+    language = language_code.strip().lower()
+    if language not in SUPPORTED_AUDIO_LANGUAGES:
+        raise HTTPException(status_code=400, detail="Unsupported audio language")
+    db = get_supabase()
+    try:
+        result = (
+            db.table("episode_audio_tracks")
+            .delete()
+            .eq("episode_id", episode_id)
+            .eq("language_code", language)
+            .execute()
+        )
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": admin["id"],
+            "action": "episode_audio_track_deleted",
+            "details": {"episode_id": episode_id, "language_code": language}
+        }).execute()
+        return {"ok": True, "deleted": bool(result.data)}
+    except Exception:
+        logger.exception("Episode audio track deletion failed")
+        raise HTTPException(status_code=500, detail="Unable to delete audio track")
+
 # LARGE VIDEO UPLOAD
 STORAGE_BUCKET = "minidrama-content"
 class UploadSignRequest(BaseModel):
