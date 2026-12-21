@@ -2400,14 +2400,30 @@ def telegram_language_menu():
     }
 
 
-@app.get("/telegram/setup-webhook")
-def setup_telegram_webhook(setup_key: str = ""):
-    # One-time administrative setup protected by the existing webhook secret.
-    if not TELEGRAM_WEBHOOK_SECRET or not hmac.compare_digest(
-        setup_key, TELEGRAM_WEBHOOK_SECRET
-    ):
-        raise HTTPException(status_code=404, detail="Not found")
+@app.get("/telegram/webhook-status")
+def telegram_webhook_status(owner: dict = Depends(get_owner_user)):
+    if not BOT_TOKEN:
+        raise HTTPException(status_code=503, detail="Telegram bot token is not configured")
+    result = telegram_api("getWebhookInfo", {})
+    if not result:
+        raise HTTPException(status_code=502, detail="Unable to read Telegram webhook status")
+    info = result.get("result") or {}
+    return {
+        "ok": True,
+        "url": info.get("url", ""),
+        "has_custom_certificate": bool(info.get("has_custom_certificate")),
+        "pending_update_count": int(info.get("pending_update_count") or 0),
+        "last_error_date": info.get("last_error_date"),
+        "last_error_message": info.get("last_error_message"),
+        "max_connections": info.get("max_connections"),
+        "allowed_updates": info.get("allowed_updates") or []
+    }
 
+
+@app.post("/telegram/configure-webhook")
+def configure_telegram_webhook(owner: dict = Depends(get_owner_user)):
+    if not TELEGRAM_WEBHOOK_SECRET:
+        raise HTTPException(status_code=503, detail="Telegram webhook secret is not configured")
     if not BOT_TOKEN:
         raise HTTPException(status_code=503, detail="Telegram bot token is not configured")
 
@@ -2415,7 +2431,7 @@ def setup_telegram_webhook(setup_key: str = ""):
     result = telegram_api("setWebhook", {
         "url": webhook_url,
         "secret_token": TELEGRAM_WEBHOOK_SECRET,
-        "allowed_updates": ["message", "callback_query"]
+        "allowed_updates": ["message", "callback_query", "pre_checkout_query"]
     })
     if not result:
         raise HTTPException(status_code=502, detail="Telegram webhook setup failed")
@@ -2434,12 +2450,12 @@ def setup_telegram_webhook(setup_key: str = ""):
             "web_app": {"url": MINIDRAMA_WEBAPP_URL}
         }
     })
-
     return {
         "ok": True,
         "webhook_url": webhook_url,
         "commands_configured": bool(commands_result),
         "menu_button_configured": bool(menu_result),
+        "allowed_updates": ["message", "callback_query", "pre_checkout_query"],
         "telegram": result.get("description", "Webhook configured")
     }
 
