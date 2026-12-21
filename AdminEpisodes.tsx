@@ -851,7 +851,7 @@ export default function AdminEpisodes({
                           <div className="admin-person-info">
                             <div className="admin-person-avatar"><Video size={17} /></div>
                             <div>
-                              <b>{({ru:'Русский',en:'English',ky:'Кыргызский',fr:'Français',es:'Español'} as Record<string,string>)[track.language_code] || track.language_code}</b>
+                              <b>{({ru:'Русский',en:'English',fr:'Français',es:'Español'} as Record<string,string>)[track.language_code] || track.language_code}</b>
                               <small>{track.is_default ? 'Основная дорожка' : 'Дополнительная дорожка'}</small>
                             </div>
                           </div>
@@ -863,7 +863,7 @@ export default function AdminEpisodes({
                   <div className="admin-form">
                     <label>Язык озвучки</label>
                     <select className="admin-select" value={trackLanguage} onChange={event => setTrackLanguage(event.target.value)}>
-                      <option value="ru">Русский</option><option value="en">English</option><option value="ky">Кыргызский</option><option value="fr">Français</option><option value="es">Español</option>
+                      <option value="ru">Русский</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option>
                     </select>
                     <label>Видеофайл озвучки</label>
                     <input type="file" accept="video/mp4,video/quicktime,video/x-m4v,video/webm,.mp4,.mov,.m4v,.webm" onChange={event => setTrackFile(event.target.files?.[0] || null)} />
