@@ -1295,6 +1295,10 @@ export default function App() {
   const [episodeLoading, setEpisodeLoading] = useState(false);
   const [audioTracks, setAudioTracks] = useState<Array<{ id: number; episode_id: number; language_code: string; video_url: string; subtitle_url?: string | null; is_default: boolean }>>([]);
   const [selectedAudioLanguage, setSelectedAudioLanguage] = useState('');
+  const [preferredAudioLanguage, setPreferredAudioLanguage] = useState(() => {
+    try { return localStorage.getItem('minidrama_preferred_audio_language') || ''; }
+    catch { return ''; }
+  });
   const [audioMenuOpen, setAudioMenuOpen] = useState(false);
   const pendingAudioSeek = useRef<number | null>(null);
 
@@ -2848,7 +2852,7 @@ export default function App() {
       const trackResult = await apiRequest(`/episodes/${data.id}/audio-tracks`);
       const tracks = Array.isArray(trackResult.audio_tracks) ? trackResult.audio_tracks : [];
       setAudioTracks(tracks);
-      const preferred = tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
+      const preferred = tracks.find((track: any) => track.language_code === preferredAudioLanguage) || tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
       if (preferred) {
         setSelectedAudioLanguage(preferred.language_code);
         setVideoUrl(preferred.video_url || data.video_url || '');
@@ -2903,7 +2907,7 @@ export default function App() {
       const trackResult = await apiRequest(`/episodes/${data.id}/audio-tracks`);
       const tracks = Array.isArray(trackResult.audio_tracks) ? trackResult.audio_tracks : [];
       setAudioTracks(tracks);
-      const preferred = tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
+      const preferred = tracks.find((track: any) => track.language_code === preferredAudioLanguage) || tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
       if (preferred) {
         setSelectedAudioLanguage(preferred.language_code);
         setVideoUrl(preferred.video_url || data.video_url || '');
@@ -4781,6 +4785,8 @@ export default function App() {
                               const currentTime = videoRef.current?.currentTime || 0;
                               pendingAudioSeek.current = currentTime;
                               setSelectedAudioLanguage(track.language_code);
+                              setPreferredAudioLanguage(track.language_code);
+                              try { localStorage.setItem('minidrama_preferred_audio_language', track.language_code); } catch {}
                               setVideoUrl(track.video_url);
                               setSubtitleUrl(track.subtitle_url || '');
                               setAudioMenuOpen(false);
