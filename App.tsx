@@ -2858,6 +2858,9 @@ export default function App() {
     }
 
     await loadWatchHistory(seriesId, episodeNumber);
+    if (commentScope === 'episode') {
+      await loadComments('episode', seriesId, Number(data.id));
+    }
     setEpisodeLoading(false);
   };
 
@@ -4858,13 +4861,7 @@ export default function App() {
                     className={episode === index + 1 ? 'ep-active' : ''}
                     key={index}
                     disabled={episodeLoading}
-                    onClick={() => {
-                      void loadEpisode(selected.id, index + 1).then(() => {
-                        if (commentScope === 'episode') {
-                          void loadComments('episode', selected.id, currentEpisodeId);
-                        }
-                      });
-                    }}
+                    onClick={() => void loadEpisode(selected.id, index + 1)}
                   >
                     EP {index + 1}
                   </button>
