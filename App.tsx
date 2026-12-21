@@ -4762,8 +4762,7 @@ export default function App() {
               )}
 
               <div className="video-player-shell">
-                {audioTracks.length > 0 && (
-                  <div className="audio-language-control">
+                <div className="audio-language-control">
                     <button
                       type="button"
                       className="audio-language-trigger"
@@ -4798,8 +4797,7 @@ export default function App() {
                         ))}
                       </div>
                     )}
-                  </div>
-                )}
+                </div>
                 <video
                 ref={videoRef}
                 key={`${selected.id}-${episode}-${videoUrl}`}
