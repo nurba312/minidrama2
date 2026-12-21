@@ -1963,3 +1963,30 @@ nav button.nav-active {
   justify-self: end;
   min-width: 112px;
 }
+
+
+.comment-meta {
+  flex-wrap: wrap;
+}
+.comment-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.comment-role-owner {
+  border: 1px solid rgba(212,175,55,.42);
+  background: rgba(212,175,55,.12);
+  color: #e6c86d;
+}
+.comment-role-admin {
+  border: 1px solid rgba(92,155,255,.35);
+  background: rgba(92,155,255,.12);
+  color: #91baff;
+}
