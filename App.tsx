@@ -4770,12 +4770,12 @@ export default function App() {
                       aria-expanded={audioMenuOpen}
                     >
                       <Volume2 size={15} />
-                      {selectedAudioLanguage.toUpperCase()}
+                      {(selectedAudioLanguage || preferredAudioLanguage || 'RU').toUpperCase()}
                       <ChevronDown size={14} />
                     </button>
                     {audioMenuOpen && (
                       <div className="audio-language-menu">
-                        {audioTracks.map(track => (
+                        {audioTracks.length > 0 ? audioTracks.map(track => (
                           <button
                             type="button"
                             key={track.id}
@@ -4794,7 +4794,11 @@ export default function App() {
                             <span>{{ru:'Русский',en:'English',fr:'Français',es:'Español'}[track.language_code] || track.language_code}</span>
                             {selectedAudioLanguage === track.language_code && <Check size={15} />}
                           </button>
-                        ))}
+                        )) : (
+                          <div className="audio-language-unavailable">
+                            {appLanguage === 'ru' ? 'Пока доступна только основная озвучка' : appLanguage === 'ky' ? 'Азырынча негизги үн гана жеткиликтүү' : appLanguage === 'fr' ? 'Seule la piste audio principale est disponible' : appLanguage === 'es' ? 'Solo está disponible el audio principal' : 'Only the main audio track is available'}
+                          </div>
+                        )}
                       </div>
                     )}
                 </div>
