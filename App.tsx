@@ -700,6 +700,139 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
   }
 };
 
+const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
+  ky: {
+    backProfile: 'Профилге кайтуу', ownerPanel: 'Ээсинин башкаруу панели', adminWorkPanel: 'Администратордун иш панели',
+    ownerRole: 'ЭЭСИ', adminRole: 'АДМИНИСТРАТОР', statusLabel: 'Статус', openSection: 'Бөлүмдү ачуу',
+    premiumManagement: 'Premium башкаруу', premiumSubtitle: 'Жазылуулар жана Stars төлөмдөрү',
+    adManagement: 'Жарнама', adSubtitle: 'Жарнамалык видеолор жана көрүү статистикасы',
+    announcementIntro: 'MiniDrama жарыяларын түзүү, жарыялоо жана башкаруу',
+    categoryNews: 'Жаңылыктар', categoryNewEpisodes: 'Жаңы эпизоддор', categoryMaintenance: 'Техникалык тейлөө',
+    draftOption: 'Долбоор', publishedOption: 'Жарыяланды', saving: 'Сакталууда...',
+    saveChanges: 'Өзгөртүүлөрдү сактоо', createAnnouncement: 'Жарыя түзүү', cancelEditing: 'Түзөтүүнү жокко чыгаруу',
+    loadingAnnouncements: 'Жарыялар жүктөлүүдө...', noAnnouncements: 'Азырынча жарыялар жок.',
+    announcementDeleted: 'Жарыя өчүрүлдү.', sameAnnouncementRights: 'Ээси жана администраторлор жарыяларды башкарууда бирдей укуктарга ээ.',
+    premiumPage: 'Жазылуучулар, мөөнөттөр жана Telegram Stars төлөмдөрүнүн тарыхы',
+    loadingPremium: 'Premium маалыматы жүктөлүүдө...', regionalPremiumPrices: 'Premium үчүн аймактык баалар',
+    setStarPrices: 'Аймакты тандап, үч тарифтин баасын Telegram Stars менен белгилеңиз.',
+    grantPremium: 'Premium берүү же мөөнөтүн узартуу', activeSubscribers: 'Активдүү жазылуучулар',
+    subscriptionRecords: 'Жазылуу жазуулары', paymentHistory: 'Төлөмдөр тарыхы', subscriptions: 'Жазылуулар',
+    recentPayments: 'Акыркы төлөмдөр', noSubscriptions: 'Азырынча жазылуулар жок.', noPayments: 'Азырынча төлөмдөр жок.',
+    revokePremium: 'Premium укугун алуу', adsPage: 'MiniDrama жарнамасы', loadingAds: 'Жарнама маалыматы жүктөлүүдө...',
+    adSettings: 'Жарнама көрсөтүү жөндөөлөрү', adEnabled: 'Жарнама күйгүзүлгөн', saveSettings: 'Жөндөөлөрдү сактоо',
+    addAdVideo: 'Жарнамалык видео кошуу', campaignName: 'Кампаниянын аталышы', videoUrl: 'Видео шилтемеси',
+    clickUrl: 'Баскандагы шилтеме (милдеттүү эмес)', priority: 'Артыкчылык', addDraft: 'Долбоор кошуу',
+    adAnalytics: 'Жарнама аналитикасы', adVideos: 'Жарнамалык видеолор', refresh: 'Жаңылоо',
+    noAdVideos: 'Жарнамалык видеолор азырынча кошула элек.', activate: 'Күйгүзүү', pause: 'Токтотуу',
+    delete: 'Өчүрүү', campaignsOwnerOnly: 'Кампанияларды ээси гана башкарат. Premium жазылуучуларына жарнама көрсөтүлбөйт.',
+    announcementCategory: 'Категория', announcementStatus: 'Статус'
+  },
+  ru: {
+    backProfile: 'Назад в профиль', ownerPanel: 'Панель управления владельца', adminWorkPanel: 'Рабочая панель администратора',
+    ownerRole: 'ВЛАДЕЛЕЦ', adminRole: 'АДМИНИСТРАТОР', statusLabel: 'Статус', openSection: 'Открыть раздел',
+    premiumManagement: 'Управление Premium', premiumSubtitle: 'Подписки и платежи Stars',
+    adManagement: 'Реклама', adSubtitle: 'Ролики и статистика показов',
+    announcementIntro: 'Создание, публикация и управление объявлениями MiniDrama',
+    categoryNews: 'Новости', categoryNewEpisodes: 'Новые эпизоды', categoryMaintenance: 'Техобслуживание',
+    draftOption: 'Черновик', publishedOption: 'Опубликовано', saving: 'Сохранение...',
+    saveChanges: 'Сохранить изменения', createAnnouncement: 'Создать объявление', cancelEditing: 'Отменить редактирование',
+    loadingAnnouncements: 'Загрузка объявлений...', noAnnouncements: 'Объявлений пока нет.',
+    announcementDeleted: 'Объявление удалено.', sameAnnouncementRights: 'Владелец и обычные администраторы имеют одинаковые права на объявления.',
+    premiumPage: 'Подписчики, сроки действия и история платежей Telegram Stars',
+    loadingPremium: 'Загрузка данных Premium...', regionalPremiumPrices: 'Региональные цены Premium',
+    setStarPrices: 'Выберите регион и установите стоимость трёх тарифов в Telegram Stars.',
+    grantPremium: 'Выдать или продлить Premium', activeSubscribers: 'Активных подписчиков',
+    subscriptionRecords: 'Записей о подписках', paymentHistory: 'Платежей в истории', subscriptions: 'Подписки',
+    recentPayments: 'Последние платежи', noSubscriptions: 'Подписок пока нет.', noPayments: 'Платежей пока нет.',
+    revokePremium: 'Отозвать Premium', adsPage: 'Реклама MiniDrama', loadingAds: 'Загрузка рекламных данных...',
+    adSettings: 'Настройки рекламных показов', adEnabled: 'Реклама включена', saveSettings: 'Сохранить настройки',
+    addAdVideo: 'Добавить рекламный ролик', campaignName: 'Название кампании', videoUrl: 'Ссылка на видео',
+    clickUrl: 'Ссылка при нажатии (необязательно)', priority: 'Приоритет', addDraft: 'Добавить черновик',
+    adAnalytics: 'Аналитика рекламы', adVideos: 'Рекламные ролики', refresh: 'Обновить',
+    noAdVideos: 'Рекламные ролики пока не добавлены.', activate: 'Активировать', pause: 'Приостановить',
+    delete: 'Удалить', campaignsOwnerOnly: 'Управление кампаниями доступно владельцу. Premium-подписчики не видят рекламу.',
+    announcementCategory: 'Категория', announcementStatus: 'Статус'
+  },
+  en: {
+    backProfile: 'Back to profile', ownerPanel: 'Owner control panel', adminWorkPanel: 'Administrator workspace',
+    ownerRole: 'OWNER', adminRole: 'ADMINISTRATOR', statusLabel: 'Status', openSection: 'Open section',
+    premiumManagement: 'Premium management', premiumSubtitle: 'Subscriptions and Stars payments',
+    adManagement: 'Advertising', adSubtitle: 'Ad videos and impression analytics',
+    announcementIntro: 'Create, publish, and manage MiniDrama announcements',
+    categoryNews: 'News', categoryNewEpisodes: 'New episodes', categoryMaintenance: 'Maintenance',
+    draftOption: 'Draft', publishedOption: 'Published', saving: 'Saving...',
+    saveChanges: 'Save changes', createAnnouncement: 'Create announcement', cancelEditing: 'Cancel editing',
+    loadingAnnouncements: 'Loading announcements...', noAnnouncements: 'No announcements yet.',
+    announcementDeleted: 'Announcement deleted.', sameAnnouncementRights: 'Owners and regular administrators have equal announcement permissions.',
+    premiumPage: 'Subscribers, expiration dates, and Telegram Stars payment history',
+    loadingPremium: 'Loading Premium data...', regionalPremiumPrices: 'Regional Premium prices',
+    setStarPrices: 'Choose a region and set all three prices in Telegram Stars.',
+    grantPremium: 'Grant or extend Premium', activeSubscribers: 'Active subscribers',
+    subscriptionRecords: 'Subscription records', paymentHistory: 'Payments in history', subscriptions: 'Subscriptions',
+    recentPayments: 'Recent payments', noSubscriptions: 'No subscriptions yet.', noPayments: 'No payments yet.',
+    revokePremium: 'Revoke Premium', adsPage: 'MiniDrama advertising', loadingAds: 'Loading advertising data...',
+    adSettings: 'Ad display settings', adEnabled: 'Advertising enabled', saveSettings: 'Save settings',
+    addAdVideo: 'Add an ad video', campaignName: 'Campaign name', videoUrl: 'Video URL',
+    clickUrl: 'Click-through URL (optional)', priority: 'Priority', addDraft: 'Add draft',
+    adAnalytics: 'Advertising analytics', adVideos: 'Ad videos', refresh: 'Refresh',
+    noAdVideos: 'No ad videos have been added yet.', activate: 'Activate', pause: 'Pause',
+    delete: 'Delete', campaignsOwnerOnly: 'Only the owner can manage campaigns. Premium subscribers do not see ads.',
+    announcementCategory: 'Category', announcementStatus: 'Status'
+  },
+  fr: {
+    backProfile: 'Retour au profil', ownerPanel: 'Panneau du propriétaire', adminWorkPanel: 'Espace administrateur',
+    ownerRole: 'PROPRIÉTAIRE', adminRole: 'ADMINISTRATEUR', statusLabel: 'Statut', openSection: 'Ouvrir la section',
+    premiumManagement: 'Gestion Premium', premiumSubtitle: 'Abonnements et paiements Stars',
+    adManagement: 'Publicité', adSubtitle: 'Vidéos publicitaires et statistiques',
+    announcementIntro: 'Créer, publier et gérer les annonces MiniDrama',
+    categoryNews: 'Actualités', categoryNewEpisodes: 'Nouveaux épisodes', categoryMaintenance: 'Maintenance',
+    draftOption: 'Brouillon', publishedOption: 'Publié', saving: 'Enregistrement...',
+    saveChanges: 'Enregistrer les modifications', createAnnouncement: 'Créer une annonce', cancelEditing: 'Annuler la modification',
+    loadingAnnouncements: 'Chargement des annonces...', noAnnouncements: 'Aucune annonce pour le moment.',
+    announcementDeleted: 'Annonce supprimée.', sameAnnouncementRights: 'Le propriétaire et les administrateurs ont les mêmes droits sur les annonces.',
+    premiumPage: 'Abonnés, dates d’expiration et historique des paiements Telegram Stars',
+    loadingPremium: 'Chargement des données Premium...', regionalPremiumPrices: 'Tarifs Premium régionaux',
+    setStarPrices: 'Choisissez une région et définissez les trois tarifs en Telegram Stars.',
+    grantPremium: 'Accorder ou prolonger Premium', activeSubscribers: 'Abonnés actifs',
+    subscriptionRecords: 'Enregistrements d’abonnement', paymentHistory: 'Paiements enregistrés', subscriptions: 'Abonnements',
+    recentPayments: 'Derniers paiements', noSubscriptions: 'Aucun abonnement pour le moment.', noPayments: 'Aucun paiement pour le moment.',
+    revokePremium: 'Révoquer Premium', adsPage: 'Publicité MiniDrama', loadingAds: 'Chargement des données publicitaires...',
+    adSettings: 'Paramètres publicitaires', adEnabled: 'Publicité activée', saveSettings: 'Enregistrer les paramètres',
+    addAdVideo: 'Ajouter une vidéo publicitaire', campaignName: 'Nom de la campagne', videoUrl: 'Lien vidéo',
+    clickUrl: 'Lien au clic (facultatif)', priority: 'Priorité', addDraft: 'Ajouter un brouillon',
+    adAnalytics: 'Statistiques publicitaires', adVideos: 'Vidéos publicitaires', refresh: 'Actualiser',
+    noAdVideos: 'Aucune vidéo publicitaire ajoutée.', activate: 'Activer', pause: 'Mettre en pause',
+    delete: 'Supprimer', campaignsOwnerOnly: 'Seul le propriétaire peut gérer les campagnes. Les abonnés Premium ne voient pas de publicités.',
+    announcementCategory: 'Catégorie', announcementStatus: 'Statut'
+  },
+  es: {
+    backProfile: 'Volver al perfil', ownerPanel: 'Panel del propietario', adminWorkPanel: 'Espacio del administrador',
+    ownerRole: 'PROPIETARIO', adminRole: 'ADMINISTRADOR', statusLabel: 'Estado', openSection: 'Abrir sección',
+    premiumManagement: 'Gestión de Premium', premiumSubtitle: 'Suscripciones y pagos Stars',
+    adManagement: 'Publicidad', adSubtitle: 'Vídeos publicitarios y estadísticas',
+    announcementIntro: 'Crear, publicar y administrar anuncios de MiniDrama',
+    categoryNews: 'Noticias', categoryNewEpisodes: 'Nuevos episodios', categoryMaintenance: 'Mantenimiento',
+    draftOption: 'Borrador', publishedOption: 'Publicado', saving: 'Guardando...',
+    saveChanges: 'Guardar cambios', createAnnouncement: 'Crear anuncio', cancelEditing: 'Cancelar edición',
+    loadingAnnouncements: 'Cargando anuncios...', noAnnouncements: 'Todavía no hay anuncios.',
+    announcementDeleted: 'Anuncio eliminado.', sameAnnouncementRights: 'El propietario y los administradores tienen los mismos permisos para los anuncios.',
+    premiumPage: 'Suscriptores, fechas de vencimiento e historial de pagos de Telegram Stars',
+    loadingPremium: 'Cargando datos de Premium...', regionalPremiumPrices: 'Precios regionales de Premium',
+    setStarPrices: 'Elige una región y establece los tres precios en Telegram Stars.',
+    grantPremium: 'Conceder o ampliar Premium', activeSubscribers: 'Suscriptores activos',
+    subscriptionRecords: 'Registros de suscripción', paymentHistory: 'Pagos registrados', subscriptions: 'Suscripciones',
+    recentPayments: 'Pagos recientes', noSubscriptions: 'Todavía no hay suscripciones.', noPayments: 'Todavía no hay pagos.',
+    revokePremium: 'Revocar Premium', adsPage: 'Publicidad de MiniDrama', loadingAds: 'Cargando datos publicitarios...',
+    adSettings: 'Configuración de anuncios', adEnabled: 'Publicidad activada', saveSettings: 'Guardar configuración',
+    addAdVideo: 'Añadir vídeo publicitario', campaignName: 'Nombre de la campaña', videoUrl: 'Enlace del vídeo',
+    clickUrl: 'Enlace al hacer clic (opcional)', priority: 'Prioridad', addDraft: 'Añadir borrador',
+    adAnalytics: 'Analítica publicitaria', adVideos: 'Vídeos publicitarios', refresh: 'Actualizar',
+    noAdVideos: 'Todavía no se han añadido vídeos publicitarios.', activate: 'Activar', pause: 'Pausar',
+    delete: 'Eliminar', campaignsOwnerOnly: 'Solo el propietario puede administrar campañas. Los suscriptores Premium no ven anuncios.',
+    announcementCategory: 'Categoría', announcementStatus: 'Estado'
+  }
+};
+
 const episodeTranslations: Record<AppLanguage, Record<string, string>> = {"ky":{"episodesManagement":"Эпизоддорду башкаруу","selectSeries":"Сериалды тандаңыз","episodeNumber":"Эпизоддун номери","episodeTitle":"Эпизоддун аталышы","videoLink":"Видео шилтемеси","subtitleLink":"Субтитр шилтемеси","durationSeconds":"Узактыгы (секунд)","episodesList":"Эпизоддор","uploadVideo":"Видео жүктөө","saveEpisode":"Эпизодду сактоо","editEpisode":"Эпизодду түзөтүү","deleteEpisode":"Эпизодду өчүрүү","episodeIntro":"Видеолорду, субтитрлерди кошуп, эпизоддорду башкарыңыз","loadingSeriesShort":"Сериалдар жүктөлүүдө...","noSeriesCreate":"Сериалдар жок. Адегенде сериал түзүңүз.","editEpisodeLabel":"Эпизодду түзөтүү","addEpisodeLabel":"Эпизод кошуу","videoFile":"Видео файл (MP4, MOV, M4V, WEBM)","uploading":"Жүктөлүүдө...","uploadVideoLabel":"Видеону жүктөө","savingEpisode":"Сакталууда...","saveEpisodeChanges":"Өзгөртүүлөрдү сактоо","createEpisode":"Эпизод түзүү","cancelEditingEpisode":"Түзөтүүнү жокко чыгаруу","loadingEpisodes":"Эпизоддор жүктөлүүдө...","noEpisodes":"Эпизоддор жок. Биринчи эпизодду жогорудан кошуңуз.","durationMissing":"Узактыгы көрсөтүлгөн эмес","videoAdded":"Видео кошулду","videoMissing":"Видео жок","subtitlesAdded":"Субтитрлер кошулду","noSubtitles":"Субтитрлер жок","episodePermissions":"Администраторлор эпизоддорду кошуп жана түзөтө алышат. Эпизоддорду ээси гана өчүрө алат."},"ru":{"episodesManagement":"Управление эпизодами","selectSeries":"Выберите сериал","episodeNumber":"Номер эпизода","episodeTitle":"Название эпизода","videoLink":"Ссылка на видео","subtitleLink":"Ссылка на субтитры","durationSeconds":"Длительность (секунды)","episodesList":"Эпизоды","uploadVideo":"Загрузить видео","saveEpisode":"Сохранить эпизод","editEpisode":"Редактировать эпизод","deleteEpisode":"Удалить эпизод","episodeIntro":"Загружайте видео и субтитры, управляйте эпизодами","loadingSeriesShort":"Загрузка сериалов...","noSeriesCreate":"Сериалов нет. Сначала создайте сериал.","editEpisodeLabel":"Редактировать эпизод","addEpisodeLabel":"Добавить эпизод","videoFile":"Видеофайл (MP4, MOV, M4V, WEBM)","uploading":"Загрузка...","uploadVideoLabel":"Загрузить видео","savingEpisode":"Сохранение...","saveEpisodeChanges":"Сохранить изменения","createEpisode":"Создать эпизод","cancelEditingEpisode":"Отменить редактирование","loadingEpisodes":"Загрузка эпизодов...","noEpisodes":"Эпизодов пока нет. Добавьте первый эпизод выше.","durationMissing":"Длительность не указана","videoAdded":"Видео добавлено","videoMissing":"Видео отсутствует","subtitlesAdded":"Субтитры добавлены","noSubtitles":"Субтитров нет","episodePermissions":"Администраторы могут добавлять и редактировать эпизоды. Удалять эпизоды может только владелец."},"en":{"episodesManagement":"Episode management","selectSeries":"Select a series","episodeNumber":"Episode number","episodeTitle":"Episode title","videoLink":"Video URL","subtitleLink":"Subtitle URL","durationSeconds":"Duration (seconds)","episodesList":"Episodes","uploadVideo":"Upload video","saveEpisode":"Save episode","editEpisode":"Edit episode","deleteEpisode":"Delete episode","episodeIntro":"Upload videos and subtitles, and manage episodes","loadingSeriesShort":"Loading series...","noSeriesCreate":"No series found. Create a series first.","editEpisodeLabel":"Edit episode","addEpisodeLabel":"Add episode","videoFile":"Video file (MP4, MOV, M4V, WEBM)","uploading":"Uploading...","uploadVideoLabel":"Upload video","savingEpisode":"Saving...","saveEpisodeChanges":"Save changes","createEpisode":"Create episode","cancelEditingEpisode":"Cancel editing","loadingEpisodes":"Loading episodes...","noEpisodes":"No episodes yet. Add the first episode above.","durationMissing":"Duration not specified","videoAdded":"Video added","videoMissing":"Video missing","subtitlesAdded":"Subtitles added","noSubtitles":"No subtitles","episodePermissions":"Administrators can add and edit episodes. Only the owner can delete episodes."},"fr":{"episodesManagement":"Gestion des épisodes","selectSeries":"Choisir une série","episodeNumber":"Numéro de l’épisode","episodeTitle":"Titre de l’épisode","videoLink":"Lien vidéo","subtitleLink":"Lien des sous-titres","durationSeconds":"Durée (secondes)","episodesList":"Épisodes","uploadVideo":"Téléverser la vidéo","saveEpisode":"Enregistrer l’épisode","editEpisode":"Modifier l’épisode","deleteEpisode":"Supprimer l’épisode","episodeIntro":"Téléversez des vidéos et des sous-titres, et gérez les épisodes","loadingSeriesShort":"Chargement des séries...","noSeriesCreate":"Aucune série. Créez d’abord une série.","editEpisodeLabel":"Modifier l’épisode","addEpisodeLabel":"Ajouter un épisode","videoFile":"Fichier vidéo (MP4, MOV, M4V, WEBM)","uploading":"Téléversement...","uploadVideoLabel":"Téléverser la vidéo","savingEpisode":"Enregistrement...","saveEpisodeChanges":"Enregistrer les modifications","createEpisode":"Créer un épisode","cancelEditingEpisode":"Annuler la modification","loadingEpisodes":"Chargement des épisodes...","noEpisodes":"Aucun épisode. Ajoutez le premier épisode ci-dessus.","durationMissing":"Durée non indiquée","videoAdded":"Vidéo ajoutée","videoMissing":"Vidéo absente","subtitlesAdded":"Sous-titres ajoutés","noSubtitles":"Aucun sous-titre","episodePermissions":"Les administrateurs peuvent ajouter et modifier les épisodes. Seul le propriétaire peut les supprimer."},"es":{"episodesManagement":"Gestión de episodios","selectSeries":"Seleccionar una serie","episodeNumber":"Número del episodio","episodeTitle":"Título del episodio","videoLink":"Enlace del vídeo","subtitleLink":"Enlace de subtítulos","durationSeconds":"Duración (segundos)","episodesList":"Episodios","uploadVideo":"Subir vídeo","saveEpisode":"Guardar episodio","editEpisode":"Editar episodio","deleteEpisode":"Eliminar episodio","episodeIntro":"Sube vídeos y subtítulos, y administra los episodios","loadingSeriesShort":"Cargando series...","noSeriesCreate":"No hay series. Primero crea una serie.","editEpisodeLabel":"Editar episodio","addEpisodeLabel":"Añadir episodio","videoFile":"Archivo de vídeo (MP4, MOV, M4V, WEBM)","uploading":"Subiendo...","uploadVideoLabel":"Subir vídeo","savingEpisode":"Guardando...","saveEpisodeChanges":"Guardar cambios","createEpisode":"Crear episodio","cancelEditingEpisode":"Cancelar edición","loadingEpisodes":"Cargando episodios...","noEpisodes":"Todavía no hay episodios. Añade el primero arriba.","durationMissing":"Duración no especificada","videoAdded":"Vídeo añadido","videoMissing":"Vídeo no disponible","subtitlesAdded":"Subtítulos añadidos","noSubtitles":"Sin subtítulos","episodePermissions":"Los administradores pueden añadir y editar episodios. Solo el propietario puede eliminarlos."}};
 
 function detectAppLanguage(): AppLanguage {
@@ -894,7 +1027,7 @@ export default function App() {
     if (normalized === 'horror') return t('genreHorror');
     return value;
   };
-  const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || episodeTranslations.en[key] || key;
+  const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || adminUiTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || adminUiTranslations.en[key] || episodeTranslations.en[key] || key;
   const changeAppLanguage = (language: AppLanguage) => {
     setAppLanguage(language);
     window.localStorage.setItem('minidrama-language', language);
