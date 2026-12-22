@@ -4107,81 +4107,82 @@ export default function App() {
           </div>
         </div>
 
-        <h3 className="admin-section-title">{t('management')}</h3>
-
+        <h3 className="admin-section-title">Управление контентом</h3>
         <div className="admin-grid">
-          <button
-            type="button"
-            className="admin-feature admin-feature-button"
-            onClick={openSeriesManagement}
-          >
+          <button type="button" className="admin-feature admin-feature-button" onClick={openSeriesManagement}>
             <Film size={25} />
             <b>{t('series')}</b>
             <span>{t('contentManagement')}</span>
             <small>{t('openSection')}</small>
           </button>
-
-          <button
-            type="button"
-            className="admin-feature admin-feature-button"
-            onClick={openAnnouncements}
-          >
-            <Megaphone size={25} />
-            <b>{t('announcements')}</b>
-            <span>{t('announcementAudience')}</span>
-            <small>{t('openSection')}</small>
-          </button>
-
-          <button
-            type="button"
-            className="admin-feature admin-feature-button"
-            onClick={() => setAdminSection('episodes')}
-          >
+          <button type="button" className="admin-feature admin-feature-button" onClick={() => setAdminSection('episodes')}>
             <Play size={25} />
             <b>{t('episodesLabel')}</b>
             <span>{t('videoSubtitles')}</span>
             <small>{t('openSection')}</small>
           </button>
+        </div>
 
-          {isOwner && (
-            <>
-              <button type="button" className="admin-feature admin-feature-button premium-feature" onClick={() => void openPremiumManagement()}><Crown size={25} /><b>{t('premiumManagement')}</b><span>{t('premiumSubtitle')}</span><small>{t('openSection')}</small></button>
-              <button type="button" className="admin-feature admin-feature-button" onClick={() => void openAdManagement()}><Megaphone size={25} /><b>{t('adManagement')}</b><span>{t('adSubtitle')}</span><small>{t('openSection')}</small></button>
-              <button
-                type="button"
-                className="admin-feature admin-feature-button"
-                onClick={openStatistics}
-              >
+        {isOwner && (
+          <>
+            <h3 className="admin-section-title">Партнёрская система</h3>
+            <div className="admin-card">
+              <div className="admin-card-head">
+                <Users size={22} />
+                <b>Партнёры</b>
+              </div>
+              <p className="muted">Заявки, студии, участники, статистика доходов и выплаты. Раздел будет подключён после завершения инструментов управления партнёрами.</p>
+            </div>
+
+            <h3 className="admin-section-title">Монетизация</h3>
+            <div className="admin-grid">
+              <button type="button" className="admin-feature admin-feature-button premium-feature" onClick={() => void openPremiumManagement()}>
+                <Crown size={25} />
+                <b>{t('premiumManagement')}</b>
+                <span>{t('premiumSubtitle')}</span>
+                <small>{t('openSection')}</small>
+              </button>
+              <button type="button" className="admin-feature admin-feature-button" onClick={() => void openAdManagement()}>
+                <Megaphone size={25} />
+                <b>{t('adManagement')}</b>
+                <span>{t('adSubtitle')}</span>
+                <small>{t('openSection')}</small>
+              </button>
+            </div>
+
+            <h3 className="admin-section-title">Аналитика</h3>
+            <div className="admin-grid">
+              <button type="button" className="admin-feature admin-feature-button" onClick={openStatistics}>
                 <Users size={25} />
                 <b>{t('statistics')}</b>
                 <span>{t('viewerActivity')}</span>
                 <small>{t('openStatistics')}</small>
               </button>
+            </div>
 
-              <button
-                type="button"
-                className="admin-feature admin-feature-button"
-                onClick={openAdministrators}
-              >
+            <h3 className="admin-section-title">Управление платформой</h3>
+            <div className="admin-grid">
+              <button type="button" className="admin-feature admin-feature-button" onClick={openAnnouncements}>
+                <Megaphone size={25} />
+                <b>{t('announcements')}</b>
+                <span>{t('announcementAudience')}</span>
+                <small>{t('openSection')}</small>
+              </button>
+              <button type="button" className="admin-feature admin-feature-button" onClick={openAdministrators}>
                 <Users size={25} />
                 <b>{t('administrators')}</b>
                 <span>{t('accessManagement')}</span>
                 <small>Открыть раздел</small>
               </button>
-
-              <button
-                type="button"
-                className="admin-feature admin-feature-button"
-                onClick={openSystemSettings}
-              >
+              <button type="button" className="admin-feature admin-feature-button" onClick={openSystemSettings}>
                 <Settings size={25} />
                 <b>{t('systemSettings')}</b>
                 <span>{t('platformOverview')}</span>
                 <small>{t('openSettings')}</small>
               </button>
-            </>
-          )}
-        </div>
+            </div>
+          </>
+        )}
 
         <div className="admin-card">
           <div className="admin-card-head">
