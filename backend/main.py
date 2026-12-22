@@ -1591,7 +1591,14 @@ def get_partner_analytics(
         analytics = []
         total_views = 0
         total_ad_impressions = 0
+        total_premium_qualified_views = 0
+        total_premium_watch_seconds = 0
         unique_viewers = set()
+        month_start = datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        if month_start.month == 12:
+            next_month_start = month_start.replace(year=month_start.year + 1, month=1)
+        else:
+            next_month_start = month_start.replace(month=month_start.month + 1)
         for series_item in partner_series:
             series_id = str(series_item["id"])
             views_result = (
@@ -1626,15 +1633,41 @@ def get_partner_analytics(
                 .execute()
             )
             ad_count = ad_result.count if ad_result.count is not None else len(ad_result.data or [])
+            premium_watch_result = (
+                db.table("partner_watch_sessions")
+                .select("episode_id, telegram_user_id, qualified_seconds, watched_seconds")
+                .eq("partner_id", str(partner_id))
+                .eq("series_id", series_id)
+                .eq("is_premium_viewer", True)
+                .gte("started_at", month_start.isoformat())
+                .lt("started_at", next_month_start.isoformat())
+                .execute()
+            )
+            premium_by_user_episode = {}
+            premium_watch_seconds = 0
+            for watch_row in (premium_watch_result.data or []):
+                key = (str(watch_row.get("telegram_user_id")), str(watch_row.get("episode_id")))
+                bucket = premium_by_user_episode.setdefault(key, {"qualified": 0, "watched": 0})
+                bucket["qualified"] += int(watch_row.get("qualified_seconds") or 0)
+                bucket["watched"] += int(watch_row.get("watched_seconds") or 0)
+                premium_watch_seconds += int(watch_row.get("watched_seconds") or 0)
+            premium_qualified_views = sum(
+                1 for bucket in premium_by_user_episode.values()
+                if bucket["qualified"] >= 60
+            )
             total_views += views_count
             total_ad_impressions += ad_count
+            total_premium_qualified_views += premium_qualified_views
+            total_premium_watch_seconds += premium_watch_seconds
             analytics.append({
                 "series_id": series_id,
                 "title": series_item.get("title") or "Untitled",
                 "status": series_item.get("status"),
                 "views": views_count,
                 "unique_viewers": len(viewers),
-                "ad_impressions": ad_count
+                "ad_impressions": ad_count,
+                "premium_qualified_views_this_month": premium_qualified_views,
+                "premium_watch_seconds_this_month": premium_watch_seconds
             })
         earnings_result = (
             db.table("partner_earnings")
@@ -1661,7 +1694,9 @@ def get_partner_analytics(
             "totals": {
                 "views": total_views,
                 "unique_viewers": len(unique_viewers),
-                "ad_impressions": total_ad_impressions
+                "ad_impressions": total_ad_impressions,
+                "premium_qualified_views_this_month": total_premium_qualified_views,
+                "premium_watch_seconds_this_month": total_premium_watch_seconds
             },
             "series": analytics,
             "earnings": earnings,
