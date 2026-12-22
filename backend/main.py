@@ -1204,24 +1204,39 @@ class PartnerRevenueRuleRequest(BaseModel):
 
 
 def get_partner_financial_summary(db: Client, partner_id: str):
-    earnings_result = (
-        db.table("partner_earnings")
-        .select("id, revenue_type, gross_amount, platform_fee, partner_amount, currency, status, period_start, period_end, created_at")
-        .eq("partner_id", partner_id)
-        .order("created_at", desc=True)
-        .limit(500)
-        .execute()
-    )
-    payouts_result = (
-        db.table("partner_payouts")
-        .select("id, amount, currency, status, payout_method, requested_at, reviewed_at, paid_at, external_reference, admin_note")
-        .eq("partner_id", partner_id)
-        .order("requested_at", desc=True)
-        .limit(200)
-        .execute()
-    )
-    earnings = earnings_result.data or []
-    payouts = payouts_result.data or []
+    earnings = []
+    offset = 0
+    page_size = 500
+    while True:
+        page = (
+            db.table("partner_earnings")
+            .select("id, revenue_type, gross_amount, platform_fee, partner_amount, currency, status, period_start, period_end, created_at")
+            .eq("partner_id", partner_id)
+            .order("created_at", desc=True)
+            .range(offset, offset + page_size - 1)
+            .execute()
+        )
+        rows = page.data or []
+        earnings.extend(rows)
+        if len(rows) < page_size:
+            break
+        offset += page_size
+    payouts = []
+    offset = 0
+    while True:
+        page = (
+            db.table("partner_payouts")
+            .select("id, amount, currency, status, payout_method, requested_at, reviewed_at, paid_at, external_reference, admin_note")
+            .eq("partner_id", partner_id)
+            .order("requested_at", desc=True)
+            .range(offset, offset + page_size - 1)
+            .execute()
+        )
+        rows = page.data or []
+        payouts.extend(rows)
+        if len(rows) < page_size:
+            break
+        offset += page_size
     currencies = {str(row.get("currency") or "USD").upper() for row in earnings}
     currencies.update(str(row.get("currency") or "USD").upper() for row in payouts)
     if not currencies:
@@ -1392,7 +1407,7 @@ def admin_review_partner_payout(
         updated = db.table("partner_payouts").update(updates).eq("id", payout_id).eq("status", current).execute()
         if not updated.data:
             raise HTTPException(status_code=409, detail="Payout was changed by another administrator; refresh and retry")
-        partner_audit(db, owner, "partner_payout_status_updated", {
+        partner_audit(db, owner["id"], "partner_payout_status_updated", {
             "partner_id": payout.get("partner_id"),
             "payout_id": payout_id,
             "previous_status": current,
