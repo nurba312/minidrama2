@@ -3414,6 +3414,7 @@ def create_upload_signature(
             "bucket": target_bucket,
             "path": object_name,
             "storage_ref": f"storage://{target_bucket}/{object_name}",
+            "is_private": target_bucket == PREMIUM_STORAGE_BUCKET,
             "token": token,
             "content_type": content_type,
             "storage_host": storage_host
