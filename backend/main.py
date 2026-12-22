@@ -303,19 +303,107 @@ def partner_me(user: dict = Depends(get_telegram_user)):
             if item["partner"].get("status") == "active"
             and item["membership"].get("status") == "active"
         ]
+        invitations = [
+            item for item in partners
+            if item["membership"].get("status") == "invited"
+            and item["partner"].get("status") not in ("blocked", "rejected")
+        ]
         pending = [
             item for item in partners
-            if item["partner"].get("status") == "pending"
+            if item["membership"].get("role") == "owner"
+            and item["partner"].get("status") == "pending"
         ]
         return {
             "ok": True,
             "is_partner": bool(active),
             "partners": active,
+            "invitations": invitations,
             "applications": pending
         }
     except Exception:
         logger.exception("Partner access lookup failed")
         raise HTTPException(status_code=503, detail="Unable to verify partner access")
+
+
+@app.post("/partner/invitations/{partner_id}/accept")
+def accept_partner_invitation(
+    partner_id: str,
+    user: dict = Depends(get_telegram_user)
+):
+    try:
+        partner_uuid = str(UUID(partner_id))
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="Некорректный ID партнёра")
+
+    telegram_user_id = str(user["id"])
+    db = get_supabase()
+    try:
+        membership_result = (
+            db.table("partner_members")
+            .select("id, partner_id, member_role, status")
+            .eq("partner_id", partner_uuid)
+            .eq("telegram_user_id", telegram_user_id)
+            .limit(1)
+            .execute()
+        )
+        if not membership_result.data:
+            raise HTTPException(status_code=404, detail="Приглашение не найдено")
+        membership = membership_result.data[0]
+        if membership.get("status") != "invited":
+            raise HTTPException(status_code=409, detail="Это приглашение уже обработано или недоступно")
+
+        profile_result = (
+            db.table("partner_profiles")
+            .select("id, display_name, status")
+            .eq("id", partner_uuid)
+            .limit(1)
+            .execute()
+        )
+        if not profile_result.data:
+            raise HTTPException(status_code=404, detail="Партнёр не найден")
+        profile = profile_result.data[0]
+        if profile.get("status") in ("blocked", "rejected"):
+            raise HTTPException(status_code=409, detail="Это приглашение больше недоступно")
+
+        updated = (
+            db.table("partner_members")
+            .update({"status": "active"})
+            .eq("partner_id", partner_uuid)
+            .eq("telegram_user_id", telegram_user_id)
+            .eq("status", "invited")
+            .execute()
+        )
+        if not updated.data:
+            raise HTTPException(status_code=409, detail="Не удалось принять приглашение. Обновите список приглашений.")
+
+        try:
+            db.table("admin_audit_logs").insert({
+                "actor_telegram_id": telegram_user_id,
+                "action": "partner_invitation_accepted",
+                "target_telegram_id": telegram_user_id,
+                "details": {
+                    "partner_id": partner_uuid,
+                    "partner_name": profile.get("display_name"),
+                    "member_role": membership.get("member_role")
+                }
+            }).execute()
+        except Exception:
+            logger.exception("Partner invitation acceptance audit log failed")
+
+        return {
+            "ok": True,
+            "message": "Приглашение принято",
+            "partner": profile,
+            "membership": {
+                "role": membership.get("member_role"),
+                "status": "active"
+            }
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner invitation acceptance failed")
+        raise HTTPException(status_code=500, detail="Не удалось принять приглашение")
 
 
 @app.post("/partner/applications")
