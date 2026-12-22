@@ -251,6 +251,161 @@ def admin_me(
     }
 
 
+# ADSGRAM / AD MANAGEMENT
+class AdSettingsUpdate(BaseModel):
+    enabled: bool
+    frequency_episodes: int
+    daily_limit_per_user: int
+
+
+class AdCreativeCreate(BaseModel):
+    title: str
+    video_url: str
+    click_url: str | None = None
+    priority: int = 0
+    target_region_codes: list[str] = []
+    target_country_codes: list[str] = []
+
+
+class AdCreativeStatusUpdate(BaseModel):
+    status: str
+
+
+@app.get("/admin/ads/settings")
+def admin_get_ad_settings(admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    db = get_supabase()
+    try:
+        result = db.table("ad_settings").select("*").eq("id", 1).limit(1).execute()
+        settings = result.data[0] if result.data else {
+            "id": 1, "enabled": False, "placement": "between_episodes",
+            "frequency_episodes": 3, "daily_limit_per_user": 5
+        }
+        return {"ok": True, "settings": settings}
+    except Exception:
+        logger.exception("Ad settings lookup failed")
+        raise HTTPException(status_code=500, detail="Unable to load ad settings")
+
+
+@app.put("/admin/ads/settings")
+def admin_update_ad_settings(payload: AdSettingsUpdate, admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    if payload.frequency_episodes < 1 or payload.frequency_episodes > 20:
+        raise HTTPException(status_code=422, detail="Frequency must be between 1 and 20")
+    if payload.daily_limit_per_user < 1 or payload.daily_limit_per_user > 100:
+        raise HTTPException(status_code=422, detail="Daily limit must be between 1 and 100")
+    db = get_supabase()
+    row = {
+        "id": 1, "enabled": payload.enabled, "placement": "between_episodes",
+        "frequency_episodes": payload.frequency_episodes,
+        "daily_limit_per_user": payload.daily_limit_per_user,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_by": admin["id"]
+    }
+    try:
+        db.table("ad_settings").upsert(row, on_conflict="id").execute()
+        return {"ok": True, "settings": row}
+    except Exception:
+        logger.exception("Ad settings update failed")
+        raise HTTPException(status_code=500, detail="Unable to save ad settings")
+
+
+@app.get("/admin/ads/creatives")
+def admin_list_ad_creatives(admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    db = get_supabase()
+    try:
+        result = db.table("ad_creatives").select("*").order("priority", desc=True).order("created_at", desc=True).execute()
+        return {"ok": True, "creatives": result.data or []}
+    except Exception:
+        logger.exception("Ad creative list failed")
+        raise HTTPException(status_code=500, detail="Unable to load ad creatives")
+
+
+@app.post("/admin/ads/creatives")
+def admin_create_ad_creative(payload: AdCreativeCreate, admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    title = payload.title.strip()
+    video_url = payload.video_url.strip()
+    if not title or len(title) > 200 or not video_url.startswith(("https://", "http://")):
+        raise HTTPException(status_code=422, detail="Enter a title and a valid video URL")
+    if payload.click_url and not payload.click_url.startswith(("https://", "http://")):
+        raise HTTPException(status_code=422, detail="Click URL must use HTTP or HTTPS")
+    db = get_supabase()
+    row = {
+        "title": title, "video_url": video_url, "click_url": payload.click_url,
+        "status": "draft", "priority": max(-1000, min(1000, payload.priority)),
+        "target_region_codes": [v.strip() for v in payload.target_region_codes if v.strip()],
+        "target_country_codes": [v.strip().upper() for v in payload.target_country_codes if v.strip()],
+        "created_by": admin["id"]
+    }
+    try:
+        result = db.table("ad_creatives").insert(row).execute()
+        return {"ok": True, "creative": result.data[0] if result.data else None}
+    except Exception:
+        logger.exception("Ad creative creation failed")
+        raise HTTPException(status_code=500, detail="Unable to create ad creative")
+
+
+@app.patch("/admin/ads/creatives/{creative_id}")
+def admin_update_ad_creative(creative_id: int, payload: AdCreativeStatusUpdate, admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    if payload.status not in ("draft", "active", "paused"):
+        raise HTTPException(status_code=422, detail="Unsupported ad creative status")
+    db = get_supabase()
+    try:
+        result = db.table("ad_creatives").update({
+            "status": payload.status, "updated_at": datetime.now(timezone.utc).isoformat()
+        }).eq("id", creative_id).execute()
+        if not result.data:
+            raise HTTPException(status_code=404, detail="Ad creative not found")
+        return {"ok": True, "creative": result.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Ad creative status update failed")
+        raise HTTPException(status_code=500, detail="Unable to update ad creative")
+
+
+@app.delete("/admin/ads/creatives/{creative_id}")
+def admin_delete_ad_creative(creative_id: int, admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    db = get_supabase()
+    try:
+        result = db.table("ad_creatives").delete().eq("id", creative_id).execute()
+        if not result.data:
+            raise HTTPException(status_code=404, detail="Ad creative not found")
+        return {"ok": True}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Ad creative deletion failed")
+        raise HTTPException(status_code=500, detail="Unable to delete ad creative")
+
+
+@app.get("/admin/ads/analytics")
+def admin_ad_analytics(admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    db = get_supabase()
+    try:
+        result = db.table("ad_impressions").select("*").order("shown_at", desc=True).limit(500).execute()
+        impressions = result.data or []
+        return {
+            "ok": True, "impressions": impressions,
+            "summary": {"total_impressions": len(impressions), "note": "Showing the latest 500 recorded impressions."}
+        }
+    except Exception:
+        logger.exception("Ad analytics lookup failed")
+        raise HTTPException(status_code=500, detail="Unable to load ad analytics")
+
+
 # PARTNER ACCESS
 class PartnerApplicationRequest(BaseModel):
     display_name: str
