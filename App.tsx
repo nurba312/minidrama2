@@ -1410,6 +1410,10 @@ export default function App() {
   const [partnerInvitationError, setPartnerInvitationError] = useState('');
   const [partnerInvitationMessage, setPartnerInvitationMessage] = useState('');
   const [partnerTeamById, setPartnerTeamById] = useState<Record<string, PartnerMemberAdmin[]>>({});
+  const [partnerAuditById, setPartnerAuditById] = useState<Record<string, any[]>>({});
+  const [partnerAuditLoadingId, setPartnerAuditLoadingId] = useState('');
+  const [partnerAuditError, setPartnerAuditError] = useState('');
+
   const [partnerTeamLoadingId, setPartnerTeamLoadingId] = useState('');
   const [partnerTeamBusyId, setPartnerTeamBusyId] = useState('');
   const [partnerTeamError, setPartnerTeamError] = useState('');
@@ -1971,6 +1975,20 @@ export default function App() {
     finally {setPartnerEpisodeSaving(false);}
   };
 
+  const loadPartnerAuditLog = async (partnerId: string) => {
+    setPartnerAuditLoadingId(partnerId);
+    setPartnerAuditError('');
+    try {
+      const result = await apiRequest(`/partner/${encodeURIComponent(partnerId)}/audit-log`);
+      setPartnerAuditById(current => ({ ...current, [partnerId]: Array.isArray(result.events) ? result.events : [] }));
+    } catch (error: any) {
+      setPartnerAuditError(error.message || 'Не удалось загрузить историю действий.');
+      setPartnerAuditById(current => ({ ...current, [partnerId]: [] }));
+    } finally {
+      setPartnerAuditLoadingId('');
+    }
+  };
+
   const loadPartnerTeam = async (partnerId: string) => {
     setPartnerTeamLoadingId(partnerId);
     setPartnerTeamError('');
@@ -2040,6 +2058,7 @@ export default function App() {
         if (!partnerAnalyticsById[item.partner.id]) void loadPartnerAnalytics(item.partner.id);
         if (!partnerFinanceById[item.partner.id]) void loadPartnerFinance(item.partner.id);
         if (item.membership.role === 'owner' && !partnerTeamById[item.partner.id]) void loadPartnerTeam(item.partner.id);
+        if (item.membership.role === 'owner' && !partnerAuditById[item.partner.id]) void loadPartnerAuditLog(item.partner.id);
       });
     }
   }, [tab, authStatus, activePartners]);
@@ -5309,6 +5328,40 @@ export default function App() {
               })}
               {partnerTeamError && <p className="admin-message error">{partnerTeamError}</p>}
               {partnerTeamMessage && <p className="admin-message">{partnerTeamMessage}</p>}
+              {activePartners.filter(item => item.membership.role === 'owner').map(item => {
+                const events = partnerAuditById[item.partner.id] || [];
+                return <div className="admin-card" key={`audit-${item.partner.id}`}>
+                  <div className="admin-card-head"><Clock3 size={20} /><b>История действий: {item.partner.display_name}</b></div>
+                  <p className="muted">Последние действия владельца и сотрудников этой студии. Доступно только владельцу партнёрства.</p>
+                  {partnerAuditLoadingId === item.partner.id && <p className="muted">Загружаем историю...</p>}
+                  {partnerAuditError && <p className="admin-message error">{partnerAuditError}</p>}
+                  {!partnerAuditLoadingId && events.length === 0 ? <p className="muted">Записей пока нет.</p> : (
+                    <div className="admin-list">
+                      {events.map((entry:any) => {
+                        const details = entry.details || {};
+                        const labels:Record<string,string> = {
+                          partner_series_created:'Создан сериал',
+                          partner_series_updated:'Изменён сериал',
+                          partner_series_deleted:'Удалён сериал',
+                          partner_payout_status_updated:'Изменён статус выплаты',
+                          partner_revenue_rules_updated:'Изменены доли дохода',
+                          partner_team_member_invited:'Приглашён сотрудник',
+                          partner_team_member_updated:'Изменены права сотрудника'
+                        };
+                        const description = details.title || details.series_title || details.new_status || details.telegram_user_id || '';
+                        return <article className="admin-person" key={entry.id}>
+                          <div className="admin-person-main">
+                            <b>{labels[entry.action] || entry.action}</b>
+                            <span>Telegram ID: {entry.actor_telegram_id} · {entry.created_at ? new Date(entry.created_at).toLocaleString() : 'Дата неизвестна'}{description ? ` · ${description}` : ''}</span>
+                          </div>
+                        </article>;
+                      })}
+                    </div>
+                  )}
+                  <button type="button" className="secondary" disabled={partnerAuditLoadingId === item.partner.id} onClick={() => void loadPartnerAuditLog(item.partner.id)}>Обновить историю</button>
+                </div>;
+              })}
+
 
               <div className="admin-card">
                 <div className="admin-card-head"><Film size={20} /><b>Мои сериалы</b></div>
