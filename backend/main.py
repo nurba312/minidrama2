@@ -502,7 +502,7 @@ def partner_get_audit_log(
         require_partner_owner(db, partner_uuid, str(user["id"]))
         result = (
             db.table("admin_audit_logs")
-            .select("id, actor_telegram_id, action, details, created_at")
+            .select("id, actor_telegram_id, target_telegram_id, action, details, created_at")
             .contains("details", {"partner_id": partner_uuid})
             .order("created_at", desc=True)
             .limit(100)
