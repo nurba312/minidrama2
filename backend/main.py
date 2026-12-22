@@ -271,6 +271,73 @@ class AdCreativeStatusUpdate(BaseModel):
     status: str
 
 
+class AdsgramImpressionRequest(BaseModel):
+    series_id: UUID
+    episode_number: int
+
+
+@app.post("/adsgram/impressions")
+def record_adsgram_impression(
+    payload: AdsgramImpressionRequest,
+    request: Request,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    user_id = str(user["id"])
+    try:
+        settings_result = (
+            db.table("ad_settings")
+            .select("enabled, frequency_episodes, daily_limit_per_user")
+            .eq("id", 1)
+            .limit(1)
+            .execute()
+        )
+        settings = settings_result.data[0] if settings_result.data else None
+        if not settings or not settings.get("enabled"):
+            return {"ok": True, "status": "ads_disabled"}
+
+        now = datetime.now(timezone.utc).isoformat()
+        premium_result = (
+            db.table("user_subscriptions")
+            .select("id")
+            .eq("telegram_user_id", user_id)
+            .eq("status", "active")
+            .gt("expires_at", now)
+            .limit(1)
+            .execute()
+        )
+        if premium_result.data:
+            return {"ok": True, "status": "premium_bypass"}
+
+        episode_result = (
+            db.table("episodes")
+            .select("id")
+            .eq("series_id", str(payload.series_id))
+            .eq("episode_number", payload.episode_number)
+            .limit(1)
+            .execute()
+        )
+        if not episode_result.data:
+            raise HTTPException(status_code=404, detail="Episode not found")
+
+        rpc_result = db.rpc("record_ad_impression_once", {
+            "p_ad_id": None,
+            "p_telegram_user_id": user_id,
+            "p_series_id": str(payload.series_id),
+            "p_episode_number": payload.episode_number,
+            "p_frequency_episodes": int(settings.get("frequency_episodes") or 3),
+            "p_daily_limit": int(settings.get("daily_limit_per_user") or 5),
+            "p_shown_at": now
+        }).execute()
+        status = rpc_result.data if isinstance(rpc_result.data, str) else "recorded"
+        return {"ok": True, "status": status}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("AdsGram impression recording failed")
+        raise HTTPException(status_code=500, detail="Unable to record AdsGram impression")
+
+
 @app.get("/admin/ads/settings")
 def admin_get_ad_settings(admin: dict = Depends(get_admin_user)):
     if admin["role"] != "owner":
