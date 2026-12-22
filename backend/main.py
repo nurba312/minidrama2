@@ -1343,6 +1343,163 @@ def delete_series(
             status_code=500,
             detail="Unable to delete series"
         )
+
+# PARTNER SERIES MANAGEMENT
+# OWNER / MANAGER / EDITOR: CREATE AND UPDATE
+# OWNER / MANAGER: DELETE
+def get_active_partner_context(db: Client, partner_id: UUID, telegram_user_id: str):
+    partner_uuid = str(partner_id)
+    membership = (
+        db.table("partner_members")
+        .select("member_role, status")
+        .eq("partner_id", partner_uuid)
+        .eq("telegram_user_id", telegram_user_id)
+        .eq("status", "active")
+        .limit(1)
+        .execute()
+    )
+    if not membership.data:
+        raise HTTPException(status_code=403, detail="Active partner membership required")
+    profile = (
+        db.table("partner_profiles")
+        .select("id, status")
+        .eq("id", partner_uuid)
+        .limit(1)
+        .execute()
+    )
+    if not profile.data or profile.data[0].get("status") != "active":
+        raise HTTPException(status_code=403, detail="Partner account is not active")
+    return membership.data[0]["member_role"]
+
+
+def require_partner_content_role(role: str, allow_delete: bool = False):
+    allowed = ("owner", "manager") if allow_delete else ("owner", "manager", "editor")
+    if role not in allowed:
+        raise HTTPException(status_code=403, detail="Your partner role cannot manage this content")
+
+
+def partner_audit(db: Client, telegram_user_id: str, action: str, details: dict):
+    try:
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": telegram_user_id,
+            "action": action,
+            "details": details
+        }).execute()
+    except Exception:
+        logger.exception("Partner content audit logging failed")
+
+
+@app.post("/partner/series")
+def create_partner_series(
+    partner_id: UUID,
+    request: SeriesCreateRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    telegram_user_id = str(user["id"])
+    try:
+        role = get_active_partner_context(db, partner_id, telegram_user_id)
+        require_partner_content_role(role)
+        values = validate_series_values(request.dict(exclude_unset=True))
+        if not values.get("title"):
+            raise HTTPException(status_code=400, detail="Series title is required")
+        # Partner submissions start as drafts; publication remains under platform moderation.
+        values["status"] = "draft"
+        values["partner_id"] = str(partner_id)
+        result = db.table("series").insert(values).execute()
+        if not result.data:
+            raise HTTPException(status_code=500, detail="Series was not created")
+        created = result.data[0]
+        partner_audit(db, telegram_user_id, "partner_series_created", {
+            "partner_id": str(partner_id),
+            "series_id": created.get("id"),
+            "title": created.get("title")
+        })
+        return {"ok": True, "series": created}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner series creation failed")
+        raise HTTPException(status_code=500, detail="Unable to create partner series")
+
+
+@app.put("/partner/series/{series_id}")
+def update_partner_series(
+    series_id: UUID,
+    partner_id: UUID,
+    request: SeriesUpdateRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    telegram_user_id = str(user["id"])
+    try:
+        role = get_active_partner_context(db, partner_id, telegram_user_id)
+        require_partner_content_role(role)
+        values = validate_series_values(request.dict(exclude_unset=True))
+        # Partners cannot assign ownership or publish content by changing status.
+        values.pop("status", None)
+        if not values:
+            raise HTTPException(status_code=400, detail="No editable changes provided")
+        result = (
+            db.table("series")
+            .update(values)
+            .eq("id", str(series_id))
+            .eq("partner_id", str(partner_id))
+            .execute()
+        )
+        if not result.data:
+            raise HTTPException(status_code=404, detail="Partner series not found")
+        updated = result.data[0]
+        partner_audit(db, telegram_user_id, "partner_series_updated", {
+            "partner_id": str(partner_id),
+            "series_id": str(series_id),
+            "fields": list(values.keys())
+        })
+        return {"ok": True, "series": updated}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner series update failed")
+        raise HTTPException(status_code=500, detail="Unable to update partner series")
+
+
+@app.delete("/partner/series/{series_id}")
+def delete_partner_series(
+    series_id: UUID,
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    telegram_user_id = str(user["id"])
+    try:
+        role = get_active_partner_context(db, partner_id, telegram_user_id)
+        require_partner_content_role(role, allow_delete=True)
+        existing = (
+            db.table("series")
+            .select("id, title")
+            .eq("id", str(series_id))
+            .eq("partner_id", str(partner_id))
+            .limit(1)
+            .execute()
+        )
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Partner series not found")
+        db.table("series").delete().eq(
+            "id", str(series_id)
+        ).eq("partner_id", str(partner_id)).execute()
+        partner_audit(db, telegram_user_id, "partner_series_deleted", {
+            "partner_id": str(partner_id),
+            "series_id": str(series_id),
+            "title": existing.data[0].get("title")
+        })
+        return {"ok": True, "message": "Partner series deleted"}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner series deletion failed")
+        raise HTTPException(status_code=500, detail="Unable to delete partner series")
+
+
 # OWNER PLATFORM STATISTICS
 
 @app.get("/admin/statistics")
