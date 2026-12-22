@@ -1120,6 +1120,8 @@ type PartnerInvitation = {
   };
 };
 
+type ActivePartner = PartnerInvitation;
+
 type Series = {
   id: string;
   title: string;
@@ -1376,6 +1378,7 @@ export default function App() {
   const [partnerMemberDrafts, setPartnerMemberDrafts] = useState<Record<string, { telegram_user_id: string; role: string }>>({});
   const [partnerMemberBusyId, setPartnerMemberBusyId] = useState('');
   const [partnerInvitations, setPartnerInvitations] = useState<PartnerInvitation[]>([]);
+  const [activePartners, setActivePartners] = useState<ActivePartner[]>([]);
   const [partnerInvitationsLoading, setPartnerInvitationsLoading] = useState(false);
   const [partnerInvitationBusyId, setPartnerInvitationBusyId] = useState('');
   const [partnerInvitationError, setPartnerInvitationError] = useState('');
@@ -1522,6 +1525,7 @@ export default function App() {
     try {
       const result = await apiRequest('/partner/me');
       setPartnerInvitations(Array.isArray(result.invitations) ? result.invitations : []);
+      setActivePartners(Array.isArray(result.partners) ? result.partners : []);
     } catch (error: any) {
       setPartnerInvitationError(error.message || 'Не удалось загрузить приглашения.');
     } finally {
@@ -1551,6 +1555,7 @@ export default function App() {
       void loadPartnerInvitations();
     } else {
       setPartnerInvitations([]);
+      setActivePartners([]);
     }
   }, [authStatus]);
 
@@ -4532,6 +4537,59 @@ export default function App() {
 
       {tab === 'Admin' ? (
         renderAdminPanel()
+      ) : tab === 'Partner' ? (
+        <section className="profile partner-portal">
+          <div className="admin-card">
+            <div className="admin-card-head"><Users size={20} /><b>Кабинет партнёра</b></div>
+            <p className="muted">Рабочее пространство для управления вашим партнёрством в MiniDrama.</p>
+            {authStatus !== 'verified' ? (
+              <p className="admin-message error">Для доступа откройте MiniDrama через Telegram и подтвердите аккаунт.</p>
+            ) : partnerInvitationsLoading ? (
+              <p className="muted">Проверяем права доступа...</p>
+            ) : activePartners.length === 0 ? (
+              <p className="muted">У вашего аккаунта пока нет активного партнёрского доступа.</p>
+            ) : (
+              <div className="admin-list">
+                {activePartners.map(item => (
+                  <article className="admin-person" key={item.partner.id}>
+                    <div className="admin-person-main">
+                      <b>{item.partner.display_name || 'Партнёр MiniDrama'}</b>
+                      <span>
+                        {item.partner.partner_type === 'studio' ? 'Студия' : item.partner.partner_type === 'official_partner' ? 'Официальный партнёр' : 'Создатель'}
+                        {' · '}
+                        {item.membership.role === 'owner' ? 'Владелец' : item.membership.role === 'manager' ? 'Менеджер' : item.membership.role === 'editor' ? 'Редактор' : 'Аналитик'}
+                      </span>
+                    </div>
+                    <span className="premium-active-label">ДОСТУП АКТИВЕН</span>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {activePartners.length > 0 && (
+            <>
+              <div className="admin-card">
+                <div className="admin-card-head"><Film size={20} /><b>Мой контент</b></div>
+                <p className="muted">Здесь появятся только сериалы и эпизоды, принадлежащие выбранному партнёрству.</p>
+                <div className="profile-shortcuts">
+                  <div className="profile-shortcut"><b>Сериалы</b><span>Управление собственными сериалами</span></div>
+                  <div className="profile-shortcut"><b>Эпизоды</b><span>Загрузка и редактирование эпизодов</span></div>
+                </div>
+              </div>
+              <div className="admin-card">
+                <div className="admin-card-head"><Globe2 size={20} /><b>Аналитика и доходы</b></div>
+                <p className="muted">Статистика просмотров, рекламный доход и доля Premium будут отображаться после подключения расчётов и защищённых API.</p>
+                <div className="profile-shortcuts">
+                  <div className="profile-shortcut"><b>Просмотры</b><span>Пока нет подключённых данных</span></div>
+                  <div className="profile-shortcut"><b>Доходы</b><span>Расчёты ещё не запущены</span></div>
+                  <div className="profile-shortcut"><b>Выплаты</b><span>История появится после запуска выплат</span></div>
+                </div>
+              </div>
+            </>
+          )}
+          <button type="button" className="secondary" onClick={() => setTab('Profile')}>Вернуться в профиль</button>
+        </section>
       ) : tab === 'Profile' ? (
         <section className="profile">
           <div className="avatar">
@@ -4625,6 +4683,14 @@ export default function App() {
 
           {adminError && (
             <p className="muted">{t('adminError')}: {adminError}</p>
+          )}
+
+          {authStatus === 'verified' && activePartners.length > 0 && (
+            <section className="admin-card profile-partner-invitations">
+              <div className="admin-card-head"><Users size={20} /><b>Партнёрский кабинет</b></div>
+              <p className="muted">У вас есть активный доступ к партнёрству.</p>
+              <button type="button" className="primary" onClick={() => setTab('Partner')}>Открыть кабинет партнёра</button>
+            </section>
           )}
 
           {authStatus === 'verified' && (
