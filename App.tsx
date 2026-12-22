@@ -3742,29 +3742,25 @@ export default function App() {
     setResumeReady(false);
     lastSavedProgress.current = 0;
 
-    const { data, error } = await supabase
-      .from('episodes')
-      .select('id')
-      .eq('series_id', seriesId)
-      .eq('episode_number', episodeNumber)
-      .single();
-
-    if (error) {
-      console.error('Episode loading error:', error);
+    let episodeMetadata:any;
+    try {
+      episodeMetadata = await apiRequest(`/series/${encodeURIComponent(seriesId)}/episodes/${episodeNumber}/metadata`);
+    } catch (error) {
+      console.error('Episode metadata loading error:', error);
       setEpisodeLoading(false);
       setResumeReady(true);
       return;
     }
 
     setEpisode(episodeNumber);
-    setCurrentEpisodeId(Number(data.id));
+    setCurrentEpisodeId(Number(episodeMetadata.id));
     setCommentScope('series');
     setCommentDraft('');
     setAudioTracks([]);
     setSelectedAudioLanguage('');
     setAudioMenuOpen(false);
     try {
-      const playback = await apiRequest(`/episodes/${data.id}/playback`);
+      const playback = await apiRequest(`/episodes/${episodeMetadata.id}/playback`);
       const tracks = Array.isArray(playback.audio_tracks) ? playback.audio_tracks : [];
       setAudioTracks(tracks);
       const preferred = tracks.find((track: any) => track.language_code === preferredAudioLanguage) || tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
@@ -3800,15 +3796,11 @@ export default function App() {
     setResumeReady(false);
     lastSavedProgress.current = 0;
 
-    const { data, error } = await supabase
-      .from('episodes')
-      .select('id')
-      .eq('series_id', s.id)
-      .eq('episode_number', episodeNumber)
-      .single();
-
-    if (error) {
-      console.error('Episode loading error:', error);
+    let episodeMetadata:any;
+    try {
+      episodeMetadata = await apiRequest(`/series/${encodeURIComponent(s.id)}/episodes/${episodeNumber}/metadata`);
+    } catch (error) {
+      console.error('Episode metadata loading error:', error);
       setEpisodeLoading(false);
       setResumeReady(true);
       return;
@@ -3834,7 +3826,7 @@ export default function App() {
       setResumeReady(true);
       return;
     }
-    await loadComments('series', s.id, Number(data.id));
+    await loadComments('series', s.id, Number(episodeMetadata.id));
 
     await loadWatchHistory(s.id, episodeNumber);
     setEpisodeLoading(false);
