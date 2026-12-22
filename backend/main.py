@@ -3205,6 +3205,24 @@ def resolve_playback_asset(db, raw_value, is_premium):
         raise HTTPException(status_code=409, detail="Premium media must be migrated to private storage before playback")
     return value
 
+def require_testing_preview_access(db, series_record, authorization):
+    if not authorization.startswith("tma "):
+        raise HTTPException(status_code=404, detail="Episode is not published")
+    preview_user = validate_telegram_init_data(authorization[4:].strip())
+    preview_user_id = str(preview_user["id"])
+    is_preview_admin = preview_user_id == OWNER_TELEGRAM_ID and bool(OWNER_TELEGRAM_ID)
+    if not is_preview_admin:
+        admin_check = db.table("admin_users").select("telegram_id").eq("telegram_id", preview_user_id).eq("role", "admin").limit(1).execute()
+        is_preview_admin = bool(admin_check.data)
+    if not is_preview_admin and series_record.get("partner_id"):
+        partner_id = str(series_record["partner_id"])
+        member_check = db.table("partner_members").select("member_role").eq("partner_id", partner_id).eq("telegram_user_id", preview_user_id).eq("status", "active").limit(1).execute()
+        profile_check = db.table("partner_profiles").select("id").eq("id", partner_id).eq("status", "active").limit(1).execute()
+        is_preview_admin = bool(member_check.data and profile_check.data)
+    if not is_preview_admin:
+        raise HTTPException(status_code=404, detail="Episode is not published")
+
+
 def get_playback_payload(db, episode_id, authorization=""):
     episode_result = db.table("episodes").select("id, series_id, video_url, subtitle_url").eq("id", episode_id).limit(1).execute()
     if not episode_result.data:
@@ -3219,21 +3237,7 @@ def get_playback_payload(db, episode_id, authorization=""):
         raise HTTPException(status_code=404, detail="Episode is not published")
     has_testing_preview_access = False
     if series_status == "testing":
-        if not authorization.startswith("tma "):
-            raise HTTPException(status_code=404, detail="Episode is not published")
-        preview_user = validate_telegram_init_data(authorization[4:].strip())
-        preview_user_id = str(preview_user["id"])
-        is_preview_admin = preview_user_id == OWNER_TELEGRAM_ID and bool(OWNER_TELEGRAM_ID)
-        if not is_preview_admin:
-            admin_check = db.table("admin_users").select("telegram_id").eq("telegram_id", preview_user_id).eq("role", "admin").limit(1).execute()
-            is_preview_admin = bool(admin_check.data)
-        if not is_preview_admin and series_record.get("partner_id"):
-            partner_id = str(series_record["partner_id"])
-            member_check = db.table("partner_members").select("member_role").eq("partner_id", partner_id).eq("telegram_user_id", preview_user_id).eq("status", "active").limit(1).execute()
-            profile_check = db.table("partner_profiles").select("id").eq("id", partner_id).eq("status", "active").limit(1).execute()
-            is_preview_admin = bool(member_check.data and profile_check.data)
-        if not is_preview_admin:
-            raise HTTPException(status_code=404, detail="Episode is not published")
+        require_testing_preview_access(db, series_record, authorization)
         has_testing_preview_access = True
     is_premium = bool(series_record.get("is_premium"))
     if is_premium and not has_testing_preview_access:
@@ -3249,6 +3253,47 @@ def get_playback_payload(db, episode_id, authorization=""):
     for item in track_result.data or []:
         tracks.append({**item, "video_url": resolve_playback_asset(db, item.get("video_url"), is_premium), "subtitle_url": resolve_playback_asset(db, item.get("subtitle_url"), is_premium) if item.get("subtitle_url") else ""})
     return {"ok": True, "episode_id": episode_id, "video_url": resolve_playback_asset(db, episode.get("video_url"), is_premium), "subtitle_url": resolve_playback_asset(db, episode.get("subtitle_url"), is_premium) if episode.get("subtitle_url") else "", "audio_tracks": tracks, "is_premium": is_premium}
+
+@app.get("/series/{series_id}/episodes/{episode_number}/metadata")
+def get_episode_metadata(
+    series_id: UUID,
+    episode_number: int,
+    authorization: str = Header(default="")
+):
+    db = get_supabase()
+    try:
+        series_result = (
+            db.table("series")
+            .select("id, status, partner_id")
+            .eq("id", str(series_id))
+            .limit(1)
+            .execute()
+        )
+        if not series_result.data:
+            raise HTTPException(status_code=404, detail="Series not found")
+        series_record = series_result.data[0]
+        status = str(series_record.get("status") or "published").strip().lower()
+        if status in {"draft", "pending", "rejected", "archived"}:
+            raise HTTPException(status_code=404, detail="Series is not published")
+        if status == "testing":
+            require_testing_preview_access(db, series_record, authorization)
+        episode_result = (
+            db.table("episodes")
+            .select("id")
+            .eq("series_id", str(series_id))
+            .eq("episode_number", episode_number)
+            .limit(1)
+            .execute()
+        )
+        if not episode_result.data:
+            raise HTTPException(status_code=404, detail="Episode not found")
+        return {"ok": True, "id": episode_result.data[0]["id"]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Episode metadata lookup failed")
+        raise HTTPException(status_code=500, detail="Unable to load episode metadata")
+
 
 @app.get("/episodes/{episode_id}/playback")
 def get_episode_playback(episode_id: int, authorization: str = Header(default="")):
