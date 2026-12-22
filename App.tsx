@@ -5393,10 +5393,11 @@ export default function App() {
                         <div className="profile-shortcut"><b>{Number(totals.views || 0).toLocaleString()}</b><span>Просмотры</span></div>
                         <div className="profile-shortcut"><b>{Number(totals.unique_viewers || 0).toLocaleString()}</b><span>Уникальные зрители</span></div>
                         <div className="profile-shortcut"><b>{Number(totals.ad_impressions || 0).toLocaleString()}</b><span>Показы рекламы</span></div>
+                        <div className="profile-shortcut"><b>{Number(totals.premium_qualified_views_this_month || 0).toLocaleString()}</b><span>Квалифицированные Premium-просмотры за месяц</span></div>
                       </div>
                       {(report.series || []).length > 0 ? <div className="admin-list">
                         {report.series.map((entry:any) => <article className="admin-person" key={entry.series_id}>
-                          <div className="admin-person-main"><b>{entry.title}</b><span>{Number(entry.views || 0).toLocaleString()} просмотров · {Number(entry.ad_impressions || 0).toLocaleString()} показов рекламы</span></div>
+                          <div className="admin-person-main"><b>{entry.title}</b><span>{Number(entry.views || 0).toLocaleString()} просмотров · {Number(entry.ad_impressions || 0).toLocaleString()} показов рекламы · {Number(entry.premium_qualified_views_this_month || 0).toLocaleString()} квалифицированных Premium-просмотров за месяц</span></div>
                         </article>)}
                       </div> : <p className="muted">Сначала добавьте сериал, чтобы появилась статистика.</p>}
                       {report.revenue_configured ? <div className="admin-list">
