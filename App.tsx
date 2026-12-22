@@ -2102,6 +2102,7 @@ export default function App() {
     setAdminSection('partners');
     setPartnerAdminMessage('');
     void loadPartnerAdmin();
+    void loadPlatformPremiumShare();
     void loadAdminPartnerPayouts();
   };
 
