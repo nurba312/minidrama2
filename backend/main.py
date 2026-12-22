@@ -1184,6 +1184,185 @@ def validate_series_values(values: dict):
         if isinstance(value, str):
             values[field] = value.strip()
     return values
+# PARTNER SERIES MANAGEMENT
+def require_partner_membership(db: Client, partner_id: str, user: dict, allowed_roles=None):
+    membership = (
+        db.table("partner_members")
+        .select("member_role, status")
+        .eq("partner_id", partner_id)
+        .eq("telegram_user_id", str(user["id"]))
+        .eq("status", "active")
+        .limit(1)
+        .execute()
+    )
+    if not membership.data:
+        raise HTTPException(status_code=403, detail="Active partner membership required")
+    role = membership.data[0].get("member_role")
+    if allowed_roles is not None and role not in allowed_roles:
+        raise HTTPException(status_code=403, detail="Insufficient partner permissions")
+    profile = (
+        db.table("partner_profiles")
+        .select("id, status")
+        .eq("id", partner_id)
+        .limit(1)
+        .execute()
+    )
+    if not profile.data or profile.data[0].get("status") != "active":
+        raise HTTPException(status_code=403, detail="Partner account is not active")
+    return role
+
+
+def write_partner_audit(db: Client, user: dict, action: str, details: dict):
+    try:
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": str(user["id"]),
+            "action": action,
+            "details": details
+        }).execute()
+    except Exception:
+        logger.exception("Partner content audit log write failed")
+
+
+@app.post("/partner/series")
+def create_partner_series(
+    partner_id: UUID,
+    request: SeriesCreateRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    partner_uuid = str(partner_id)
+    try:
+        require_partner_membership(
+            db, partner_uuid, user,
+            allowed_roles={"owner", "manager", "editor"}
+        )
+        values = validate_series_values(request.dict(exclude_unset=True))
+        if not values.get("title"):
+            raise HTTPException(status_code=400, detail="Series title is required")
+        values.pop("status", None)
+        values["status"] = "draft"
+        values["is_premium"] = False
+        values["partner_id"] = partner_uuid
+        created = db.table("series").insert(values).execute()
+        if not created.data:
+            raise HTTPException(status_code=500, detail="Series was not created")
+        record = created.data[0]
+        write_partner_audit(db, user, "partner_series_created", {
+            "partner_id": partner_uuid,
+            "series_id": record.get("id"),
+            "title": record.get("title")
+        })
+        return {"ok": True, "series": record}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner series creation failed")
+        raise HTTPException(status_code=500, detail="Unable to create partner series")
+
+
+@app.put("/partner/series/{series_id}")
+def update_partner_series(
+    series_id: UUID,
+    partner_id: UUID,
+    request: SeriesUpdateRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    partner_uuid = str(partner_id)
+    try:
+        require_partner_membership(
+            db, partner_uuid, user,
+            allowed_roles={"owner", "manager", "editor"}
+        )
+        existing = (
+            db.table("series")
+            .select("id, title, partner_id")
+            .eq("id", str(series_id))
+            .eq("partner_id", partner_uuid)
+            .limit(1)
+            .execute()
+        )
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Partner series not found")
+        values = validate_series_values(request.dict(exclude_unset=True))
+        values.pop("status", None)
+        values.pop("is_premium", None)
+        values.pop("partner_id", None)
+        if not values:
+            raise HTTPException(status_code=400, detail="No editable changes provided")
+        updated = (
+            db.table("series")
+            .update(values)
+            .eq("id", str(series_id))
+            .eq("partner_id", partner_uuid)
+            .execute()
+        )
+        if not updated.data:
+            raise HTTPException(status_code=404, detail="Partner series not found")
+        write_partner_audit(db, user, "partner_series_updated", {
+            "partner_id": partner_uuid,
+            "series_id": str(series_id),
+            "fields": list(values.keys())
+        })
+        return {"ok": True, "series": updated.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner series update failed")
+        raise HTTPException(status_code=500, detail="Unable to update partner series")
+
+
+@app.delete("/partner/series/{series_id}")
+def delete_partner_series(
+    series_id: UUID,
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    partner_uuid = str(partner_id)
+    try:
+        require_partner_membership(
+            db, partner_uuid, user,
+            allowed_roles={"owner", "manager"}
+        )
+        existing = (
+            db.table("series")
+            .select("id, title")
+            .eq("id", str(series_id))
+            .eq("partner_id", partner_uuid)
+            .limit(1)
+            .execute()
+        )
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Partner series not found")
+        linked_episodes = (
+            db.table("episodes")
+            .select("id")
+            .eq("series_id", str(series_id))
+            .limit(1)
+            .execute()
+        )
+        if linked_episodes.data:
+            raise HTTPException(
+                status_code=409,
+                detail="Сначала удалите эпизоды этого сериала"
+            )
+        db.table("series").delete().eq(
+            "id", str(series_id)
+        ).eq("partner_id", partner_uuid).execute()
+        write_partner_audit(db, user, "partner_series_deleted", {
+            "partner_id": partner_uuid,
+            "series_id": str(series_id),
+            "title": existing.data[0].get("title")
+        })
+        return {"ok": True, "message": "Series deleted"}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner series deletion failed")
+        raise HTTPException(status_code=500, detail="Unable to delete partner series")
+
+
 @app.get("/admin/series")
 def list_series(
     admin: dict = Depends(get_admin_user)
