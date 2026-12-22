@@ -1184,6 +1184,94 @@ def validate_series_values(values: dict):
         if isinstance(value, str):
             values[field] = value.strip()
     return values
+# PARTNER ANALYTICS AND EARNINGS READ API
+@app.get("/partner/analytics")
+def get_partner_analytics(
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    try:
+        get_active_partner_context(db, partner_id, str(user["id"]))
+        series_result = (
+            db.table("series")
+            .select("id, title, status")
+            .eq("partner_id", str(partner_id))
+            .execute()
+        )
+        partner_series = series_result.data or []
+        analytics = []
+        total_views = 0
+        total_ad_impressions = 0
+        unique_viewers = set()
+        for series_item in partner_series:
+            series_id = str(series_item["id"])
+            views_result = (
+                db.table("video_play_events")
+                .select("id, user_id", count="exact")
+                .eq("series_id", series_id)
+                .execute()
+            )
+            view_rows = views_result.data or []
+            views_count = views_result.count if views_result.count is not None else len(view_rows)
+            viewers = {str(row.get("user_id")) for row in view_rows if row.get("user_id")}
+            unique_viewers.update(viewers)
+            ad_result = (
+                db.table("ad_impressions")
+                .select("id", count="exact")
+                .eq("series_id", series_id)
+                .execute()
+            )
+            ad_count = ad_result.count if ad_result.count is not None else len(ad_result.data or [])
+            total_views += views_count
+            total_ad_impressions += ad_count
+            analytics.append({
+                "series_id": series_id,
+                "title": series_item.get("title") or "Untitled",
+                "status": series_item.get("status"),
+                "views": views_count,
+                "unique_viewers": len(viewers),
+                "ad_impressions": ad_count
+            })
+        earnings_result = (
+            db.table("partner_earnings")
+            .select("id, revenue_type, period_start, period_end, gross_amount, platform_fee, partner_amount, currency, status, created_at")
+            .eq("partner_id", str(partner_id))
+            .order("created_at", desc=True)
+            .limit(100)
+            .execute()
+        )
+        earnings = earnings_result.data or []
+        totals_by_type = {}
+        for item in earnings:
+            revenue_type = item.get("revenue_type") or "other"
+            bucket = totals_by_type.setdefault(revenue_type, {
+                "gross_amount": 0.0, "platform_fee": 0.0,
+                "partner_amount": 0.0, "currency": item.get("currency") or "USD"
+            })
+            bucket["gross_amount"] += float(item.get("gross_amount") or 0)
+            bucket["platform_fee"] += float(item.get("platform_fee") or 0)
+            bucket["partner_amount"] += float(item.get("partner_amount") or 0)
+        return {
+            "ok": True,
+            "partner_id": str(partner_id),
+            "totals": {
+                "views": total_views,
+                "unique_viewers": len(unique_viewers),
+                "ad_impressions": total_ad_impressions
+            },
+            "series": analytics,
+            "earnings": earnings,
+            "earnings_by_type": totals_by_type,
+            "revenue_configured": bool(totals_by_type)
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner analytics loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load partner analytics")
+
+
 # PARTNER SERIES MANAGEMENT
 def require_partner_membership(db: Client, partner_id: str, user: dict, allowed_roles=None):
     membership = (
@@ -2917,6 +3005,7 @@ def record_video_play_event(
     db = get_supabase()
     try:
         series_id = str(request.series_id)
+        series_owner = db.table("series").select("partner_id").eq("id", series_id).limit(1).execute()
         episode_result = (
             db.table("episodes")
             .select("id")
@@ -2933,7 +3022,8 @@ def record_video_play_event(
         db.table("video_play_events").insert({
             "user_id": str(user["id"]),
             "series_id": series_id,
-            "episode_number": request.episode_number
+            "episode_number": request.episode_number,
+            "partner_id": (series_owner.data[0].get("partner_id") if series_owner.data else None)
         }).execute()
         return {"ok": True}
     except HTTPException:
