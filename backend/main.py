@@ -500,6 +500,156 @@ def admin_update_partner_status(
     except Exception:
         logger.exception("Partner status update failed")
         raise HTTPException(status_code=500, detail="Не удалось изменить статус партнёра")
+
+
+class PartnerMemberCreateRequest(BaseModel):
+    telegram_user_id: str
+    member_role: str = "editor"
+
+
+class PartnerMemberUpdateRequest(BaseModel):
+    member_role: str | None = None
+    status: str | None = None
+
+
+@app.post("/admin/partners/{partner_id}/members")
+def admin_add_partner_member(
+    partner_id: str,
+    payload: PartnerMemberCreateRequest,
+    owner: dict = Depends(get_owner_user)
+):
+    try:
+        partner_uuid = str(UUID(partner_id))
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="Некорректный ID партнёра")
+
+    telegram_user_id = (payload.telegram_user_id or "").strip()
+    member_role = (payload.member_role or "").strip().lower()
+    if not telegram_user_id.isdigit() or len(telegram_user_id) > 20:
+        raise HTTPException(status_code=400, detail="Некорректный Telegram ID")
+    if member_role not in {"manager", "editor", "analyst"}:
+        raise HTTPException(status_code=400, detail="Недопустимая роль участника")
+
+    db = get_supabase()
+    try:
+        partner = (
+            db.table("partner_profiles")
+            .select("id, display_name, status")
+            .eq("id", partner_uuid)
+            .limit(1)
+            .execute()
+        )
+        if not partner.data:
+            raise HTTPException(status_code=404, detail="Партнёр не найден")
+        if partner.data[0].get("status") in {"blocked", "rejected"}:
+            raise HTTPException(status_code=409, detail="Нельзя добавлять участников заблокированному или отклонённому партнёру")
+
+        existing = (
+            db.table("partner_members")
+            .select("id, status")
+            .eq("partner_id", partner_uuid)
+            .eq("telegram_user_id", telegram_user_id)
+            .limit(1)
+            .execute()
+        )
+        if existing.data:
+            raise HTTPException(status_code=409, detail="Этот пользователь уже добавлен в команду")
+
+        created = db.table("partner_members").insert({
+            "partner_id": partner_uuid,
+            "telegram_user_id": telegram_user_id,
+            "member_role": member_role,
+            "status": "invited",
+            "invited_by": owner["id"]
+        }).execute()
+        if not created.data:
+            raise HTTPException(status_code=500, detail="Не удалось добавить участника")
+
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": owner["id"],
+            "action": "partner_member_invited",
+            "target_telegram_id": telegram_user_id,
+            "details": {
+                "partner_id": partner_uuid,
+                "member_role": member_role
+            }
+        }).execute()
+        return {"ok": True, "member": created.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner member invitation failed")
+        raise HTTPException(status_code=500, detail="Не удалось добавить участника")
+
+
+@app.patch("/admin/partners/{partner_id}/members/{telegram_user_id}")
+def admin_update_partner_member(
+    partner_id: str,
+    telegram_user_id: str,
+    payload: PartnerMemberUpdateRequest,
+    owner: dict = Depends(get_owner_user)
+):
+    try:
+        partner_uuid = str(UUID(partner_id))
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="Некорректный ID партнёра")
+    if not telegram_user_id.isdigit() or len(telegram_user_id) > 20:
+        raise HTTPException(status_code=400, detail="Некорректный Telegram ID")
+
+    updates = {}
+    if payload.member_role is not None:
+        role = payload.member_role.strip().lower()
+        if role not in {"manager", "editor", "analyst"}:
+            raise HTTPException(status_code=400, detail="Недопустимая роль участника")
+        updates["member_role"] = role
+    if payload.status is not None:
+        status = payload.status.strip().lower()
+        if status not in {"active", "invited", "disabled"}:
+            raise HTTPException(status_code=400, detail="Недопустимый статус участника")
+        updates["status"] = status
+    if not updates:
+        raise HTTPException(status_code=400, detail="Укажите новую роль или статус")
+
+    db = get_supabase()
+    try:
+        existing = (
+            db.table("partner_members")
+            .select("id, member_role, status")
+            .eq("partner_id", partner_uuid)
+            .eq("telegram_user_id", telegram_user_id)
+            .limit(1)
+            .execute()
+        )
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Участник не найден")
+        if existing.data[0].get("member_role") == "owner":
+            raise HTTPException(status_code=403, detail="Нельзя изменить роль или доступ владельца партнёра")
+        updated = (
+            db.table("partner_members")
+            .update(updates)
+            .eq("partner_id", partner_uuid)
+            .eq("telegram_user_id", telegram_user_id)
+            .execute()
+        )
+        if not updated.data:
+            raise HTTPException(status_code=500, detail="Не удалось обновить участника")
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": owner["id"],
+            "action": "partner_member_updated",
+            "target_telegram_id": telegram_user_id,
+            "details": {
+                "partner_id": partner_uuid,
+                "changes": updates,
+                "previous_role": existing.data[0].get("member_role"),
+                "previous_status": existing.data[0].get("status")
+            }
+        }).execute()
+        return {"ok": True, "member": updated.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner member update failed")
+        raise HTTPException(status_code=500, detail="Не удалось обновить участника")
 # ADMINISTRATOR MANAGEMENT
 # OWNER ONLY
 class AdminCreateRequest(BaseModel):
