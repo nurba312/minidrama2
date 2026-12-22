@@ -1409,6 +1409,12 @@ export default function App() {
   const [partnerInvitationBusyId, setPartnerInvitationBusyId] = useState('');
   const [partnerInvitationError, setPartnerInvitationError] = useState('');
   const [partnerInvitationMessage, setPartnerInvitationMessage] = useState('');
+  const [partnerTeamById, setPartnerTeamById] = useState<Record<string, PartnerMemberAdmin[]>>({});
+  const [partnerTeamLoadingId, setPartnerTeamLoadingId] = useState('');
+  const [partnerTeamBusyId, setPartnerTeamBusyId] = useState('');
+  const [partnerTeamError, setPartnerTeamError] = useState('');
+  const [partnerTeamMessage, setPartnerTeamMessage] = useState('');
+  const [partnerTeamDrafts, setPartnerTeamDrafts] = useState<Record<string, { telegram_user_id: string; role: string }>>({});
   const [partnerSeriesById, setPartnerSeriesById] = useState<Record<string, any[]>>({});
   const [partnerSeriesLoading, setPartnerSeriesLoading] = useState(false);
   const [partnerSeriesError, setPartnerSeriesError] = useState('');
@@ -1965,6 +1971,41 @@ export default function App() {
     finally {setPartnerEpisodeSaving(false);}
   };
 
+  const loadPartnerTeam = async (partnerId: string) => {
+    setPartnerTeamLoadingId(partnerId);
+    setPartnerTeamError('');
+    try {
+      const result = await apiRequest(`/partner/${encodeURIComponent(partnerId)}/members`);
+      setPartnerTeamById(current => ({ ...current, [partnerId]: Array.isArray(result.members) ? result.members : [] }));
+    } catch (error: any) {
+      setPartnerTeamError(error.message || 'Не удалось загрузить команду.');
+    } finally { setPartnerTeamLoadingId(''); }
+  };
+
+  const invitePartnerTeamMember = async (partnerId: string) => {
+    const draft = partnerTeamDrafts[partnerId] || { telegram_user_id: '', role: 'editor' };
+    const telegram_user_id = draft.telegram_user_id.trim();
+    if (!/^\\d{1,20}$/.test(telegram_user_id)) { setPartnerTeamError('Введите корректный Telegram ID участника.'); return; }
+    setPartnerTeamBusyId(partnerId); setPartnerTeamError(''); setPartnerTeamMessage('');
+    try {
+      await apiRequest(`/partner/${encodeURIComponent(partnerId)}/members`, { method: 'POST', body: JSON.stringify({ telegram_user_id, member_role: draft.role }) });
+      setPartnerTeamDrafts(current => ({ ...current, [partnerId]: { telegram_user_id: '', role: 'editor' } }));
+      await loadPartnerTeam(partnerId);
+      setPartnerTeamMessage('Приглашение отправлено. Пользователь увидит его в своём профиле MiniDrama.');
+    } catch (error: any) { setPartnerTeamError(error.message || 'Не удалось пригласить участника.'); }
+    finally { setPartnerTeamBusyId(''); }
+  };
+
+  const updatePartnerTeamMember = async (partnerId: string, telegramUserId: string, updates: { member_role?: string; status?: string }) => {
+    setPartnerTeamBusyId(telegramUserId); setPartnerTeamError(''); setPartnerTeamMessage('');
+    try {
+      await apiRequest(`/partner/${encodeURIComponent(partnerId)}/members/${encodeURIComponent(telegramUserId)}`, { method: 'PATCH', body: JSON.stringify(updates) });
+      await loadPartnerTeam(partnerId);
+      setPartnerTeamMessage('Доступ участника обновлён.');
+    } catch (error: any) { setPartnerTeamError(error.message || 'Не удалось обновить участника.'); }
+    finally { setPartnerTeamBusyId(''); }
+  };
+
   const acceptPartnerInvitation = async (partnerId: string) => {
     setPartnerInvitationBusyId(partnerId);
     setPartnerInvitationError('');
@@ -1998,6 +2039,7 @@ export default function App() {
         if (!partnerSeriesById[item.partner.id]) void loadPartnerSeries(item.partner.id);
         if (!partnerAnalyticsById[item.partner.id]) void loadPartnerAnalytics(item.partner.id);
         if (!partnerFinanceById[item.partner.id]) void loadPartnerFinance(item.partner.id);
+        if (item.membership.role === 'owner' && !partnerTeamById[item.partner.id]) void loadPartnerTeam(item.partner.id);
       });
     }
   }, [tab, authStatus, activePartners]);
@@ -5238,6 +5280,36 @@ export default function App() {
 
           {activePartners.length > 0 && (
             <>
+              {activePartners.filter(item => item.membership.role === 'owner').map(item => {
+                const members = partnerTeamById[item.partner.id] || [];
+                const draft = partnerTeamDrafts[item.partner.id] || { telegram_user_id: '', role: 'editor' };
+                return <div className="admin-card" key={`team-${item.partner.id}`}>
+                  <div className="admin-card-head"><Users size={20} /><b>Команда: {item.partner.display_name}</b></div>
+                  <p className="muted">Управлять командой может только владелец партнёрства. Приглашайте сотрудников по их Telegram ID.</p>
+                  {partnerTeamLoadingId === item.partner.id && <p className="muted">Загружаем команду...</p>}
+                  <div className="admin-list">
+                    {members.map(member => <article className="admin-person" key={member.telegram_user_id}>
+                      <div className="admin-person-main"><b>Telegram ID: {member.telegram_user_id}</b><span>{member.role === 'owner' ? 'Владелец' : member.role === 'manager' ? 'Менеджер' : member.role === 'editor' ? 'Редактор' : 'Аналитик'} · {member.status === 'active' ? 'Активен' : member.status === 'invited' ? 'Ожидает принятия' : 'Приостановлен'}</span></div>
+                      {member.role !== 'owner' && <div className="profile-shortcuts">
+                        <select aria-label="Роль участника" value={member.role} disabled={partnerTeamBusyId === member.telegram_user_id} onChange={event => void updatePartnerTeamMember(item.partner.id, member.telegram_user_id, { member_role: event.target.value })}>
+                          <option value="manager">Менеджер</option><option value="editor">Редактор</option><option value="analyst">Аналитик</option>
+                        </select>
+                        <button type="button" className="secondary" disabled={partnerTeamBusyId === member.telegram_user_id} onClick={() => void updatePartnerTeamMember(item.partner.id, member.telegram_user_id, { status: member.status === 'disabled' ? 'active' : 'disabled' })}>{member.status === 'disabled' ? 'Возобновить' : 'Приостановить'}</button>
+                      </div>}
+                    </article>)}
+                    {members.length === 0 && partnerTeamLoadingId !== item.partner.id && <p className="muted">В команде пока только вы.</p>}
+                  </div>
+                  <div className="admin-form">
+                    <h3>Пригласить сотрудника</h3>
+                    <label>Telegram ID<input inputMode="numeric" value={draft.telegram_user_id} onChange={event => setPartnerTeamDrafts(current => ({ ...current, [item.partner.id]: { ...draft, telegram_user_id: event.target.value.replace(/[^0-9]/g, '') } }))} placeholder="Например, 123456789" /></label>
+                    <label>Роль<select value={draft.role} onChange={event => setPartnerTeamDrafts(current => ({ ...current, [item.partner.id]: { ...draft, role: event.target.value } }))}><option value="manager">Менеджер</option><option value="editor">Редактор</option><option value="analyst">Аналитик</option></select></label>
+                    <button type="button" className="primary" disabled={partnerTeamBusyId === item.partner.id || !draft.telegram_user_id.trim()} onClick={() => void invitePartnerTeamMember(item.partner.id)}>{partnerTeamBusyId === item.partner.id ? 'Отправка...' : 'Отправить приглашение'}</button>
+                  </div>
+                </div>;
+              })}
+              {partnerTeamError && <p className="admin-message error">{partnerTeamError}</p>}
+              {partnerTeamMessage && <p className="admin-message">{partnerTeamMessage}</p>}
+
               <div className="admin-card">
                 <div className="admin-card-head"><Film size={20} /><b>Мои сериалы</b></div>
                 {partnerSeriesLoading && <p className="muted">Загружаем ваши сериалы...</p>}
