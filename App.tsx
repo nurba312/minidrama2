@@ -1985,7 +1985,7 @@ export default function App() {
   const invitePartnerTeamMember = async (partnerId: string) => {
     const draft = partnerTeamDrafts[partnerId] || { telegram_user_id: '', role: 'editor' };
     const telegram_user_id = draft.telegram_user_id.trim();
-    if (!/^\\d{1,20}$/.test(telegram_user_id)) { setPartnerTeamError('Введите корректный Telegram ID участника.'); return; }
+    if (!/^\d{1,20}$/.test(telegram_user_id)) { setPartnerTeamError('Введите корректный Telegram ID участника.'); return; }
     setPartnerTeamBusyId(partnerId); setPartnerTeamError(''); setPartnerTeamMessage('');
     try {
       await apiRequest(`/partner/${encodeURIComponent(partnerId)}/members`, { method: 'POST', body: JSON.stringify({ telegram_user_id, member_role: draft.role }) });
