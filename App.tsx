@@ -1841,9 +1841,8 @@ export default function App() {
       });
       const {error}=await supabase.storage.from(signed.bucket).uploadToSignedUrl(signed.path,signed.token,file,{contentType:mime[ext],upsert:true});
       if(error) throw error;
-      const {data}=supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
-      if(!data?.publicUrl) throw new Error('Не удалось получить ссылку на озвучку.');
-      setPartnerAudioDraft(v=>({...v,video_url:data.publicUrl}));
+      if(!signed.storage_ref) throw new Error('Сервер не вернул защищённый путь к файлу.');
+      setPartnerAudioDraft(v=>({...v,video_url:signed.storage_ref}));
       setPartnerAudioFile(null);
       setPartnerAudioMessage('Файл озвучки загружен. Нажмите «Сохранить дорожку».');
     } catch(error:any) {setPartnerAudioError(error.message || 'Не удалось загрузить озвучку.');}
@@ -1915,9 +1914,8 @@ export default function App() {
         signed.path, signed.token, file, {contentType:mime[ext], upsert:true}
       );
       if (uploadError) throw uploadError;
-      const {data} = supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
-      if (!data?.publicUrl) throw new Error('Не удалось получить ссылку на загруженное видео.');
-      setPartnerEpisodeDraft(current => ({...current, video_url:data.publicUrl}));
+      if (!signed.storage_ref) throw new Error('Сервер не вернул защищённый путь к файлу.');
+      setPartnerEpisodeDraft(current => ({...current, video_url:signed.storage_ref}));
       setPartnerEpisodeFile(null);
       setPartnerEpisodeMessage('Видео загружено. Теперь сохраните эпизод.');
     } catch (error:any) {
