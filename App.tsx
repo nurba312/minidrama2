@@ -3753,14 +3753,14 @@ export default function App() {
     }
 
     setEpisode(episodeNumber);
-    setCurrentEpisodeId(Number(episodeMetaepisodeMetadata.id));
+    setCurrentEpisodeId(Number(episodeMetadata.id));
     setCommentScope('series');
     setCommentDraft('');
     setAudioTracks([]);
     setSelectedAudioLanguage('');
     setAudioMenuOpen(false);
     try {
-      const playback = await apiRequest(`/episodes/${episodeMetaepisodeMetadata.id}/playback`);
+      const playback = await apiRequest(`/episodes/${episodeMetadata.id}/playback`);
       const tracks = Array.isArray(playback.audio_tracks) ? playback.audio_tracks : [];
       setAudioTracks(tracks);
       const preferred = tracks.find((track: any) => track.language_code === preferredAudioLanguage) || tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
@@ -3826,7 +3826,7 @@ export default function App() {
       setResumeReady(true);
       return;
     }
-    await loadComments('series', s.id, Number(episodeMetaepisodeMetadata.id));
+    await loadComments('series', s.id, Number(episodeMetadata.id));
 
     await loadWatchHistory(s.id, episodeNumber);
     setEpisodeLoading(false);
