@@ -390,6 +390,116 @@ def create_partner_application(
     except Exception:
         logger.exception("Partner application creation failed")
         raise HTTPException(status_code=500, detail="Не удалось отправить заявку партнёра")
+
+
+# PARTNER ADMINISTRATION
+class PartnerStatusUpdateRequest(BaseModel):
+    status: str
+    admin_note: str | None = None
+
+
+@app.get("/admin/partners")
+def admin_list_partners(owner: dict = Depends(get_owner_user)):
+    db = get_supabase()
+    try:
+        result = (
+            db.table("partner_profiles")
+            .select("id, display_name, partner_type, status, legal_name, contact_email, country_code, approved_at, approved_by, created_at, updated_at")
+            .order("created_at", desc=True)
+            .limit(200)
+            .execute()
+        )
+        partners = result.data or []
+        partner_ids = [item["id"] for item in partners]
+        members_by_partner = {}
+        if partner_ids:
+            members_result = (
+                db.table("partner_members")
+                .select("partner_id, telegram_user_id, member_role, status")
+                .in_("partner_id", partner_ids)
+                .order("created_at", desc=True)
+                .execute()
+            )
+            for member in (members_result.data or []):
+                members_by_partner.setdefault(member["partner_id"], []).append({
+                    "telegram_user_id": member["telegram_user_id"],
+                    "role": member["member_role"],
+                    "status": member["status"]
+                })
+        for partner in partners:
+            partner["members"] = members_by_partner.get(partner["id"], [])
+        return {"ok": True, "partners": partners}
+    except Exception:
+        logger.exception("Partner administration list failed")
+        raise HTTPException(status_code=500, detail="Не удалось загрузить партнёров")
+
+
+@app.patch("/admin/partners/{partner_id}/status")
+def admin_update_partner_status(
+    partner_id: str,
+    payload: PartnerStatusUpdateRequest,
+    owner: dict = Depends(get_owner_user)
+):
+    try:
+        partner_uuid = UUID(partner_id)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="Некорректный ID партнёра")
+
+    new_status = (payload.status or "").strip().lower()
+    allowed_statuses = {"active", "paused", "blocked", "rejected"}
+    if new_status not in allowed_statuses:
+        raise HTTPException(status_code=400, detail="Недопустимый статус партнёра")
+    admin_note = (payload.admin_note or "").strip() or None
+    if admin_note and len(admin_note) > 2000:
+        raise HTTPException(status_code=400, detail="Комментарий слишком длинный")
+
+    db = get_supabase()
+    try:
+        existing = (
+            db.table("partner_profiles")
+            .select("id, display_name, status, partner_type")
+            .eq("id", str(partner_uuid))
+            .limit(1)
+            .execute()
+        )
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Партнёр не найден")
+        previous = existing.data[0]
+        update_values = {
+            "status": new_status,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+        if new_status == "active" and previous.get("status") != "active":
+            update_values["approved_at"] = datetime.now(timezone.utc).isoformat()
+            update_values["approved_by"] = owner["id"]
+        updated = (
+            db.table("partner_profiles")
+            .update(update_values)
+            .eq("id", str(partner_uuid))
+            .execute()
+        )
+        if not updated.data:
+            raise HTTPException(status_code=500, detail="Не удалось обновить статус партнёра")
+        try:
+            db.table("admin_audit_logs").insert({
+                "actor_telegram_id": owner["id"],
+                "action": "partner_status_updated",
+                "details": {
+                    "partner_id": str(partner_uuid),
+                    "display_name": previous.get("display_name"),
+                    "previous_status": previous.get("status"),
+                    "new_status": new_status,
+                    "admin_note": admin_note
+                }
+            }).execute()
+        except Exception:
+            logger.exception("Partner status audit log write failed")
+        return {"ok": True, "partner": updated.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner status update failed")
+        raise HTTPException(status_code=500, detail="Не удалось изменить статус партнёра")
 # ADMINISTRATOR MANAGEMENT
 # OWNER ONLY
 class AdminCreateRequest(BaseModel):
