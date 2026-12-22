@@ -3210,13 +3210,30 @@ def get_playback_payload(db, episode_id, authorization=""):
     if not episode_result.data:
         raise HTTPException(status_code=404, detail="Episode not found")
     episode = episode_result.data[0]
-    series_result = db.table("series").select("is_premium, status").eq("id", episode["series_id"]).limit(1).execute()
+    series_result = db.table("series").select("is_premium, status, partner_id").eq("id", episode["series_id"]).limit(1).execute()
     if not series_result.data:
         raise HTTPException(status_code=404, detail="Series not found")
     series_status = str(series_result.data[0].get("status") or "").strip().lower()
+    series_record = series_result.data[0]
     if series_status in {"draft", "pending", "rejected", "archived"}:
         raise HTTPException(status_code=404, detail="Episode is not published")
-    is_premium = bool(series_result.data[0].get("is_premium"))
+    if series_status == "testing":
+        if not authorization.startswith("tma "):
+            raise HTTPException(status_code=404, detail="Episode is not published")
+        preview_user = validate_telegram_init_data(authorization[4:].strip())
+        preview_user_id = str(preview_user["id"])
+        is_preview_admin = preview_user_id == OWNER_TELEGRAM_ID and bool(OWNER_TELEGRAM_ID)
+        if not is_preview_admin:
+            admin_check = db.table("admin_users").select("telegram_id").eq("telegram_id", preview_user_id).eq("role", "admin").limit(1).execute()
+            is_preview_admin = bool(admin_check.data)
+        if not is_preview_admin and series_record.get("partner_id"):
+            partner_id = str(series_record["partner_id"])
+            member_check = db.table("partner_members").select("member_role").eq("partner_id", partner_id).eq("telegram_user_id", preview_user_id).eq("status", "active").limit(1).execute()
+            profile_check = db.table("partner_profiles").select("id").eq("id", partner_id).eq("status", "active").limit(1).execute()
+            is_preview_admin = bool(member_check.data and profile_check.data)
+        if not is_preview_admin:
+            raise HTTPException(status_code=404, detail="Episode is not published")
+    is_premium = bool(series_record.get("is_premium"))
     if is_premium:
         if not authorization.startswith("tma "):
             raise HTTPException(status_code=401, detail="Telegram authorization required")
@@ -3253,6 +3270,51 @@ def get_episode_audio_tracks(episode_id: int, authorization: str = Header(defaul
     except Exception:
         logger.exception("Episode audio tracks loading failed")
         raise HTTPException(status_code=500, detail="Unable to load audio tracks")
+
+@app.get("/partner/episodes/{episode_id}/audio-tracks")
+def partner_get_episode_audio_tracks(
+    episode_id: int,
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    try:
+        role = get_active_partner_context(db, partner_id, str(user["id"]))
+        require_partner_content_role(role)
+        episode = (
+            db.table("episodes")
+            .select("id, series_id")
+            .eq("id", episode_id)
+            .limit(1)
+            .execute()
+        )
+        if not episode.data:
+            raise HTTPException(status_code=404, detail="Episode not found")
+        series = (
+            db.table("series")
+            .select("id")
+            .eq("id", episode.data[0]["series_id"])
+            .eq("partner_id", str(partner_id))
+            .limit(1)
+            .execute()
+        )
+        if not series.data:
+            raise HTTPException(status_code=404, detail="Partner episode not found")
+        result = (
+            db.table("episode_audio_tracks")
+            .select("*")
+            .eq("episode_id", episode_id)
+            .order("is_default", desc=True)
+            .order("language_code")
+            .execute()
+        )
+        return {"ok": True, "audio_tracks": result.data or []}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner episode audio tracks loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load partner audio tracks")
+
 
 @app.get("/admin/episodes/{episode_id}/audio-tracks")
 def admin_get_episode_audio_tracks(
