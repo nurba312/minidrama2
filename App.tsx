@@ -3735,7 +3735,7 @@ export default function App() {
 
     const { data, error } = await supabase
       .from('episodes')
-      .select('id, video_url, subtitle_url')
+      .select('id')
       .eq('series_id', seriesId)
       .eq('episode_number', episodeNumber)
       .single();
@@ -3749,23 +3749,24 @@ export default function App() {
 
     setEpisode(episodeNumber);
     setCurrentEpisodeId(Number(data.id));
-    setVideoUrl(data.video_url || '');
-    setSubtitleUrl(data.subtitle_url || '');
     setAudioTracks([]);
     setSelectedAudioLanguage('');
     setAudioMenuOpen(false);
     try {
-      const trackResult = await apiRequest(`/episodes/${data.id}/audio-tracks`);
-      const tracks = Array.isArray(trackResult.audio_tracks) ? trackResult.audio_tracks : [];
+      const playback = await apiRequest(`/episodes/${data.id}/playback`);
+      const tracks = Array.isArray(playback.audio_tracks) ? playback.audio_tracks : [];
       setAudioTracks(tracks);
       const preferred = tracks.find((track: any) => track.language_code === preferredAudioLanguage) || tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
-      if (preferred) {
-        setSelectedAudioLanguage(preferred.language_code);
-        setVideoUrl(preferred.video_url || data.video_url || '');
-        setSubtitleUrl(preferred.subtitle_url || data.subtitle_url || '');
-      }
-    } catch (trackError) {
-      console.warn('Audio tracks unavailable, using the default episode video.', trackError);
+      setVideoUrl(preferred?.video_url || playback.video_url || '');
+      setSubtitleUrl(preferred?.subtitle_url || playback.subtitle_url || '');
+      if (preferred) setSelectedAudioLanguage(preferred.language_code);
+    } catch (playbackError) {
+      console.error('Secure playback loading failed:', playbackError);
+      setVideoUrl('');
+      setSubtitleUrl('');
+      setEpisodeLoading(false);
+      setResumeReady(true);
+      return;
     }
 
     await loadWatchHistory(seriesId, episodeNumber);
@@ -3790,7 +3791,7 @@ export default function App() {
 
     const { data, error } = await supabase
       .from('episodes')
-      .select('id, video_url, subtitle_url')
+      .select('id')
       .eq('series_id', s.id)
       .eq('episode_number', episodeNumber)
       .single();
@@ -3803,25 +3804,24 @@ export default function App() {
     }
 
     setCurrentEpisodeId(Number(data.id));
-    setCommentScope('series');
-    setCommentDraft('');
     setAudioTracks([]);
     setSelectedAudioLanguage('');
     setAudioMenuOpen(false);
-    setVideoUrl(data.video_url || '');
-    setSubtitleUrl(data.subtitle_url || '');
     try {
-      const trackResult = await apiRequest(`/episodes/${data.id}/audio-tracks`);
-      const tracks = Array.isArray(trackResult.audio_tracks) ? trackResult.audio_tracks : [];
+      const playback = await apiRequest(`/episodes/${data.id}/playback`);
+      const tracks = Array.isArray(playback.audio_tracks) ? playback.audio_tracks : [];
       setAudioTracks(tracks);
       const preferred = tracks.find((track: any) => track.language_code === preferredAudioLanguage) || tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
-      if (preferred) {
-        setSelectedAudioLanguage(preferred.language_code);
-        setVideoUrl(preferred.video_url || data.video_url || '');
-        setSubtitleUrl(preferred.subtitle_url || data.subtitle_url || '');
-      }
-    } catch (trackError) {
-      console.warn('Audio tracks unavailable, using the default episode video.', trackError);
+      setVideoUrl(preferred?.video_url || playback.video_url || '');
+      setSubtitleUrl(preferred?.subtitle_url || playback.subtitle_url || '');
+      if (preferred) setSelectedAudioLanguage(preferred.language_code);
+    } catch (playbackError) {
+      console.error('Secure playback loading failed:', playbackError);
+      setVideoUrl('');
+      setSubtitleUrl('');
+      setEpisodeLoading(false);
+      setResumeReady(true);
+      return;
     }
     await loadComments('series', s.id, Number(data.id));
 
