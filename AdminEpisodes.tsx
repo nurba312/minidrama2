@@ -309,17 +309,13 @@ export default function AdminEpisodes({
         throw uploadError;
       }
 
-      const { data } = supabase.storage
-        .from(signed.bucket)
-        .getPublicUrl(signed.path);
-
-      if (!data?.publicUrl) {
-        throw new Error(
-          'Video uploaded, but its public URL could not be created.'
-        );
+      let savedVideoUrl = signed.storage_ref || '';
+      if (!signed.is_private) {
+        const { data } = supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
+        savedVideoUrl = data?.publicUrl || '';
       }
-
-      updateField('video_url', data.publicUrl);
+      if (!savedVideoUrl) throw new Error('Uploaded video reference could not be prepared.');
+      updateField('video_url', savedVideoUrl);
       setVideoFile(null);
 
       setMessage(
@@ -387,9 +383,13 @@ export default function AdminEpisodes({
         signed.path, signed.token, trackFile, {contentType,upsert:true}
       );
       if (uploadError) throw uploadError;
-      const {data} = supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
-      if (!data?.publicUrl) throw new Error('Video uploaded, but its public URL could not be created.');
-      setTrackVideoUrl(data.publicUrl);
+      let savedVideoUrl = signed.storage_ref || '';
+      if (!signed.is_private) {
+        const {data} = supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
+        savedVideoUrl = data?.publicUrl || '';
+      }
+      if (!savedVideoUrl) throw new Error('Uploaded video reference could not be prepared.');
+      setTrackVideoUrl(savedVideoUrl);
       setTrackFile(null);
       setMessage('Audio-language video uploaded. Save the track to apply it.');
     } catch (err) {
