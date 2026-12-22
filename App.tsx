@@ -45,6 +45,8 @@ declare global {
     Adsgram?: {
       init: (options: { blockId: string; debug?: boolean }) => {
         show: () => Promise<{ done: boolean; description: string; state: string; error: boolean }>;
+        addEventListener: (event: string, callback: () => void) => void;
+        removeEventListener: (event: string, callback: () => void) => void;
       };
     };
   }
@@ -6165,10 +6167,28 @@ export default function App() {
                                 adsgramController.current = window.Adsgram.init({ blockId: 'int-67242' });
                               }
                               if (adsgramController.current) {
+                                const controller = adsgramController.current;
+                                let impressionRequestStarted = false;
+                                const handleAdStart = () => {
+                                  if (impressionRequestStarted) return;
+                                  impressionRequestStarted = true;
+                                  void apiRequest('/adsgram/impressions', {
+                                    method: 'POST',
+                                    body: JSON.stringify({
+                                      series_id: selected.id,
+                                      episode_number: episode
+                                    })
+                                  }).catch(impressionError => {
+                                    console.warn('AdsGram impression could not be recorded:', impressionError);
+                                  });
+                                };
+                                controller.addEventListener('onStart', handleAdStart);
                                 try {
-                                  await adsgramController.current.show();
+                                  await controller.show();
                                 } catch (adError) {
                                   console.warn('AdsGram interstitial unavailable:', adError);
+                                } finally {
+                                  controller.removeEventListener('onStart', handleAdStart);
                                 }
                               }
                             }
