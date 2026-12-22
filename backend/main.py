@@ -273,6 +273,56 @@ def get_partner_memberships(db: Client, telegram_user_id: str):
     return result.data or []
 
 
+@app.get("/partner/series")
+def list_partner_series(
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    telegram_user_id = str(user["id"])
+    partner_uuid = str(partner_id)
+    db = get_supabase()
+    try:
+        membership = (
+            db.table("partner_members")
+            .select("id, member_role, status")
+            .eq("partner_id", partner_uuid)
+            .eq("telegram_user_id", telegram_user_id)
+            .eq("status", "active")
+            .limit(1)
+            .execute()
+        )
+        if not membership.data:
+            raise HTTPException(status_code=403, detail="Active partner membership required")
+
+        profile = (
+            db.table("partner_profiles")
+            .select("id, status")
+            .eq("id", partner_uuid)
+            .limit(1)
+            .execute()
+        )
+        if not profile.data or profile.data[0].get("status") != "active":
+            raise HTTPException(status_code=403, detail="Partner account is not active")
+
+        result = (
+            db.table("series")
+            .select("*")
+            .eq("partner_id", partner_uuid)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return {
+            "ok": True,
+            "partner_id": partner_uuid,
+            "series": result.data or []
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner series list loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load partner series")
+
+
 @app.get("/partner/me")
 def partner_me(user: dict = Depends(get_telegram_user)):
     db = get_supabase()
