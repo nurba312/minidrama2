@@ -42,6 +42,11 @@ declare global {
     Telegram?: {
       WebApp?: any;
     };
+    Adsgram?: {
+      init: (options: { blockId: string; debug?: boolean }) => {
+        show: () => Promise<{ done: boolean; description: string; state: string; error: boolean }>;
+      };
+    };
   }
 }
 
@@ -1346,6 +1351,9 @@ export default function App() {
   const countedPlaySession = useRef('');
   const partnerWatchSession = useRef<{ key: string; id: string } | null>(null);
   const partnerWatchSessionStarting = useRef(false);
+  const completedEpisodeForAd = useRef(false);
+  const episodeAdTransitionBusy = useRef(false);
+  const adsgramController = useRef<ReturnType<NonNullable<Window['Adsgram']>['init']> | null>(null);
   const partnerHeartbeatBusy = useRef(false);
   const lastPartnerHeartbeatPosition = useRef(0);
   const pendingPartnerHeartbeat = useRef<{ position: number; playing: boolean } | null>(null);
@@ -3654,6 +3662,7 @@ export default function App() {
     seriesId: string,
     episodeNumber: number
   ) => {
+    completedEpisodeForAd.current = false;
     setEpisodeLoading(true);
     setVideoUrl('');
     setSubtitleUrl('');
@@ -3706,6 +3715,7 @@ export default function App() {
   // OPEN SERIES
 
   const open = async (s: Series, episodeNumber = 1) => {
+    completedEpisodeForAd.current = false;
     setSelected(s);
     setEpisode(episodeNumber);
     setVideoUrl('');
@@ -6078,6 +6088,7 @@ export default function App() {
                   );
                 }}
                 onEnded={event => {
+                  completedEpisodeForAd.current = true;
                   finishPartnerWatchSession(event);
                   void saveWatchHistory(
                     selected.id,
@@ -6137,7 +6148,39 @@ export default function App() {
                     className={episode === index + 1 ? 'ep-active' : ''}
                     key={index}
                     disabled={episodeLoading}
-                    onClick={() => void loadEpisode(selected.id, index + 1)}
+                    onClick={async () => {
+                      const nextEpisode = index + 1;
+                      if (episodeAdTransitionBusy.current || episodeLoading) return;
+                      episodeAdTransitionBusy.current = true;
+                      try {
+                        if (
+                          nextEpisode !== episode &&
+                          completedEpisodeForAd.current &&
+                          authStatus === 'verified'
+                        ) {
+                          try {
+                            const entitlement = await apiRequest('/premium/me');
+                            if (entitlement?.is_premium === false) {
+                              if (!adsgramController.current && window.Adsgram?.init) {
+                                adsgramController.current = window.Adsgram.init({ blockId: 'int-67242' });
+                              }
+                              if (adsgramController.current) {
+                                try {
+                                  await adsgramController.current.show();
+                                } catch (adError) {
+                                  console.warn('AdsGram interstitial unavailable:', adError);
+                                }
+                              }
+                            }
+                          } catch (premiumError) {
+                            console.warn('Premium status check failed; skipping ad:', premiumError);
+                          }
+                        }
+                        await loadEpisode(selected.id, nextEpisode);
+                      } finally {
+                        episodeAdTransitionBusy.current = false;
+                      }
+                    }}
                   >
                     EP {index + 1}
                   </button>
