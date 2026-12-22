@@ -5355,11 +5355,11 @@ export default function App() {
                           partner_video_upload_token_created:'Подготовлена загрузка видео',
                           partner_payout_requested:'Отправлена заявка на выплату'
                         };
-                        const description = details.title || details.series_title || details.new_status || details.telegram_user_id || '';
+                        const descriptionParts = [details.title || details.series_title, details.episode_number ? `эпизод ${details.episode_number}` : '', details.language_code ? `аудио: ${String(details.language_code).toUpperCase()}` : '', details.new_status ? `статус: ${details.new_status}` : '', entry.target_telegram_id ? `сотрудник Telegram ID: ${entry.target_telegram_id}` : '', details.amount != null ? `сумма: ${details.amount} ${details.currency || ''}`.trim() : '', Array.isArray(details.rules) ? `правил распределения: ${details.rules.length}` : ''].filter(Boolean);
                         return <article className="admin-person" key={entry.id}>
                           <div className="admin-person-main">
                             <b>{labels[entry.action] || entry.action}</b>
-                            <span>Telegram ID: {entry.actor_telegram_id} · {entry.created_at ? new Date(entry.created_at).toLocaleString() : 'Дата неизвестна'}{description ? ` · ${description}` : ''}</span>
+                            <span>Telegram ID: {entry.actor_telegram_id} · {entry.created_at ? new Date(entry.created_at).toLocaleString() : 'Дата неизвестна'}{descriptionParts.length ? ` · ${descriptionParts.join(' · ')}` : ''}</span>
                           </div>
                         </article>;
                       })}
