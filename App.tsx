@@ -33,7 +33,8 @@ import {
   Megaphone,
   Volume2,
   ChevronDown,
-  Check
+  Check,
+  Wallet
 } from 'lucide-react';
 
 declare global {
@@ -1377,6 +1378,13 @@ export default function App() {
   const [partnerBusyId, setPartnerBusyId] = useState('');
   const [partnerMemberDrafts, setPartnerMemberDrafts] = useState<Record<string, { telegram_user_id: string; role: string }>>({});
   const [partnerMemberBusyId, setPartnerMemberBusyId] = useState('');
+  const [adminPartnerPayouts, setAdminPartnerPayouts] = useState<any[]>([]);
+  const [adminPartnerPayoutsLoading, setAdminPartnerPayoutsLoading] = useState(false);
+  const [adminPartnerPayoutError, setAdminPartnerPayoutError] = useState('');
+  const [adminPartnerPayoutBusyId, setAdminPartnerPayoutBusyId] = useState<number | null>(null);
+  const [partnerRevenueDrafts, setPartnerRevenueDrafts] = useState<Record<string,{advertising:string;premium:string}>>({});
+  const [partnerRevenueBusyId, setPartnerRevenueBusyId] = useState('');
+  const [partnerRevenueMessage, setPartnerRevenueMessage] = useState('');
   const [partnerInvitations, setPartnerInvitations] = useState<PartnerInvitation[]>([]);
   const [activePartners, setActivePartners] = useState<ActivePartner[]>([]);
   const [partnerInvitationsLoading, setPartnerInvitationsLoading] = useState(false);
@@ -1976,6 +1984,44 @@ export default function App() {
     }
   }, [tab, authStatus, activePartners]);
 
+
+  const loadAdminPartnerPayouts = async () => {
+    setAdminPartnerPayoutsLoading(true);setAdminPartnerPayoutError('');
+    try {
+      const result=await apiRequest('/admin/partner-payouts');
+      setAdminPartnerPayouts(Array.isArray(result.payouts)?result.payouts:[]);
+    } catch(error:any) {setAdminPartnerPayoutError(error.message || 'Не удалось загрузить заявки на выплаты.');}
+    finally {setAdminPartnerPayoutsLoading(false);}
+  };
+
+  const reviewAdminPartnerPayout = async (payoutId:number,status:string) => {
+    const labels:Record<string,string>={under_review:'отправить на проверку',approved:'одобрить',rejected:'отклонить',processing:'отметить как обрабатываемую',paid:'отметить как выплаченную',cancelled:'отменить'};
+    if(!window.confirm(`Вы уверены, что хотите ${labels[status] || 'изменить статус'}?`)) return;
+    setAdminPartnerPayoutBusyId(payoutId);setAdminPartnerPayoutError('');
+    try {
+      await apiRequest(`/admin/partner-payouts/${payoutId}`,{method:'PATCH',body:JSON.stringify({status})});
+      await loadAdminPartnerPayouts();
+    } catch(error:any) {setAdminPartnerPayoutError(error.message || 'Не удалось обновить заявку.');}
+    finally {setAdminPartnerPayoutBusyId(null);}
+  };
+
+  const savePartnerRevenueRules = async (partnerId:string) => {
+    const draft=partnerRevenueDrafts[partnerId] || {advertising:'',premium:''};
+    const payload:any={};
+    if(draft.advertising.trim()!=='') payload.advertising_share_percent=Number(draft.advertising);
+    if(draft.premium.trim()!=='') payload.premium_share_percent=Number(draft.premium);
+    if(!Object.keys(payload).length || Object.values(payload).some((value:any)=>!Number.isFinite(value)||value<0||value>100)) {
+      setPartnerRevenueMessage('Укажите проценты от 0 до 100 хотя бы для одного источника.');
+      return;
+    }
+    setPartnerRevenueBusyId(partnerId);setPartnerRevenueMessage('');
+    try {
+      await apiRequest(`/admin/partners/${encodeURIComponent(partnerId)}/revenue-rules`,{method:'PUT',body:JSON.stringify(payload)});
+      setPartnerRevenueMessage('Доли дохода сохранены. Они будут применяться к новым начислениям.');
+    } catch(error:any) {setPartnerRevenueMessage(error.message || 'Не удалось сохранить доли дохода.');}
+    finally {setPartnerRevenueBusyId('');}
+  };
+
   const loadPartnerAdmin = async () => {
     if (adminInfo?.role !== 'owner') return;
     setPartnerAdminLoading(true);
@@ -1994,6 +2040,7 @@ export default function App() {
     setAdminSection('partners');
     setPartnerAdminMessage('');
     void loadPartnerAdmin();
+    void loadAdminPartnerPayouts();
   };
 
   const updatePartnerStatus = async (partnerId: string, status: string) => {
@@ -4018,6 +4065,15 @@ export default function App() {
                 {partner.contact_email && <div className="admin-detail"><span>Email</span><b>{partner.contact_email}</b></div>}
                 {partner.country_code && <div className="admin-detail"><span>Страна</span><b>{partner.country_code}</b></div>}
                 <div className="admin-detail"><span>Создан</span><b>{new Date(partner.created_at).toLocaleDateString('ru-RU')}</b></div>
+
+                <div className="admin-form" style={{marginTop:16}}>
+                  <h4>Доли дохода партнёра</h4>
+                  <p className="muted">Проценты применяются к новым начислениям. Пока ничего не задано автоматически.</p>
+                  <label>Доля от рекламы, %<input type="number" min="0" max="100" step="0.01" value={(partnerRevenueDrafts[partner.id] || {advertising:'',premium:''}).advertising} onChange={e=>setPartnerRevenueDrafts(v=>({...v,[partner.id]:{...(v[partner.id] || {advertising:'',premium:''}),advertising:e.target.value}}))} placeholder="Например, 50" /></label>
+                  <label>Доля от Premium, %<input type="number" min="0" max="100" step="0.01" value={(partnerRevenueDrafts[partner.id] || {advertising:'',premium:''}).premium} onChange={e=>setPartnerRevenueDrafts(v=>({...v,[partner.id]:{...(v[partner.id] || {advertising:'',premium:''}),premium:e.target.value}}))} placeholder="Например, 30" /></label>
+                  <button type="button" className="secondary wide" disabled={partnerRevenueBusyId===partner.id} onClick={()=>void savePartnerRevenueRules(partner.id)}>{partnerRevenueBusyId===partner.id?'Сохраняем...':'Сохранить доли'}</button>
+                  {partnerRevenueMessage && <p className="admin-message">{partnerRevenueMessage}</p>}
+                </div>
                 <h4 style={{ margin: '18px 0 10px' }}>Участники команды ({partner.members?.length || 0})</h4>
                 {(partner.members || []).map(member => (
                   <div className="admin-person" key={member.telegram_user_id}>
@@ -4063,6 +4119,26 @@ export default function App() {
               </div>
             );
           })}
+
+          <div className="admin-card" style={{marginTop:20}}>
+            <div className="admin-card-head"><Wallet size={20}/><b>Заявки на выплаты партнёрам</b></div>
+            <button type="button" className="secondary" onClick={()=>void loadAdminPartnerPayouts()} disabled={adminPartnerPayoutsLoading}>{adminPartnerPayoutsLoading?'Обновляем...':'Обновить заявки'}</button>
+            {adminPartnerPayoutError && <p className="admin-message error">{adminPartnerPayoutError}</p>}
+            {adminPartnerPayouts.length===0 && !adminPartnerPayoutsLoading ? <p className="muted">Заявок пока нет.</p> : <div className="admin-list">
+              {adminPartnerPayouts.map(payout=><article className="admin-person" key={payout.id}>
+                <div className="admin-person-main">
+                  <b>{payout.partner_profiles?.display_name || 'Партнёр'} · {Number(payout.amount).toFixed(2)} {payout.currency}</b>
+                  <span>{payout.payout_method} · {payout.status} · {new Date(payout.requested_at).toLocaleString('ru-RU')}</span>
+                  <small>Получатель: {payout.payout_details?.recipient || 'Не указан'} · Аккаунт: {payout.payout_details?.account || 'Не указан'}</small>
+                </div>
+                {payout.status==='requested' && <button type="button" className="secondary" disabled={adminPartnerPayoutBusyId===payout.id} onClick={()=>void reviewAdminPartnerPayout(payout.id,'under_review')}>На проверку</button>}
+                {['requested','under_review'].includes(payout.status) && <button type="button" className="primary" disabled={adminPartnerPayoutBusyId===payout.id} onClick={()=>void reviewAdminPartnerPayout(payout.id,'approved')}>Одобрить</button>}
+                {['requested','under_review','approved'].includes(payout.status) && <button type="button" className="secondary" disabled={adminPartnerPayoutBusyId===payout.id} onClick={()=>void reviewAdminPartnerPayout(payout.id,'rejected')}>Отклонить</button>}
+                {payout.status==='approved' && <button type="button" className="secondary" disabled={adminPartnerPayoutBusyId===payout.id} onClick={()=>void reviewAdminPartnerPayout(payout.id,'processing')}>В обработку</button>}
+                {payout.status==='processing' && <button type="button" className="primary" disabled={adminPartnerPayoutBusyId===payout.id} onClick={()=>void reviewAdminPartnerPayout(payout.id,'paid')}>Отметить выплаченной</button>}
+              </article>)}
+            </div>}
+          </div>
           {partnerAdminMessage && <div className="admin-message success">{partnerAdminMessage}</div>}
           {partnerAdminError && <div className="admin-message error">{partnerAdminError}</div>}
           <div className="admin-note"><ShieldCheck size={18} />Управление партнёрами доступно только владельцу платформы.</div>
