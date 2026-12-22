@@ -2522,6 +2522,257 @@ def create_upload_signature(
             status_code=500,
             detail="Unable to prepare video upload"
         )
+
+# PARTNER EPISODE AND AUDIO MANAGEMENT
+@app.get("/partner/series/{series_id}/episodes")
+def list_partner_episodes(
+    series_id: UUID,
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    try:
+        get_active_partner_context(db, partner_id, str(user["id"]))
+        series = db.table("series").select("id").eq("id", str(series_id)).eq("partner_id", str(partner_id)).limit(1).execute()
+        if not series.data:
+            raise HTTPException(status_code=404, detail="Partner series not found")
+        result = db.table("episodes").select("*").eq("series_id", str(series_id)).order("episode_number").execute()
+        return {"ok": True, "episodes": result.data or []}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner episode list loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load partner episodes")
+
+
+@app.post("/partner/episodes")
+def create_partner_episode(
+    request: EpisodeCreateRequest,
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    telegram_user_id = str(user["id"])
+    try:
+        role = get_active_partner_context(db, partner_id, telegram_user_id)
+        require_partner_content_role(role)
+        values = validate_episode_values(request.dict(exclude_unset=True))
+        series_id = str(values["series_id"])
+        series = db.table("series").select("id").eq("id", series_id).eq("partner_id", str(partner_id)).limit(1).execute()
+        if not series.data:
+            raise HTTPException(status_code=404, detail="Partner series not found")
+        if not values.get("title") or not values.get("video_url"):
+            raise HTTPException(status_code=400, detail="Episode title and video URL are required")
+        duplicate = db.table("episodes").select("id").eq("series_id", series_id).eq("episode_number", values["episode_number"]).limit(1).execute()
+        if duplicate.data:
+            raise HTTPException(status_code=409, detail="This episode number already exists")
+        created = db.table("episodes").insert(values).execute()
+        if not created.data:
+            raise HTTPException(status_code=500, detail="Episode was not created")
+        sync_series_episodes_count(db, series_id)
+        partner_audit(db, telegram_user_id, "partner_episode_created", {
+            "partner_id": str(partner_id), "series_id": series_id,
+            "episode_id": created.data[0].get("id")
+        })
+        return {"ok": True, "episode": created.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner episode creation failed")
+        raise HTTPException(status_code=500, detail="Unable to create partner episode")
+
+
+@app.put("/partner/episodes/{episode_id}")
+def update_partner_episode(
+    episode_id: int,
+    partner_id: UUID,
+    request: EpisodeUpdateRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    telegram_user_id = str(user["id"])
+    try:
+        role = get_active_partner_context(db, partner_id, telegram_user_id)
+        require_partner_content_role(role)
+        existing = db.table("episodes").select("*").eq("id", episode_id).limit(1).execute()
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Episode not found")
+        current = existing.data[0]
+        series = db.table("series").select("id").eq("id", current["series_id"]).eq("partner_id", str(partner_id)).limit(1).execute()
+        if not series.data:
+            raise HTTPException(status_code=404, detail="Partner episode not found")
+        values = validate_episode_values(request.dict(exclude_unset=True))
+        if not values:
+            raise HTTPException(status_code=400, detail="No changes provided")
+        if "episode_number" in values:
+            duplicate = db.table("episodes").select("id").eq("series_id", current["series_id"]).eq("episode_number", values["episode_number"]).neq("id", episode_id).limit(1).execute()
+            if duplicate.data:
+                raise HTTPException(status_code=409, detail="This episode number already exists")
+        updated = db.table("episodes").update(values).eq("id", episode_id).execute()
+        if not updated.data:
+            raise HTTPException(status_code=404, detail="Episode not found")
+        partner_audit(db, telegram_user_id, "partner_episode_updated", {
+            "partner_id": str(partner_id), "series_id": current["series_id"],
+            "episode_id": episode_id, "fields": list(values.keys())
+        })
+        return {"ok": True, "episode": updated.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner episode update failed")
+        raise HTTPException(status_code=500, detail="Unable to update partner episode")
+
+
+@app.delete("/partner/episodes/{episode_id}")
+def delete_partner_episode(
+    episode_id: int,
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    telegram_user_id = str(user["id"])
+    try:
+        role = get_active_partner_context(db, partner_id, telegram_user_id)
+        require_partner_content_role(role, allow_delete=True)
+        existing = db.table("episodes").select("id, series_id, episode_number, title").eq("id", episode_id).limit(1).execute()
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Episode not found")
+        episode = existing.data[0]
+        series = db.table("series").select("id").eq("id", episode["series_id"]).eq("partner_id", str(partner_id)).limit(1).execute()
+        if not series.data:
+            raise HTTPException(status_code=404, detail="Partner episode not found")
+        db.table("episodes").delete().eq("id", episode_id).execute()
+        sync_series_episodes_count(db, str(episode["series_id"]))
+        partner_audit(db, telegram_user_id, "partner_episode_deleted", {
+            "partner_id": str(partner_id), "series_id": episode["series_id"],
+            "episode_id": episode_id, "episode_number": episode.get("episode_number")
+        })
+        return {"ok": True, "message": "Partner episode deleted"}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner episode deletion failed")
+        raise HTTPException(status_code=500, detail="Unable to delete partner episode")
+
+
+@app.post("/partner/episodes/{episode_id}/audio-tracks")
+def save_partner_episode_audio_track(
+    episode_id: int,
+    partner_id: UUID,
+    request: EpisodeAudioTrackRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    telegram_user_id = str(user["id"])
+    try:
+        role = get_active_partner_context(db, partner_id, telegram_user_id)
+        require_partner_content_role(role)
+        episode = db.table("episodes").select("id, series_id").eq("id", episode_id).limit(1).execute()
+        if not episode.data:
+            raise HTTPException(status_code=404, detail="Episode not found")
+        series = db.table("series").select("id").eq("id", episode.data[0]["series_id"]).eq("partner_id", str(partner_id)).limit(1).execute()
+        if not series.data:
+            raise HTTPException(status_code=404, detail="Partner episode not found")
+        values = validate_audio_track_values(request.dict())
+        if values["is_default"]:
+            db.table("episode_audio_tracks").update({"is_default": False}).eq("episode_id", episode_id).execute()
+        existing = db.table("episode_audio_tracks").select("id").eq("episode_id", episode_id).eq("language_code", values["language_code"]).limit(1).execute()
+        if existing.data:
+            saved = db.table("episode_audio_tracks").update({**values, "updated_at": datetime.now(timezone.utc).isoformat()}).eq("id", existing.data[0]["id"]).execute()
+        else:
+            saved = db.table("episode_audio_tracks").insert({**values, "episode_id": episode_id}).execute()
+        if not saved.data:
+            raise HTTPException(status_code=500, detail="Audio track was not saved")
+        partner_audit(db, telegram_user_id, "partner_episode_audio_track_saved", {
+            "partner_id": str(partner_id), "episode_id": episode_id,
+            "language_code": values["language_code"]
+        })
+        return {"ok": True, "audio_track": saved.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner audio track save failed")
+        raise HTTPException(status_code=500, detail="Unable to save partner audio track")
+
+
+@app.delete("/partner/episodes/{episode_id}/audio-tracks/{language_code}")
+def delete_partner_episode_audio_track(
+    episode_id: int,
+    language_code: str,
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    language = language_code.strip().lower()
+    if language not in SUPPORTED_AUDIO_LANGUAGES:
+        raise HTTPException(status_code=400, detail="Unsupported audio language")
+    db = get_supabase()
+    try:
+        role = get_active_partner_context(db, partner_id, str(user["id"]))
+        require_partner_content_role(role)
+        episode = db.table("episodes").select("id, series_id").eq("id", episode_id).limit(1).execute()
+        if not episode.data:
+            raise HTTPException(status_code=404, detail="Episode not found")
+        series = db.table("series").select("id").eq("id", episode.data[0]["series_id"]).eq("partner_id", str(partner_id)).limit(1).execute()
+        if not series.data:
+            raise HTTPException(status_code=404, detail="Partner episode not found")
+        deleted = db.table("episode_audio_tracks").delete().eq("episode_id", episode_id).eq("language_code", language).execute()
+        partner_audit(db, str(user["id"]), "partner_episode_audio_track_deleted", {
+            "partner_id": str(partner_id), "episode_id": episode_id,
+            "language_code": language
+        })
+        return {"ok": True, "deleted": bool(deleted.data)}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner audio track deletion failed")
+        raise HTTPException(status_code=500, detail="Unable to delete partner audio track")
+
+
+@app.post("/partner/uploads/sign")
+def create_partner_upload_signature(
+    request: UploadSignRequest,
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    if not 1 <= request.episode_number <= 10000:
+        raise HTTPException(status_code=400, detail="Invalid episode number")
+    file_name = request.file_name.strip()
+    if not file_name or len(file_name) > 255:
+        raise HTTPException(status_code=400, detail="Invalid file name")
+    extension = os.path.splitext(file_name)[1].lower()
+    allowed_types = {
+        ".mp4": {"video/mp4"}, ".mov": {"video/quicktime"},
+        ".m4v": {"video/x-m4v", "video/mp4"}, ".webm": {"video/webm"}
+    }
+    if extension not in allowed_types:
+        raise HTTPException(status_code=400, detail="Unsupported video format")
+    content_type = request.content_type.strip().lower()
+    if content_type not in allowed_types[extension]:
+        raise HTTPException(status_code=400, detail="Video format and content type do not match")
+    db = get_supabase()
+    try:
+        role = get_active_partner_context(db, partner_id, str(user["id"]))
+        require_partner_content_role(role)
+        series = db.table("series").select("id").eq("id", str(request.series_id)).eq("partner_id", str(partner_id)).limit(1).execute()
+        if not series.data:
+            raise HTTPException(status_code=404, detail="Partner series not found")
+        object_name = f"partners/{partner_id}/series/{request.series_id}/episodes/{request.episode_number}/{uuid4().hex}{extension}"
+        signed = db.storage.from_(STORAGE_BUCKET).create_signed_upload_url(object_name)
+        token = signed.get("token") if isinstance(signed, dict) else getattr(signed, "token", None)
+        if not token:
+            raise HTTPException(status_code=502, detail="Unable to create upload token")
+        partner_audit(db, str(user["id"]), "partner_video_upload_token_created", {
+            "partner_id": str(partner_id), "series_id": str(request.series_id),
+            "episode_number": request.episode_number, "storage_path": object_name
+        })
+        return {"ok": True, "bucket": STORAGE_BUCKET, "path": object_name, "token": token, "content_type": content_type}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner signed upload URL creation failed")
+        raise HTTPException(status_code=500, detail="Unable to prepare partner video upload")
+
+
 # HEALTH
 @app.get("/health")
 def health():
