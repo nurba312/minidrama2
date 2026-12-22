@@ -1265,7 +1265,7 @@ def get_partner_financial_summary(db: Client, partner_id: str):
             "payable_earnings": round(payable, 2),
             "reserved_for_payout": round(reserved, 2),
             "paid_out": round(paid, 2),
-            "available": round(max(0.0, payable - reserved), 2)
+            "available": round(max(0.0, payable - reserved - paid), 2)
         }
     return {"balances": balances, "earnings": earnings, "payouts": payouts}
 
