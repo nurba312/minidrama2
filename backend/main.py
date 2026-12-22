@@ -3172,21 +3172,79 @@ def validate_audio_track_values(values: dict):
     values["subtitle_url"] = subtitle_url or None
     return values
 
-@app.get("/episodes/{episode_id}/audio-tracks")
-def get_episode_audio_tracks(episode_id: int):
+PREMIUM_STORAGE_BUCKET = "minidrama-premium"
+SIGNED_PLAYBACK_URL_SECONDS = 300
+
+def ensure_premium_storage_bucket(db):
+    try:
+        db.storage.create_bucket(PREMIUM_STORAGE_BUCKET, options={"public": False, "allowed_mime_types": ["video/mp4", "video/quicktime", "video/x-m4v", "video/webm", "text/vtt"], "file_size_limit": 524288000})
+    except Exception as exc:
+        message = str(exc).lower()
+        if "exist" not in message and "duplicate" not in message:
+            raise
+
+def resolve_playback_asset(db, raw_value, is_premium):
+    value = str(raw_value or "").strip()
+    if not value:
+        return ""
+    if value.startswith("storage://"):
+        bucket_path = value[len("storage://"): ]
+        bucket, sep, path = bucket_path.partition("/")
+        if not sep or bucket != PREMIUM_STORAGE_BUCKET or not path or ".." in path.split("/"):
+            raise HTTPException(status_code=400, detail="Invalid private media reference")
+        try:
+            signed = db.storage.from_(bucket).create_signed_url(path, SIGNED_PLAYBACK_URL_SECONDS)
+            url = signed.get("signedURL") or signed.get("signedUrl") if isinstance(signed, dict) else getattr(signed, "signed_url", None)
+            if not url:
+                raise RuntimeError("Signed URL missing")
+            return url
+        except Exception:
+            logger.exception("Private media URL signing failed")
+            raise HTTPException(status_code=502, detail="Unable to prepare private media")
+    if is_premium:
+        raise HTTPException(status_code=409, detail="Premium media must be migrated to private storage before playback")
+    return value
+
+def get_playback_payload(db, episode_id, authorization=""):
+    episode_result = db.table("episodes").select("id, series_id, video_url, subtitle_url").eq("id", episode_id).limit(1).execute()
+    if not episode_result.data:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    episode = episode_result.data[0]
+    series_result = db.table("series").select("is_premium").eq("id", episode["series_id"]).limit(1).execute()
+    if not series_result.data:
+        raise HTTPException(status_code=404, detail="Series not found")
+    is_premium = bool(series_result.data[0].get("is_premium"))
+    if is_premium:
+        if not authorization.startswith("tma "):
+            raise HTTPException(status_code=401, detail="Telegram authorization required")
+        user = validate_telegram_init_data(authorization[4:].strip())
+        now = datetime.now(timezone.utc).isoformat()
+        entitlement = db.table("user_subscriptions").select("id").eq("telegram_user_id", str(user["id"])).eq("status", "active").gt("expires_at", now).limit(1).execute()
+        if not entitlement.data:
+            raise HTTPException(status_code=403, detail="Active Premium subscription required")
+    track_result = db.table("episode_audio_tracks").select("id, episode_id, language_code, video_url, subtitle_url, is_default").eq("episode_id", episode_id).order("language_code").execute()
+    tracks = []
+    for item in track_result.data or []:
+        tracks.append({**item, "video_url": resolve_playback_asset(db, item.get("video_url"), is_premium), "subtitle_url": resolve_playback_asset(db, item.get("subtitle_url"), is_premium) if item.get("subtitle_url") else ""})
+    return {"ok": True, "episode_id": episode_id, "video_url": resolve_playback_asset(db, episode.get("video_url"), is_premium), "subtitle_url": resolve_playback_asset(db, episode.get("subtitle_url"), is_premium) if episode.get("subtitle_url") else "", "audio_tracks": tracks, "is_premium": is_premium}
+
+@app.get("/episodes/{episode_id}/playback")
+def get_episode_playback(episode_id: int, authorization: str = Header(default="")):
     db = get_supabase()
     try:
-        episode = db.table("episodes").select("id").eq("id", episode_id).limit(1).execute()
-        if not episode.data:
-            raise HTTPException(status_code=404, detail="Episode not found")
-        result = (
-            db.table("episode_audio_tracks")
-            .select("id, episode_id, language_code, video_url, subtitle_url, is_default")
-            .eq("episode_id", episode_id)
-            .order("language_code")
-            .execute()
-        )
-        return {"ok": True, "audio_tracks": result.data or []}
+        return get_playback_payload(db, episode_id, authorization)
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Episode playback authorization failed")
+        raise HTTPException(status_code=500, detail="Unable to prepare episode playback")
+
+@app.get("/episodes/{episode_id}/audio-tracks")
+def get_episode_audio_tracks(episode_id: int, authorization: str = Header(default="")):
+    db = get_supabase()
+    try:
+        playback = get_playback_payload(db, episode_id, authorization)
+        return {"ok": True, "audio_tracks": playback["audio_tracks"]}
     except HTTPException:
         raise
     except Exception:
@@ -3315,16 +3373,18 @@ def create_upload_signature(
         )
     db = get_supabase()
     try:
-        check_episode_series(db, str(request.series_id))
+        series_result = db.table("series").select("id, is_premium").eq("id", str(request.series_id)).limit(1).execute()
+        if not series_result.data:
+            raise HTTPException(status_code=404, detail="Series not found")
+        target_bucket = STORAGE_BUCKET
+        if bool(series_result.data[0].get("is_premium")):
+            ensure_premium_storage_bucket(db)
+            target_bucket = PREMIUM_STORAGE_BUCKET
         object_name = (
             f"series/{request.series_id}/episodes/"
             f"{request.episode_number}/{uuid4().hex}{extension}"
         )
-        signed = (
-            db.storage
-            .from_(STORAGE_BUCKET)
-            .create_signed_upload_url(object_name)
-        )
+        signed = db.storage.from_(target_bucket).create_signed_upload_url(object_name)
         if isinstance(signed, dict):
             token = signed.get("token")
         else:
@@ -3351,8 +3411,9 @@ def create_upload_signature(
         )
         return {
             "ok": True,
-            "bucket": STORAGE_BUCKET,
+            "bucket": target_bucket,
             "path": object_name,
+            "storage_ref": f"storage://{target_bucket}/{object_name}",
             "token": token,
             "content_type": content_type,
             "storage_host": storage_host
