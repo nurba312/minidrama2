@@ -1089,6 +1089,24 @@ type Administrator = {
   created_by: string;
 };
 
+type PartnerMemberAdmin = {
+  telegram_user_id: string;
+  role: 'owner' | 'manager' | 'editor' | 'analyst';
+  status: 'active' | 'invited' | 'disabled';
+};
+
+type PartnerAdmin = {
+  id: string;
+  display_name: string;
+  partner_type: 'creator' | 'studio' | 'official_partner' | string;
+  status: 'pending' | 'active' | 'paused' | 'blocked' | 'rejected' | string;
+  legal_name?: string | null;
+  contact_email?: string | null;
+  country_code?: string | null;
+  created_at: string;
+  members: PartnerMemberAdmin[];
+};
+
 type Series = {
   id: string;
   title: string;
@@ -1334,8 +1352,16 @@ export default function App() {
   // ADMINISTRATOR MANAGEMENT
 
   const [adminSection, setAdminSection] = useState<
-    'main' | 'administrators' | 'series' | 'episodes' | 'announcements' | 'premium' | 'ads'
+    'main' | 'administrators' | 'series' | 'episodes' | 'announcements' | 'premium' | 'ads' | 'partners'
   >('main');
+
+  const [partnerAdminItems, setPartnerAdminItems] = useState<PartnerAdmin[]>([]);
+  const [partnerAdminLoading, setPartnerAdminLoading] = useState(false);
+  const [partnerAdminError, setPartnerAdminError] = useState('');
+  const [partnerAdminMessage, setPartnerAdminMessage] = useState('');
+  const [partnerBusyId, setPartnerBusyId] = useState('');
+  const [partnerMemberDrafts, setPartnerMemberDrafts] = useState<Record<string, { telegram_user_id: string; role: string }>>({});
+  const [partnerMemberBusyId, setPartnerMemberBusyId] = useState('');
 
   const [administrators, setAdministrators] =
     useState<Administrator[]>([]);
@@ -1469,6 +1495,94 @@ export default function App() {
     }
 
     return result;
+  };
+
+  const loadPartnerAdmin = async () => {
+    if (adminInfo?.role !== 'owner') return;
+    setPartnerAdminLoading(true);
+    setPartnerAdminError('');
+    try {
+      const result = await apiRequest('/admin/partners');
+      setPartnerAdminItems(Array.isArray(result.partners) ? result.partners : []);
+    } catch (error: any) {
+      setPartnerAdminError(error.message || 'Не удалось загрузить партнёров.');
+    } finally {
+      setPartnerAdminLoading(false);
+    }
+  };
+
+  const openPartnerAdmin = () => {
+    setAdminSection('partners');
+    setPartnerAdminMessage('');
+    void loadPartnerAdmin();
+  };
+
+  const updatePartnerStatus = async (partnerId: string, status: string) => {
+    const labels: Record<string, string> = {
+      active: 'одобрить партнёра',
+      paused: 'приостановить партнёра',
+      blocked: 'заблокировать партнёра',
+      rejected: 'отклонить заявку'
+    };
+    if (!window.confirm(`Вы уверены, что хотите ${labels[status] || 'изменить статус'}?`)) return;
+    setPartnerBusyId(partnerId);
+    setPartnerAdminError('');
+    setPartnerAdminMessage('');
+    try {
+      await apiRequest(`/admin/partners/${encodeURIComponent(partnerId)}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status })
+      });
+      await loadPartnerAdmin();
+      setPartnerAdminMessage('Статус партнёра обновлён.');
+    } catch (error: any) {
+      setPartnerAdminError(error.message || 'Не удалось изменить статус партнёра.');
+    } finally {
+      setPartnerBusyId('');
+    }
+  };
+
+  const addPartnerMember = async (partnerId: string) => {
+    const draft = partnerMemberDrafts[partnerId] || { telegram_user_id: '', role: 'editor' };
+    const telegramId = draft.telegram_user_id.trim();
+    if (!/^\\d{1,20}$/.test(telegramId)) {
+      setPartnerAdminError('Введите корректный Telegram ID участника.');
+      return;
+    }
+    setPartnerMemberBusyId(partnerId);
+    setPartnerAdminError('');
+    setPartnerAdminMessage('');
+    try {
+      await apiRequest(`/admin/partners/${encodeURIComponent(partnerId)}/members`, {
+        method: 'POST',
+        body: JSON.stringify({ telegram_user_id: telegramId, member_role: draft.role })
+      });
+      setPartnerMemberDrafts(current => ({ ...current, [partnerId]: { telegram_user_id: '', role: draft.role } }));
+      await loadPartnerAdmin();
+      setPartnerAdminMessage('Приглашение участнику создано.');
+    } catch (error: any) {
+      setPartnerAdminError(error.message || 'Не удалось добавить участника.');
+    } finally {
+      setPartnerMemberBusyId('');
+    }
+  };
+
+  const updatePartnerMember = async (partnerId: string, telegramUserId: string, updates: { member_role?: string; status?: string }) => {
+    setPartnerMemberBusyId(`${partnerId}:${telegramUserId}`);
+    setPartnerAdminError('');
+    setPartnerAdminMessage('');
+    try {
+      await apiRequest(`/admin/partners/${encodeURIComponent(partnerId)}/members/${encodeURIComponent(telegramUserId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(updates)
+      });
+      await loadPartnerAdmin();
+      setPartnerAdminMessage('Участник команды обновлён.');
+    } catch (error: any) {
+      setPartnerAdminError(error.message || 'Не удалось обновить участника.');
+    } finally {
+      setPartnerMemberBusyId('');
+    }
   };
 
   const loadComments = async (scope: 'series' | 'episode', seriesId: string, episodeId?: number | null) => {
@@ -3392,6 +3506,91 @@ export default function App() {
       return renderAdministrators();
     }
 
+    if (adminSection === 'partners' && adminInfo.role === 'owner') {
+      return (
+        <section className="profile admin-panel">
+          <button className="icon-btn admin-back-button" onClick={() => setAdminSection('main')}>
+            <ArrowLeft size={18} /> Назад в панель
+          </button>
+          <div className="admin-heading">
+            <div className="admin-avatar"><Users size={30} /></div>
+            <span className="eyebrow">ПАРТНЁРСКАЯ СИСТЕМА</span>
+            <h2>Партнёры MiniDrama</h2>
+            <p>Заявки, статусы партнёров и участники команд.</p>
+          </div>
+          <div className="admin-list-heading">
+            <h3>Все партнёры ({partnerAdminItems.length})</h3>
+            <button className="icon-btn" onClick={() => void loadPartnerAdmin()} disabled={partnerAdminLoading} aria-label="Обновить партнёров">
+              <RefreshCw size={17} />
+            </button>
+          </div>
+          {partnerAdminLoading && <div className="empty">Загрузка партнёров...</div>}
+          {!partnerAdminLoading && partnerAdminItems.length === 0 && !partnerAdminError && <div className="empty">Заявок и партнёров пока нет.</div>}
+          {partnerAdminItems.map(partner => {
+            const draft = partnerMemberDrafts[partner.id] || { telegram_user_id: '', role: 'editor' };
+            const typeLabel = partner.partner_type === 'studio' ? 'Студия' : partner.partner_type === 'official_partner' ? 'Официальный партнёр' : 'Автор';
+            const statusLabel: Record<string, string> = { pending: 'На рассмотрении', active: 'Активен', paused: 'Приостановлен', blocked: 'Заблокирован', rejected: 'Отклонён' };
+            return (
+              <div className="admin-card" key={partner.id} style={{ marginBottom: 16 }}>
+                <div className="admin-card-head"><Users size={20} /><b>{partner.display_name}</b></div>
+                <div className="admin-detail"><span>Тип</span><b>{typeLabel}</b></div>
+                <div className="admin-detail"><span>Статус</span><b>{statusLabel[partner.status] || partner.status}</b></div>
+                {partner.legal_name && <div className="admin-detail"><span>Юридическое имя</span><b>{partner.legal_name}</b></div>}
+                {partner.contact_email && <div className="admin-detail"><span>Email</span><b>{partner.contact_email}</b></div>}
+                {partner.country_code && <div className="admin-detail"><span>Страна</span><b>{partner.country_code}</b></div>}
+                <div className="admin-detail"><span>Создан</span><b>{new Date(partner.created_at).toLocaleDateString('ru-RU')}</b></div>
+                <h4 style={{ margin: '18px 0 10px' }}>Участники команды ({partner.members?.length || 0})</h4>
+                {(partner.members || []).map(member => (
+                  <div className="admin-person" key={member.telegram_user_id}>
+                    <div className="admin-person-info">
+                      <div className="admin-person-avatar"><User size={18} /></div>
+                      <div>
+                        <b>Telegram ID: {member.telegram_user_id}</b>
+                        <span>{member.role === 'owner' ? 'Владелец' : member.role === 'manager' ? 'Менеджер' : member.role === 'analyst' ? 'Аналитик' : 'Редактор'} · {member.status === 'active' ? 'Активен' : member.status === 'invited' ? 'Приглашён' : 'Отключён'}</span>
+                      </div>
+                    </div>
+                    {member.role !== 'owner' && (
+                      <div className="admin-series-actions">
+                        <select aria-label="Роль участника" value={member.role} disabled={partnerMemberBusyId === `${partner.id}:${member.telegram_user_id}`} onChange={event => void updatePartnerMember(partner.id, member.telegram_user_id, { member_role: event.target.value })}>
+                          <option value="manager">Менеджер</option><option value="editor">Редактор</option><option value="analyst">Аналитик</option>
+                        </select>
+                        <select aria-label="Статус участника" value={member.status} disabled={partnerMemberBusyId === `${partner.id}:${member.telegram_user_id}`} onChange={event => void updatePartnerMember(partner.id, member.telegram_user_id, { status: event.target.value })}>
+                          <option value="active">Активен</option><option value="invited">Приглашён</option><option value="disabled">Отключён</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {partner.status !== 'blocked' && partner.status !== 'rejected' && (
+                  <div className="admin-form" style={{ marginTop: 14 }}>
+                    <label>Добавить участника по Telegram ID</label>
+                    <input inputMode="numeric" value={draft.telegram_user_id} placeholder="Например, 123456789" onChange={event => setPartnerMemberDrafts(current => ({ ...current, [partner.id]: { ...draft, telegram_user_id: event.target.value } }))} />
+                    <label>Роль</label>
+                    <select value={draft.role} onChange={event => setPartnerMemberDrafts(current => ({ ...current, [partner.id]: { ...draft, role: event.target.value } }))}>
+                      <option value="manager">Менеджер</option><option value="editor">Редактор</option><option value="analyst">Аналитик</option>
+                    </select>
+                    <button type="button" className="secondary wide" disabled={partnerMemberBusyId === partner.id || !draft.telegram_user_id.trim()} onClick={() => void addPartnerMember(partner.id)}>
+                      {partnerMemberBusyId === partner.id ? 'Добавление...' : 'Пригласить участника'}
+                    </button>
+                  </div>
+                )}
+                <div className="admin-actions" style={{ marginTop: 16 }}>
+                  {partner.status !== 'active' && partner.status !== 'blocked' && partner.status !== 'rejected' && <button type="button" className="primary" disabled={partnerBusyId === partner.id} onClick={() => void updatePartnerStatus(partner.id, 'active')}>Одобрить</button>}
+                  {partner.status === 'active' && <button type="button" className="secondary" disabled={partnerBusyId === partner.id} onClick={() => void updatePartnerStatus(partner.id, 'paused')}>Приостановить</button>}
+                  {partner.status === 'paused' && <button type="button" className="primary" disabled={partnerBusyId === partner.id} onClick={() => void updatePartnerStatus(partner.id, 'active')}>Возобновить</button>}
+                  {partner.status !== 'blocked' && <button type="button" className="secondary" disabled={partnerBusyId === partner.id} onClick={() => void updatePartnerStatus(partner.id, 'blocked')}>Заблокировать</button>}
+                  {partner.status === 'pending' && <button type="button" className="admin-delete" disabled={partnerBusyId === partner.id} onClick={() => void updatePartnerStatus(partner.id, 'rejected')}>Отклонить</button>}
+                </div>
+              </div>
+            );
+          })}
+          {partnerAdminMessage && <div className="admin-message success">{partnerAdminMessage}</div>}
+          {partnerAdminError && <div className="admin-message error">{partnerAdminError}</div>}
+          <div className="admin-note"><ShieldCheck size={18} />Управление партнёрами доступно только владельцу платформы.</div>
+        </section>
+      );
+    }
+
     if (adminSection === 'series') {
       return renderSeriesManagement();
     }
@@ -4126,13 +4325,12 @@ export default function App() {
         {isOwner && (
           <>
             <h3 className="admin-section-title">Партнёрская система</h3>
-            <div className="admin-card">
-              <div className="admin-card-head">
-                <Users size={22} />
-                <b>Партнёры</b>
-              </div>
-              <p className="muted">Заявки, студии, участники, статистика доходов и выплаты. Раздел будет подключён после завершения инструментов управления партнёрами.</p>
-            </div>
+            <button type="button" className="admin-feature admin-feature-button" onClick={openPartnerAdmin}>
+              <Users size={25} />
+              <b>Партнёры</b>
+              <span>Заявки, студии и участники команд</span>
+              <small>{t('openSection')}</small>
+            </button>
 
             <h3 className="admin-section-title">Монетизация</h3>
             <div className="admin-grid">
