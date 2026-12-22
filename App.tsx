@@ -1409,6 +1409,14 @@ export default function App() {
   const [partnerEpisodeError, setPartnerEpisodeError] = useState('');
   const [partnerEpisodeMessage, setPartnerEpisodeMessage] = useState('');
   const [partnerEpisodeDraft, setPartnerEpisodeDraft] = useState({episode_number:'1', title:'', video_url:'', subtitle_url:'', duration_seconds:''});
+  const [partnerAudioTracks, setPartnerAudioTracks] = useState<any[]>([]);
+  const [partnerAudioLoading, setPartnerAudioLoading] = useState(false);
+  const [partnerAudioSaving, setPartnerAudioSaving] = useState(false);
+  const [partnerAudioUploading, setPartnerAudioUploading] = useState(false);
+  const [partnerAudioFile, setPartnerAudioFile] = useState<File | null>(null);
+  const [partnerAudioDraft, setPartnerAudioDraft] = useState({language_code:'en',video_url:'',subtitle_url:'',is_default:false});
+  const [partnerAudioError, setPartnerAudioError] = useState('');
+  const [partnerAudioMessage, setPartnerAudioMessage] = useState('');
 
   const [administrators, setAdministrators] =
     useState<Administrator[]>([]);
@@ -1709,6 +1717,80 @@ export default function App() {
     }
   };
 
+
+  const loadPartnerAudioTracks = async (episodeId:number) => {
+    setPartnerAudioLoading(true);setPartnerAudioError('');setPartnerAudioMessage('');
+    try {
+      const result=await apiRequest(`/episodes/${episodeId}/audio-tracks`);
+      setPartnerAudioTracks(Array.isArray(result.audio_tracks)?result.audio_tracks:[]);
+    } catch(error:any) {
+      setPartnerAudioError(error.message || 'Не удалось загрузить аудиодорожки.');
+      setPartnerAudioTracks([]);
+    } finally {setPartnerAudioLoading(false);}
+  };
+
+  const uploadPartnerAudioFile = async () => {
+    if(!partnerEpisodeSeries || !partnerEpisodeEditingId || !partnerAudioFile) {
+      setPartnerAudioError('Сначала сохраните эпизод, затем выберите файл озвучки.');
+      return;
+    }
+    const file=partnerAudioFile;
+    const ext=file.name.split('.').pop()?.toLowerCase() || '';
+    const mime:Record<string,string>={mp4:'video/mp4',mov:'video/quicktime',m4v:'video/x-m4v',webm:'video/webm'};
+    if(!mime[ext]) {setPartnerAudioError('Поддерживаются MP4, MOV, M4V и WEBM.');return;}
+    setPartnerAudioUploading(true);setPartnerAudioError('');setPartnerAudioMessage('');
+    try {
+      const signed=await apiRequest(`/partner/uploads/sign?partner_id=${encodeURIComponent(partnerEpisodeSeries.partnerId)}`,{
+        method:'POST',
+        body:JSON.stringify({
+          series_id:partnerEpisodeSeries.series.id,
+          episode_number:Number(partnerEpisodeDraft.episode_number),
+          file_name:file.name,
+          content_type:mime[ext]
+        })
+      });
+      const {error}=await supabase.storage.from(signed.bucket).uploadToSignedUrl(signed.path,signed.token,file,{contentType:mime[ext],upsert:true});
+      if(error) throw error;
+      const {data}=supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
+      if(!data?.publicUrl) throw new Error('Не удалось получить ссылку на озвучку.');
+      setPartnerAudioDraft(v=>({...v,video_url:data.publicUrl}));
+      setPartnerAudioFile(null);
+      setPartnerAudioMessage('Файл озвучки загружен. Нажмите «Сохранить дорожку».');
+    } catch(error:any) {setPartnerAudioError(error.message || 'Не удалось загрузить озвучку.');}
+    finally {setPartnerAudioUploading(false);}
+  };
+
+  const savePartnerAudioTrack = async () => {
+    if(!partnerEpisodeSeries || !partnerEpisodeEditingId) {
+      setPartnerAudioError('Сначала сохраните эпизод.');
+      return;
+    }
+    if(!partnerAudioDraft.video_url.trim()) {setPartnerAudioError('Загрузите файл или укажите ссылку на озвучку.');return;}
+    setPartnerAudioSaving(true);setPartnerAudioError('');setPartnerAudioMessage('');
+    try {
+      await apiRequest(`/partner/episodes/${partnerEpisodeEditingId}/audio-tracks?partner_id=${encodeURIComponent(partnerEpisodeSeries.partnerId)}`,{
+        method:'POST',
+        body:JSON.stringify({...partnerAudioDraft,video_url:partnerAudioDraft.video_url.trim(),subtitle_url:partnerAudioDraft.subtitle_url.trim()})
+      });
+      await loadPartnerAudioTracks(partnerEpisodeEditingId);
+      setPartnerAudioDraft({language_code:'en',video_url:'',subtitle_url:'',is_default:false});
+      setPartnerAudioFile(null);
+      setPartnerAudioMessage('Аудиодорожка сохранена.');
+    } catch(error:any) {setPartnerAudioError(error.message || 'Не удалось сохранить аудиодорожку.');}
+    finally {setPartnerAudioSaving(false);}
+  };
+
+  const deletePartnerAudioTrack = async (track:any) => {
+    if(!partnerEpisodeSeries || !partnerEpisodeEditingId || !window.confirm('Удалить эту аудиодорожку?')) return;
+    setPartnerAudioSaving(true);setPartnerAudioError('');setPartnerAudioMessage('');
+    try {
+      await apiRequest(`/partner/episodes/${partnerEpisodeEditingId}/audio-tracks/${encodeURIComponent(track.language_code)}?partner_id=${encodeURIComponent(partnerEpisodeSeries.partnerId)}`,{method:'DELETE'});
+      await loadPartnerAudioTracks(partnerEpisodeEditingId);
+      setPartnerAudioMessage('Аудиодорожка удалена.');
+    } catch(error:any) {setPartnerAudioError(error.message || 'Не удалось удалить дорожку.');}
+    finally {setPartnerAudioSaving(false);}
+  };
+
   const uploadPartnerEpisodeVideo = async () => {
     if (!partnerEpisodeSeries || !partnerEpisodeFile) {
       setPartnerEpisodeError('Сначала выберите видеофайл.');
@@ -1778,6 +1860,10 @@ export default function App() {
   };
 
   const editPartnerEpisode = (episode:any) => {
+    void loadPartnerAudioTracks(Number(episode.id));
+    setPartnerAudioDraft({language_code:'en',video_url:'',subtitle_url:'',is_default:false});
+    setPartnerAudioFile(null);
+
     setPartnerEpisodeEditingId(Number(episode.id));
     setPartnerEpisodeDraft({
       episode_number:String(episode.episode_number || 1),title:episode.title || '',
@@ -4902,6 +4988,7 @@ export default function App() {
                       {partnerEpisodes.map(episode => <article className="admin-person" key={episode.id}>
                         <div className="admin-person-main"><b>{episode.episode_number}. {episode.title}</b><span>{episode.duration_seconds ? Math.ceil(episode.duration_seconds/60)+' мин.' : 'Длительность не указана'}</span></div>
                         <button type="button" className="secondary" onClick={() => editPartnerEpisode(episode)}>Изменить</button>
+                        <button type="button" className="secondary" onClick={() => { editPartnerEpisode(episode); }}>Аудиодорожки</button>
                         {['owner','manager'].includes(activePartners.find(p => p.partner.id === partnerEpisodeSeries.partnerId)?.membership.role || '') && <button type="button" className="secondary" disabled={partnerEpisodeSaving} onClick={() => void deletePartnerEpisode(episode)}>Удалить</button>}
                       </article>)}
                       {partnerEpisodes.length === 0 && <p className="muted">Эпизодов пока нет. Добавьте первый ниже.</p>}
@@ -4917,6 +5004,36 @@ export default function App() {
                       <label>Или ссылка на видео<input value={partnerEpisodeDraft.video_url} onChange={e => setPartnerEpisodeDraft(v => ({...v,video_url:e.target.value}))} placeholder="https://..." /></label>
                       <label>Ссылка на субтитры (необязательно)<input value={partnerEpisodeDraft.subtitle_url} onChange={e => setPartnerEpisodeDraft(v => ({...v,subtitle_url:e.target.value}))} placeholder="https://..." /></label>
                       <label>Длительность в секундах<input type="number" min="0" max="86400" value={partnerEpisodeDraft.duration_seconds} onChange={e => setPartnerEpisodeDraft(v => ({...v,duration_seconds:e.target.value}))} /></label>
+
+                      {partnerEpisodeEditingId !== null && (
+                        <div className="admin-section">
+                          <h3>Дополнительная озвучка</h3>
+                          {partnerAudioError && <p className="admin-message error">{partnerAudioError}</p>}
+                          {partnerAudioMessage && <p className="admin-message">{partnerAudioMessage}</p>}
+                          {partnerAudioLoading ? <p className="muted">Загружаем дорожки...</p> : (
+                            <div className="admin-list">
+                              {partnerAudioTracks.map(track => <article className="admin-person" key={track.id}>
+                                <div className="admin-person-main"><b>{({ru:'Русский',en:'English',fr:'Français',es:'Español'} as Record<string,string>)[track.language_code] || track.language_code}</b><span>{track.is_default ? 'Основная дорожка' : 'Дополнительная дорожка'}</span></div>
+                                <button type="button" className="secondary" disabled={partnerAudioSaving} onClick={() => void deletePartnerAudioTrack(track)}>Удалить</button>
+                              </article>)}
+                              {partnerAudioTracks.length === 0 && <p className="muted">Дополнительных дорожек пока нет.</p>}
+                            </div>
+                          )}
+                          <label>Язык озвучки
+                            <select value={partnerAudioDraft.language_code} onChange={e => setPartnerAudioDraft(v => ({...v,language_code:e.target.value}))}>
+                              <option value="ru">Русский</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option>
+                            </select>
+                          </label>
+                          <label>Файл озвучки (MP4, MOV, M4V, WEBM)
+                            <input type="file" accept=".mp4,.mov,.m4v,.webm,video/mp4,video/quicktime,video/webm" onChange={e => setPartnerAudioFile(e.target.files?.[0] || null)} />
+                          </label>
+                          {partnerAudioFile && <button type="button" className="secondary" disabled={partnerAudioUploading} onClick={() => void uploadPartnerAudioFile()}>{partnerAudioUploading ? 'Загружаем...' : 'Загрузить файл озвучки'}</button>}
+                          <label>Или ссылка на видео озвучки<input value={partnerAudioDraft.video_url} onChange={e => setPartnerAudioDraft(v => ({...v,video_url:e.target.value}))} placeholder="https://..." /></label>
+                          <label>Ссылка на субтитры (необязательно)<input value={partnerAudioDraft.subtitle_url} onChange={e => setPartnerAudioDraft(v => ({...v,subtitle_url:e.target.value}))} placeholder="https://..." /></label>
+                          <label><input type="checkbox" checked={partnerAudioDraft.is_default} onChange={e => setPartnerAudioDraft(v => ({...v,is_default:e.target.checked}))} /> Сделать основной озвучкой</label>
+                          <button type="button" className="primary" disabled={partnerAudioSaving || partnerAudioUploading} onClick={() => void savePartnerAudioTrack()}>{partnerAudioSaving ? 'Сохраняем...' : 'Сохранить дорожку'}</button>
+                        </div>
+                      )}
                       <div className="profile-shortcuts">
                         <button type="button" className="primary" disabled={partnerEpisodeSaving || partnerEpisodeUploading} onClick={() => void savePartnerEpisode()}>{partnerEpisodeSaving ? 'Сохраняем...' : 'Сохранить эпизод'}</button>
                         {partnerEpisodeEditingId !== null && <button type="button" className="secondary" onClick={() => {setPartnerEpisodeEditingId(null);setPartnerEpisodeDraft({episode_number:String(partnerEpisodes.length+1),title:'',video_url:'',subtitle_url:'',duration_seconds:''});}}>Отмена редактирования</button>}
