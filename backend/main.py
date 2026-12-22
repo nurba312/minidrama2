@@ -3217,6 +3217,7 @@ def get_playback_payload(db, episode_id, authorization=""):
     series_record = series_result.data[0]
     if series_status in {"draft", "pending", "rejected", "archived"}:
         raise HTTPException(status_code=404, detail="Episode is not published")
+    has_testing_preview_access = False
     if series_status == "testing":
         if not authorization.startswith("tma "):
             raise HTTPException(status_code=404, detail="Episode is not published")
@@ -3233,8 +3234,9 @@ def get_playback_payload(db, episode_id, authorization=""):
             is_preview_admin = bool(member_check.data and profile_check.data)
         if not is_preview_admin:
             raise HTTPException(status_code=404, detail="Episode is not published")
+        has_testing_preview_access = True
     is_premium = bool(series_record.get("is_premium"))
-    if is_premium:
+    if is_premium and not has_testing_preview_access:
         if not authorization.startswith("tma "):
             raise HTTPException(status_code=401, detail="Telegram authorization required")
         user = validate_telegram_init_data(authorization[4:].strip())
