@@ -3747,6 +3747,8 @@ export default function App() {
 
     setEpisode(episodeNumber);
     setCurrentEpisodeId(Number(data.id));
+    setCommentScope('series');
+    setCommentDraft('');
     setAudioTracks([]);
     setSelectedAudioLanguage('');
     setAudioMenuOpen(false);
