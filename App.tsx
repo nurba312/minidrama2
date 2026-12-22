@@ -1399,6 +1399,16 @@ export default function App() {
   const [partnerSeriesSavingId, setPartnerSeriesSavingId] = useState('');
   const [partnerSeriesActionError, setPartnerSeriesActionError] = useState('');
   const [partnerSeriesActionMessage, setPartnerSeriesActionMessage] = useState('');
+  const [partnerEpisodeSeries, setPartnerEpisodeSeries] = useState<{partnerId:string; series:any} | null>(null);
+  const [partnerEpisodes, setPartnerEpisodes] = useState<any[]>([]);
+  const [partnerEpisodesLoading, setPartnerEpisodesLoading] = useState(false);
+  const [partnerEpisodeSaving, setPartnerEpisodeSaving] = useState(false);
+  const [partnerEpisodeUploading, setPartnerEpisodeUploading] = useState(false);
+  const [partnerEpisodeFile, setPartnerEpisodeFile] = useState<File | null>(null);
+  const [partnerEpisodeEditingId, setPartnerEpisodeEditingId] = useState<number | null>(null);
+  const [partnerEpisodeError, setPartnerEpisodeError] = useState('');
+  const [partnerEpisodeMessage, setPartnerEpisodeMessage] = useState('');
+  const [partnerEpisodeDraft, setPartnerEpisodeDraft] = useState({episode_number:'1', title:'', video_url:'', subtitle_url:'', duration_seconds:''});
 
   const [administrators, setAdministrators] =
     useState<Administrator[]>([]);
@@ -1638,24 +1648,6 @@ export default function App() {
     }
   };
 
-  const deletePartnerSeries = async (partnerId: string, seriesItem: any) => {
-    if (!window.confirm(`Удалить сериал «${seriesItem.title}» и связанные с ним данные?`)) return;
-    setPartnerSeriesSavingId(seriesItem.id);
-    setPartnerSeriesActionError('');
-    setPartnerSeriesActionMessage('');
-    try {
-      await apiRequest(`/partner/series/${encodeURIComponent(seriesItem.id)}?partner_id=${encodeURIComponent(partnerId)}`, {
-        method: 'DELETE'
-      });
-      await loadPartnerSeries(partnerId);
-      setPartnerSeriesActionMessage('Сериал удалён.');
-    } catch (error: any) {
-      setPartnerSeriesActionError(error.message || 'Не удалось удалить сериал. Возможно, у него есть связанные данные.');
-    } finally {
-      setPartnerSeriesSavingId('');
-    }
-  };
-
   const startPartnerSeriesForm = (partnerId: string, seriesItem?: any) => {
     setPartnerSeriesFormPartnerId(partnerId);
     setPartnerSeriesEditingId(seriesItem?.id || '');
@@ -1691,6 +1683,120 @@ export default function App() {
       await loadPartnerSeries(partnerId);
     } catch (error: any) { setPartnerSeriesError(error.message || 'Не удалось удалить сериал.'); }
     finally { setPartnerSeriesBusyId(''); }
+  };
+
+
+  const loadPartnerEpisodes = async (partnerId: string, seriesItem: any) => {
+    setPartnerEpisodeSeries({partnerId, series:seriesItem});
+    setPartnerEpisodesLoading(true);
+    setPartnerEpisodeError('');
+    setPartnerEpisodeMessage('');
+    setPartnerEpisodeEditingId(null);
+    setPartnerEpisodeDraft({episode_number:'1', title:'', video_url:'', subtitle_url:'', duration_seconds:''});
+    try {
+      const result = await apiRequest(`/partner/series/${encodeURIComponent(seriesItem.id)}/episodes?partner_id=${encodeURIComponent(partnerId)}`);
+      const items = Array.isArray(result.episodes) ? result.episodes : [];
+      setPartnerEpisodes(items);
+      const used = new Set(items.map((episode:any) => Number(episode.episode_number)));
+      let next = 1;
+      while (used.has(next)) next++;
+      setPartnerEpisodeDraft(current => ({...current, episode_number:String(next)}));
+    } catch (error:any) {
+      setPartnerEpisodeError(error.message || 'Не удалось загрузить эпизоды.');
+      setPartnerEpisodes([]);
+    } finally {
+      setPartnerEpisodesLoading(false);
+    }
+  };
+
+  const uploadPartnerEpisodeVideo = async () => {
+    if (!partnerEpisodeSeries || !partnerEpisodeFile) {
+      setPartnerEpisodeError('Сначала выберите видеофайл.');
+      return;
+    }
+    const file = partnerEpisodeFile;
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    const mime:Record<string,string> = {mp4:'video/mp4',mov:'video/quicktime',m4v:'video/x-m4v',webm:'video/webm'};
+    if (!mime[ext]) {
+      setPartnerEpisodeError('Поддерживаются MP4, MOV, M4V и WEBM.');
+      return;
+    }
+    const episodeNumber = Number(partnerEpisodeDraft.episode_number);
+    if (!Number.isInteger(episodeNumber) || episodeNumber < 1 || episodeNumber > 10000) {
+      setPartnerEpisodeError('Укажите корректный номер эпизода перед загрузкой.');
+      return;
+    }
+    setPartnerEpisodeUploading(true);
+    setPartnerEpisodeError('');
+    setPartnerEpisodeMessage('');
+    try {
+      const signed = await apiRequest(`/partner/uploads/sign?partner_id=${encodeURIComponent(partnerEpisodeSeries.partnerId)}`, {
+        method:'POST',
+        body:JSON.stringify({
+          series_id:partnerEpisodeSeries.series.id,
+          episode_number:episodeNumber,
+          file_name:file.name,
+          content_type:mime[ext]
+        })
+      });
+      const {error:uploadError} = await supabase.storage.from(signed.bucket).uploadToSignedUrl(
+        signed.path, signed.token, file, {contentType:mime[ext], upsert:true}
+      );
+      if (uploadError) throw uploadError;
+      const {data} = supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
+      if (!data?.publicUrl) throw new Error('Не удалось получить ссылку на загруженное видео.');
+      setPartnerEpisodeDraft(current => ({...current, video_url:data.publicUrl}));
+      setPartnerEpisodeFile(null);
+      setPartnerEpisodeMessage('Видео загружено. Теперь сохраните эпизод.');
+    } catch (error:any) {
+      setPartnerEpisodeError(error.message || 'Не удалось загрузить видео.');
+    } finally {
+      setPartnerEpisodeUploading(false);
+    }
+  };
+
+  const savePartnerEpisode = async () => {
+    if (!partnerEpisodeSeries) return;
+    const number = Number(partnerEpisodeDraft.episode_number);
+    const duration = partnerEpisodeDraft.duration_seconds.trim() ? Number(partnerEpisodeDraft.duration_seconds) : null;
+    if (!Number.isInteger(number) || number < 1 || number > 10000) {setPartnerEpisodeError('Номер эпизода должен быть от 1 до 10000.');return;}
+    if (!partnerEpisodeDraft.title.trim() || !partnerEpisodeDraft.video_url.trim()) {setPartnerEpisodeError('Укажите название и загрузите видео или вставьте ссылку.');return;}
+    if (duration !== null && (!Number.isInteger(duration) || duration < 0 || duration > 86400)) {setPartnerEpisodeError('Проверьте длительность эпизода.');return;}
+    setPartnerEpisodeSaving(true); setPartnerEpisodeError(''); setPartnerEpisodeMessage('');
+    const payload = {episode_number:number,title:partnerEpisodeDraft.title.trim(),video_url:partnerEpisodeDraft.video_url.trim(),subtitle_url:partnerEpisodeDraft.subtitle_url.trim(),duration_seconds:duration};
+    try {
+      if (partnerEpisodeEditingId !== null) {
+        await apiRequest(`/partner/episodes/${partnerEpisodeEditingId}?partner_id=${encodeURIComponent(partnerEpisodeSeries.partnerId)}`,{method:'PUT',body:JSON.stringify(payload)});
+      } else {
+        await apiRequest(`/partner/episodes?partner_id=${encodeURIComponent(partnerEpisodeSeries.partnerId)}`,{method:'POST',body:JSON.stringify({...payload,series_id:partnerEpisodeSeries.series.id})});
+      }
+      await loadPartnerEpisodes(partnerEpisodeSeries.partnerId,partnerEpisodeSeries.series);
+      setPartnerEpisodeMessage(partnerEpisodeEditingId !== null ? 'Эпизод обновлён.' : 'Эпизод добавлен.');
+    } catch (error:any) {
+      setPartnerEpisodeError(error.message || 'Не удалось сохранить эпизод.');
+    } finally {setPartnerEpisodeSaving(false);}
+  };
+
+  const editPartnerEpisode = (episode:any) => {
+    setPartnerEpisodeEditingId(Number(episode.id));
+    setPartnerEpisodeDraft({
+      episode_number:String(episode.episode_number || 1),title:episode.title || '',
+      video_url:episode.video_url || '',subtitle_url:episode.subtitle_url || '',
+      duration_seconds:episode.duration_seconds == null ? '' : String(episode.duration_seconds)
+    });
+    setPartnerEpisodeFile(null);
+    setPartnerEpisodeError('');setPartnerEpisodeMessage('');
+  };
+
+  const deletePartnerEpisode = async (episode:any) => {
+    if (!partnerEpisodeSeries || !window.confirm(`Удалить эпизод ${episode.episode_number}: «${episode.title}»?`)) return;
+    setPartnerEpisodeSaving(true);setPartnerEpisodeError('');setPartnerEpisodeMessage('');
+    try {
+      await apiRequest(`/partner/episodes/${episode.id}?partner_id=${encodeURIComponent(partnerEpisodeSeries.partnerId)}`,{method:'DELETE'});
+      await loadPartnerEpisodes(partnerEpisodeSeries.partnerId,partnerEpisodeSeries.series);
+      setPartnerEpisodeMessage('Эпизод удалён.');
+    } catch (error:any) {setPartnerEpisodeError(error.message || 'Не удалось удалить эпизод.');}
+    finally {setPartnerEpisodeSaving(false);}
   };
 
   const acceptPartnerInvitation = async (partnerId: string) => {
@@ -4754,6 +4860,7 @@ export default function App() {
                       {ownSeries.map(seriesItem => <article className="admin-person" key={seriesItem.id}>
                         <div className="admin-person-main"><b>{seriesItem.title || 'Без названия'}</b><span>{seriesItem.genre || 'Жанр не указан'} · {Number(seriesItem.episodes_count || 0)} эпиз. · {seriesItem.status || 'Черновик'}</span></div>
                         {canEdit && <button type="button" className="secondary" onClick={() => startPartnerSeriesForm(item.partner.id, seriesItem)}>Изменить</button>}
+                        {canEdit && <button type="button" className="secondary" onClick={() => void loadPartnerEpisodes(item.partner.id, seriesItem)}>Эпизоды</button>}
                         {canDelete && <button type="button" className="secondary" disabled={partnerSeriesBusyId === seriesItem.id} onClick={() => void deletePartnerSeries(item.partner.id, seriesItem.id)}>Удалить</button>}
                       </article>)}
                     </div>}
@@ -4783,6 +4890,41 @@ export default function App() {
                   </div>;
                 })}
               </div>
+
+              {partnerEpisodeSeries && (
+                <div className="admin-card">
+                  <div className="admin-card-head"><Film size={20} /><b>Эпизоды: {partnerEpisodeSeries.series.title}</b></div>
+                  <button type="button" className="secondary" onClick={() => setPartnerEpisodeSeries(null)}>Закрыть управление эпизодами</button>
+                  {partnerEpisodeError && <p className="admin-message error">{partnerEpisodeError}</p>}
+                  {partnerEpisodeMessage && <p className="admin-message">{partnerEpisodeMessage}</p>}
+                  {partnerEpisodesLoading ? <p className="muted">Загружаем эпизоды...</p> : (
+                    <div className="admin-list">
+                      {partnerEpisodes.map(episode => <article className="admin-person" key={episode.id}>
+                        <div className="admin-person-main"><b>{episode.episode_number}. {episode.title}</b><span>{episode.duration_seconds ? Math.ceil(episode.duration_seconds/60)+' мин.' : 'Длительность не указана'}</span></div>
+                        <button type="button" className="secondary" onClick={() => editPartnerEpisode(episode)}>Изменить</button>
+                        {['owner','manager'].includes(activePartners.find(p => p.partner.id === partnerEpisodeSeries.partnerId)?.membership.role || '') && <button type="button" className="secondary" disabled={partnerEpisodeSaving} onClick={() => void deletePartnerEpisode(episode)}>Удалить</button>}
+                      </article>)}
+                      {partnerEpisodes.length === 0 && <p className="muted">Эпизодов пока нет. Добавьте первый ниже.</p>}
+                    </div>
+                  )}
+                  {['owner','manager','editor'].includes(activePartners.find(p => p.partner.id === partnerEpisodeSeries.partnerId)?.membership.role || '') && (
+                    <div className="admin-form">
+                      <h3>{partnerEpisodeEditingId === null ? 'Добавить эпизод' : 'Изменить эпизод'}</h3>
+                      <label>Номер эпизода<input type="number" min="1" max="10000" value={partnerEpisodeDraft.episode_number} onChange={e => setPartnerEpisodeDraft(v => ({...v,episode_number:e.target.value}))} /></label>
+                      <label>Название эпизода<input value={partnerEpisodeDraft.title} maxLength={200} onChange={e => setPartnerEpisodeDraft(v => ({...v,title:e.target.value}))} /></label>
+                      <label>Видео (MP4, MOV, M4V, WEBM)<input type="file" accept=".mp4,.mov,.m4v,.webm,video/mp4,video/quicktime,video/webm" onChange={e => setPartnerEpisodeFile(e.target.files?.[0] || null)} /></label>
+                      {partnerEpisodeFile && <button type="button" className="secondary" disabled={partnerEpisodeUploading} onClick={() => void uploadPartnerEpisodeVideo()}>{partnerEpisodeUploading ? 'Загружаем видео...' : 'Загрузить видео'}</button>}
+                      <label>Или ссылка на видео<input value={partnerEpisodeDraft.video_url} onChange={e => setPartnerEpisodeDraft(v => ({...v,video_url:e.target.value}))} placeholder="https://..." /></label>
+                      <label>Ссылка на субтитры (необязательно)<input value={partnerEpisodeDraft.subtitle_url} onChange={e => setPartnerEpisodeDraft(v => ({...v,subtitle_url:e.target.value}))} placeholder="https://..." /></label>
+                      <label>Длительность в секундах<input type="number" min="0" max="86400" value={partnerEpisodeDraft.duration_seconds} onChange={e => setPartnerEpisodeDraft(v => ({...v,duration_seconds:e.target.value}))} /></label>
+                      <div className="profile-shortcuts">
+                        <button type="button" className="primary" disabled={partnerEpisodeSaving || partnerEpisodeUploading} onClick={() => void savePartnerEpisode()}>{partnerEpisodeSaving ? 'Сохраняем...' : 'Сохранить эпизод'}</button>
+                        {partnerEpisodeEditingId !== null && <button type="button" className="secondary" onClick={() => {setPartnerEpisodeEditingId(null);setPartnerEpisodeDraft({episode_number:String(partnerEpisodes.length+1),title:'',video_url:'',subtitle_url:'',duration_seconds:''});}}>Отмена редактирования</button>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="admin-card">
                 <div className="admin-card-head"><Globe2 size={20} /><b>Аналитика и доходы</b></div>
                 <p className="muted">Статистика просмотров, рекламный доход и доля Premium будут отображаться после подключения расчётов и защищённых API.</p>
