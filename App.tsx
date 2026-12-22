@@ -1386,6 +1386,10 @@ export default function App() {
   const [partnerSeriesById, setPartnerSeriesById] = useState<Record<string, any[]>>({});
   const [partnerSeriesLoading, setPartnerSeriesLoading] = useState(false);
   const [partnerSeriesError, setPartnerSeriesError] = useState('');
+  const [partnerSeriesDrafts, setPartnerSeriesDrafts] = useState<Record<string, { title: string; description: string; genre: string; audio_language: string; subtitle_language: string; episodes_count: string }>>({});
+  const [partnerSeriesSavingId, setPartnerSeriesSavingId] = useState('');
+  const [partnerSeriesActionError, setPartnerSeriesActionError] = useState('');
+  const [partnerSeriesActionMessage, setPartnerSeriesActionMessage] = useState('');
 
   const [administrators, setAdministrators] =
     useState<Administrator[]>([]);
@@ -1546,6 +1550,100 @@ export default function App() {
       setPartnerSeriesError(error.message || 'Не удалось загрузить сериалы партнёра.');
     } finally {
       setPartnerSeriesLoading(false);
+    }
+  };
+
+
+  const updatePartnerSeriesDraft = (partnerId: string, field: string, value: string) => {
+    setPartnerSeriesDrafts(current => ({
+      ...current,
+      [partnerId]: {
+        title: '',
+        description: '',
+        genre: 'Drama',
+        audio_language: 'Russian',
+        subtitle_language: 'English',
+        episodes_count: '1',
+        ...(current[partnerId] || {}),
+        [field]: value
+      }
+    }));
+  };
+
+  const createPartnerSeries = async (partnerId: string) => {
+    const draft = partnerSeriesDrafts[partnerId] || {
+      title: '', description: '', genre: 'Drama',
+      audio_language: 'Russian', subtitle_language: 'English', episodes_count: '1'
+    };
+    if (!draft.title.trim()) {
+      setPartnerSeriesActionError('Укажите название сериала.');
+      return;
+    }
+    setPartnerSeriesSavingId(partnerId);
+    setPartnerSeriesActionError('');
+    setPartnerSeriesActionMessage('');
+    try {
+      await apiRequest(`/partner/series?partner_id=${encodeURIComponent(partnerId)}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          title: draft.title.trim(),
+          description: draft.description,
+          genre: draft.genre,
+          audio_language: draft.audio_language,
+          subtitle_language: draft.subtitle_language,
+          episodes_count: Math.max(1, Number(draft.episodes_count) || 1)
+        })
+      });
+      await loadPartnerSeries(partnerId);
+      setPartnerSeriesDrafts(current => ({ ...current, [partnerId]: {
+        title: '', description: '', genre: 'Drama',
+        audio_language: 'Russian', subtitle_language: 'English', episodes_count: '1'
+      }}));
+      setPartnerSeriesActionMessage('Сериал добавлен как черновик. После проверки его можно будет опубликовать.');
+    } catch (error: any) {
+      setPartnerSeriesActionError(error.message || 'Не удалось добавить сериал.');
+    } finally {
+      setPartnerSeriesSavingId('');
+    }
+  };
+
+  const editPartnerSeries = async (partnerId: string, seriesItem: any) => {
+    const nextTitle = window.prompt('Название сериала', seriesItem.title || '');
+    if (nextTitle === null || !nextTitle.trim()) return;
+    const nextDescription = window.prompt('Описание сериала', seriesItem.description || '');
+    if (nextDescription === null) return;
+    setPartnerSeriesSavingId(seriesItem.id);
+    setPartnerSeriesActionError('');
+    setPartnerSeriesActionMessage('');
+    try {
+      await apiRequest(`/partner/series/${encodeURIComponent(seriesItem.id)}?partner_id=${encodeURIComponent(partnerId)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ title: nextTitle.trim(), description: nextDescription })
+      });
+      await loadPartnerSeries(partnerId);
+      setPartnerSeriesActionMessage('Информация о сериале обновлена.');
+    } catch (error: any) {
+      setPartnerSeriesActionError(error.message || 'Не удалось изменить сериал.');
+    } finally {
+      setPartnerSeriesSavingId('');
+    }
+  };
+
+  const deletePartnerSeries = async (partnerId: string, seriesItem: any) => {
+    if (!window.confirm(`Удалить сериал «${seriesItem.title}» и связанные с ним данные?`)) return;
+    setPartnerSeriesSavingId(seriesItem.id);
+    setPartnerSeriesActionError('');
+    setPartnerSeriesActionMessage('');
+    try {
+      await apiRequest(`/partner/series/${encodeURIComponent(seriesItem.id)}?partner_id=${encodeURIComponent(partnerId)}`, {
+        method: 'DELETE'
+      });
+      await loadPartnerSeries(partnerId);
+      setPartnerSeriesActionMessage('Сериал удалён.');
+    } catch (error: any) {
+      setPartnerSeriesActionError(error.message || 'Не удалось удалить сериал. Возможно, у него есть связанные данные.');
+    } finally {
+      setPartnerSeriesSavingId('');
     }
   };
 
@@ -4600,13 +4698,48 @@ export default function App() {
                 <div className="admin-card-head"><Film size={20} /><b>Мой контент</b></div>
                 {partnerSeriesLoading && <p className="muted">Загружаем ваши сериалы...</p>}
                 {partnerSeriesError && <p className="admin-message error">{partnerSeriesError}</p>}
+                {partnerSeriesActionError && <p className="admin-message error">{partnerSeriesActionError}</p>}
+                {partnerSeriesActionMessage && <p className="admin-message success">{partnerSeriesActionMessage}</p>}
                 {activePartners.map(item => {
                   const ownSeries = partnerSeriesById[item.partner.id] || [];
                   return (
                     <div className="admin-section" key={item.partner.id}>
                       <h3>{item.partner.display_name}</h3>
+                      {(item.membership.role === 'owner' || item.membership.role === 'manager' || item.membership.role === 'editor') && (
+                        <div className="admin-form">
+                          <h4>Добавить сериал</h4>
+                          <label>Название
+                            <input value={(partnerSeriesDrafts[item.partner.id] || {}).title || ''} onChange={e => updatePartnerSeriesDraft(item.partner.id, 'title', e.target.value)} placeholder="Название сериала" />
+                          </label>
+                          <label>Описание
+                            <textarea value={(partnerSeriesDrafts[item.partner.id] || {}).description || ''} onChange={e => updatePartnerSeriesDraft(item.partner.id, 'description', e.target.value)} placeholder="Краткое описание" rows={3} />
+                          </label>
+                          <label>Жанр
+                            <input value={(partnerSeriesDrafts[item.partner.id] || {}).genre || 'Drama'} onChange={e => updatePartnerSeriesDraft(item.partner.id, 'genre', e.target.value)} />
+                          </label>
+                          <div className="admin-form-row">
+                            <label>Язык оригинала
+                              <select value={(partnerSeriesDrafts[item.partner.id] || {}).audio_language || 'Russian'} onChange={e => updatePartnerSeriesDraft(item.partner.id, 'audio_language', e.target.value)}>
+                                <option value="Russian">Русский</option><option value="English">Английский</option><option value="French">Французский</option><option value="Spanish">Испанский</option>
+                              </select>
+                            </label>
+                            <label>Язык субтитров
+                              <select value={(partnerSeriesDrafts[item.partner.id] || {}).subtitle_language || 'English'} onChange={e => updatePartnerSeriesDraft(item.partner.id, 'subtitle_language', e.target.value)}>
+                                <option value="Russian">Русский</option><option value="English">Английский</option><option value="French">Французский</option><option value="Spanish">Испанский</option>
+                              </select>
+                            </label>
+                          </div>
+                          <label>Количество эпизодов
+                            <input type="number" min="1" max="10000" value={(partnerSeriesDrafts[item.partner.id] || {}).episodes_count || '1'} onChange={e => updatePartnerSeriesDraft(item.partner.id, 'episodes_count', e.target.value)} />
+                          </label>
+                          <button type="button" disabled={partnerSeriesSavingId === item.partner.id} onClick={() => void createPartnerSeries(item.partner.id)}>
+                            {partnerSeriesSavingId === item.partner.id ? 'Сохраняем...' : 'Добавить сериал'}
+                          </button>
+                          <p className="muted">Новый сериал создаётся черновиком и не появляется в общем каталоге до проверки.</p>
+                        </div>
+                      )}
                       {ownSeries.length === 0 ? (
-                        <p className="muted">У этого партнёрства пока нет опубликованных или черновых сериалов.</p>
+                        <p className="muted">У этого партнёрства пока нет сериалов.</p>
                       ) : (
                         <div className="admin-list">
                           {ownSeries.map(seriesItem => (
@@ -4621,6 +4754,12 @@ export default function App() {
                                   {seriesItem.status || 'Статус не указан'}
                                 </span>
                               </div>
+                              {(item.membership.role === 'owner' || item.membership.role === 'manager' || item.membership.role === 'editor') && (
+                                <button type="button" className="secondary" disabled={partnerSeriesSavingId === seriesItem.id} onClick={() => void editPartnerSeries(item.partner.id, seriesItem)}>Изменить</button>
+                              )}
+                              {(item.membership.role === 'owner' || item.membership.role === 'manager') && (
+                                <button type="button" className="secondary danger" disabled={partnerSeriesSavingId === seriesItem.id} onClick={() => void deletePartnerSeries(item.partner.id, seriesItem)}>Удалить</button>
+                              )}
                             </article>
                           ))}
                         </div>
