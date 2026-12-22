@@ -2047,7 +2047,9 @@ export default function App() {
     setPartnerAdminError('');
     try {
       const result = await apiRequest('/admin/partners');
-      setPartnerAdminItems(Array.isArray(result.partners) ? result.partners : []);
+      const partners = Array.isArray(result.partners) ? result.partners : [];
+      setPartnerAdminItems(partners);
+      partners.forEach((partner:any) => void loadPartnerRevenueRules(partner.id));
     } catch (error: any) {
       setPartnerAdminError(error.message || 'Не удалось загрузить партнёров.');
     } finally {
@@ -2058,9 +2060,7 @@ export default function App() {
   const openPartnerAdmin = () => {
     setAdminSection('partners');
     setPartnerAdminMessage('');
-    void loadPartnerAdmin().then(() => {
-      partnerAdminItems.forEach(partner => void loadPartnerRevenueRules(partner.id));
-    });
+    void loadPartnerAdmin();
     void loadAdminPartnerPayouts();
   };
 
