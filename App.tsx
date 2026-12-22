@@ -1383,6 +1383,9 @@ export default function App() {
   const [partnerInvitationBusyId, setPartnerInvitationBusyId] = useState('');
   const [partnerInvitationError, setPartnerInvitationError] = useState('');
   const [partnerInvitationMessage, setPartnerInvitationMessage] = useState('');
+  const [partnerSeriesById, setPartnerSeriesById] = useState<Record<string, any[]>>({});
+  const [partnerSeriesLoading, setPartnerSeriesLoading] = useState(false);
+  const [partnerSeriesError, setPartnerSeriesError] = useState('');
 
   const [administrators, setAdministrators] =
     useState<Administrator[]>([]);
@@ -1533,6 +1536,19 @@ export default function App() {
     }
   };
 
+  const loadPartnerSeries = async (partnerId: string) => {
+    setPartnerSeriesLoading(true);
+    setPartnerSeriesError('');
+    try {
+      const result = await apiRequest(`/partner/series?partner_id=${encodeURIComponent(partnerId)}`);
+      setPartnerSeriesById(current => ({ ...current, [partnerId]: Array.isArray(result.series) ? result.series : [] }));
+    } catch (error: any) {
+      setPartnerSeriesError(error.message || 'Не удалось загрузить сериалы партнёра.');
+    } finally {
+      setPartnerSeriesLoading(false);
+    }
+  };
+
   const acceptPartnerInvitation = async (partnerId: string) => {
     setPartnerInvitationBusyId(partnerId);
     setPartnerInvitationError('');
@@ -1556,8 +1572,19 @@ export default function App() {
     } else {
       setPartnerInvitations([]);
       setActivePartners([]);
+      setPartnerSeriesById({});
     }
   }, [authStatus]);
+
+  useEffect(() => {
+    if (tab === 'Partner' && authStatus === 'verified') {
+      activePartners.forEach(item => {
+        if (!partnerSeriesById[item.partner.id]) {
+          void loadPartnerSeries(item.partner.id);
+        }
+      });
+    }
+  }, [tab, authStatus, activePartners]);
 
   const loadPartnerAdmin = async () => {
     if (adminInfo?.role !== 'owner') return;
@@ -4571,11 +4598,36 @@ export default function App() {
             <>
               <div className="admin-card">
                 <div className="admin-card-head"><Film size={20} /><b>Мой контент</b></div>
-                <p className="muted">Здесь появятся только сериалы и эпизоды, принадлежащие выбранному партнёрству.</p>
-                <div className="profile-shortcuts">
-                  <div className="profile-shortcut"><b>Сериалы</b><span>Управление собственными сериалами</span></div>
-                  <div className="profile-shortcut"><b>Эпизоды</b><span>Загрузка и редактирование эпизодов</span></div>
-                </div>
+                {partnerSeriesLoading && <p className="muted">Загружаем ваши сериалы...</p>}
+                {partnerSeriesError && <p className="admin-message error">{partnerSeriesError}</p>}
+                {activePartners.map(item => {
+                  const ownSeries = partnerSeriesById[item.partner.id] || [];
+                  return (
+                    <div className="admin-section" key={item.partner.id}>
+                      <h3>{item.partner.display_name}</h3>
+                      {ownSeries.length === 0 ? (
+                        <p className="muted">У этого партнёрства пока нет опубликованных или черновых сериалов.</p>
+                      ) : (
+                        <div className="admin-list">
+                          {ownSeries.map(seriesItem => (
+                            <article className="admin-person" key={seriesItem.id}>
+                              <div className="admin-person-main">
+                                <b>{seriesItem.title || 'Без названия'}</b>
+                                <span>
+                                  {seriesItem.genre || 'Жанр не указан'}
+                                  {' · '}
+                                  {Number(seriesItem.episodes_count || 0)} эпиз.
+                                  {' · '}
+                                  {seriesItem.status || 'Статус не указан'}
+                                </span>
+                              </div>
+                            </article>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
               <div className="admin-card">
                 <div className="admin-card-head"><Globe2 size={20} /><b>Аналитика и доходы</b></div>
