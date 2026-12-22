@@ -1203,6 +1203,90 @@ class PartnerRevenueRuleRequest(BaseModel):
     premium_share_percent: float | None = None
 
 
+class PlatformRevenueRuleRequest(BaseModel):
+    premium_share_percent: float
+
+
+@app.get("/admin/platform-revenue-rules")
+def admin_get_platform_revenue_rules(owner: dict = Depends(get_owner_user)):
+    db = get_supabase()
+    try:
+        result = (
+            db.table("partner_revenue_rules")
+            .select("*")
+            .eq("scope", "platform")
+            .order("effective_from", desc=True)
+            .execute()
+        )
+        rules = [
+            row for row in (result.data or [])
+            if row.get("partner_id") is None and row.get("is_active")
+        ]
+        return {"ok": True, "rules": rules}
+    except Exception:
+        logger.exception("Platform revenue rules loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load platform revenue rules")
+
+
+@app.put("/admin/platform-revenue-rules")
+def admin_update_platform_revenue_rules(
+    payload: PlatformRevenueRuleRequest,
+    owner: dict = Depends(get_owner_user)
+):
+    share = float(payload.premium_share_percent)
+    if not 0 <= share <= 100:
+        raise HTTPException(status_code=422, detail="Premium partner share must be between 0 and 100")
+    db = get_supabase()
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        active = (
+            db.table("partner_revenue_rules")
+            .select("id")
+            .eq("scope", "platform")
+            .eq("revenue_type", "premium")
+            .eq("is_active", True)
+            .execute()
+        )
+        active_ids = [
+            row["id"] for row in (active.data or [])
+            if row.get("id") is not None
+        ]
+        if active_ids:
+            db.table("partner_revenue_rules").update({
+                "is_active": False,
+                "effective_to": now
+            }).in_("id", active_ids).execute()
+
+        inserted = db.table("partner_revenue_rules").insert({
+            "revenue_type": "premium",
+            "scope": "platform",
+            "partner_id": None,
+            "share_percent": share,
+            "effective_from": now,
+            "is_active": True,
+            "created_by": owner["id"]
+        }).execute()
+        if not inserted.data:
+            raise HTTPException(status_code=500, detail="Platform Premium share was not saved")
+        partner_audit(db, owner["id"], "platform_premium_share_updated", {
+            "premium_partner_share_percent": share,
+            "platform_share_percent": 100 - share
+        })
+        return {
+            "ok": True,
+            "rule": inserted.data[0],
+            "platform_share_percent": 100 - share,
+            "partner_share_percent": share
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Platform revenue rules update failed")
+        raise HTTPException(status_code=500, detail="Unable to update platform revenue rules")
+
+
+
+
 def get_partner_financial_summary(db: Client, partner_id: str):
     earnings = []
     offset = 0
