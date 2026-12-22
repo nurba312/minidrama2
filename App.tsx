@@ -5345,8 +5345,15 @@ export default function App() {
                           partner_series_deleted:'Удалён сериал',
                           partner_payout_status_updated:'Изменён статус выплаты',
                           partner_revenue_rules_updated:'Изменены доли дохода',
-                          partner_team_member_invited:'Приглашён сотрудник',
-                          partner_team_member_updated:'Изменены права сотрудника'
+                          partner_member_invited_by_owner:'Приглашён сотрудник',
+                          partner_member_updated_by_owner:'Изменены права сотрудника',
+                          partner_episode_created:'Добавлен эпизод',
+                          partner_episode_updated:'Изменён эпизод',
+                          partner_episode_deleted:'Удалён эпизод',
+                          partner_episode_audio_track_saved:'Сохранена аудиодорожка',
+                          partner_episode_audio_track_deleted:'Удалена аудиодорожка',
+                          partner_video_upload_token_created:'Подготовлена загрузка видео',
+                          partner_payout_requested:'Отправлена заявка на выплату'
                         };
                         const description = details.title || details.series_title || details.new_status || details.telegram_user_id || '';
                         return <article className="admin-person" key={entry.id}>
