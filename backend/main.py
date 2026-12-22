@@ -3660,8 +3660,9 @@ def create_partner_upload_signature(
         series = db.table("series").select("id").eq("id", str(request.series_id)).eq("partner_id", str(partner_id)).limit(1).execute()
         if not series.data:
             raise HTTPException(status_code=404, detail="Partner series not found")
+        ensure_premium_storage_bucket(db)
         object_name = f"partners/{partner_id}/series/{request.series_id}/episodes/{request.episode_number}/{uuid4().hex}{extension}"
-        signed = db.storage.from_(STORAGE_BUCKET).create_signed_upload_url(object_name)
+        signed = db.storage.from_(PREMIUM_STORAGE_BUCKET).create_signed_upload_url(object_name)
         token = signed.get("token") if isinstance(signed, dict) else getattr(signed, "token", None)
         if not token:
             raise HTTPException(status_code=502, detail="Unable to create upload token")
@@ -3669,7 +3670,7 @@ def create_partner_upload_signature(
             "partner_id": str(partner_id), "series_id": str(request.series_id),
             "episode_number": request.episode_number, "storage_path": object_name
         })
-        return {"ok": True, "bucket": STORAGE_BUCKET, "path": object_name, "token": token, "content_type": content_type}
+        return {"ok": True, "bucket": PREMIUM_STORAGE_BUCKET, "path": object_name, "storage_ref": f"storage://{PREMIUM_STORAGE_BUCKET}/{object_name}", "token": token, "content_type": content_type}
     except HTTPException:
         raise
     except Exception:
