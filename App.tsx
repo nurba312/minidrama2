@@ -2005,6 +2005,25 @@ export default function App() {
     finally {setAdminPartnerPayoutBusyId(null);}
   };
 
+  const loadPartnerRevenueRules = async (partnerId:string) => {
+    try {
+      const result=await apiRequest(`/admin/partners/${encodeURIComponent(partnerId)}/revenue-rules`);
+      const rules=Array.isArray(result.rules)?result.rules:[];
+      const active=rules.filter((rule:any)=>rule.is_active);
+      const advertising=active.find((rule:any)=>rule.revenue_type==='advertising');
+      const premium=active.find((rule:any)=>rule.revenue_type==='premium');
+      setPartnerRevenueDrafts(current=>({
+        ...current,
+        [partnerId]:{
+          advertising:advertising ? String(advertising.share_percent) : '',
+          premium:premium ? String(premium.share_percent) : ''
+        }
+      }));
+    } catch(error:any) {
+      setPartnerAdminError(error.message || 'Не удалось загрузить действующие доли дохода.');
+    }
+  };
+
   const savePartnerRevenueRules = async (partnerId:string) => {
     const draft=partnerRevenueDrafts[partnerId] || {advertising:'',premium:''};
     const payload:any={};
@@ -2039,7 +2058,9 @@ export default function App() {
   const openPartnerAdmin = () => {
     setAdminSection('partners');
     setPartnerAdminMessage('');
-    void loadPartnerAdmin();
+    void loadPartnerAdmin().then(() => {
+      partnerAdminItems.forEach(partner => void loadPartnerRevenueRules(partner.id));
+    });
     void loadAdminPartnerPayouts();
   };
 
@@ -5237,7 +5258,7 @@ export default function App() {
                       </div> : <p className="muted">Сначала добавьте сериал, чтобы появилась статистика.</p>}
                       {report.revenue_configured ? <div className="admin-list">
                         {(report.earnings || []).map((earning:any) => <article className="admin-person" key={earning.id}>
-                          <div className="admin-person-main"><b>{earning.revenue_type === 'ads' ? 'Реклама' : earning.revenue_type === 'premium' ? 'Premium' : earning.revenue_type}</b><span>{earning.partner_amount} {earning.currency} · {earning.status}</span></div>
+                          <div className="admin-person-main"><b>{earning.revenue_type === 'advertising' ? 'Реклама' : earning.revenue_type === 'premium' ? 'Premium' : earning.revenue_type}</b><span>{earning.partner_amount} {earning.currency} · {earning.status}</span></div>
                         </article>)}
                       </div> : <p className="muted">Доходы появятся после настройки долей партнёра владельцем MiniDrama. Сейчас суммы не рассчитываются.</p>}
                     </> : <p className="muted">Статистика пока недоступна.</p>}
