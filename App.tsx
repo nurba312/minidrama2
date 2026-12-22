@@ -1348,6 +1348,7 @@ export default function App() {
   const partnerWatchSessionStarting = useRef(false);
   const partnerHeartbeatBusy = useRef(false);
   const lastPartnerHeartbeatPosition = useRef(0);
+  const pendingPartnerHeartbeat = useRef<{ position: number; playing: boolean } | null>(null);
 
   // TELEGRAM AUTH
 
@@ -3421,8 +3422,11 @@ export default function App() {
     isPlaying: boolean
   ) => {
     const activeSession = partnerWatchSession.current;
-    if (!activeSession || partnerHeartbeatBusy.current) return;
-
+    if (!activeSession) return;
+    if (partnerHeartbeatBusy.current) {
+      pendingPartnerHeartbeat.current = { position: playbackPosition, playing: isPlaying };
+      return;
+    }
     partnerHeartbeatBusy.current = true;
     try {
       await apiRequest('/partner-watch-sessions/heartbeat', {
@@ -3438,6 +3442,11 @@ export default function App() {
       console.error('Partner watch heartbeat failed:', error);
     } finally {
       partnerHeartbeatBusy.current = false;
+      const pending = pendingPartnerHeartbeat.current;
+      pendingPartnerHeartbeat.current = null;
+      if (pending && partnerWatchSession.current?.id === activeSession.id) {
+        void sendPartnerWatchHeartbeat(pending.position, pending.playing);
+      }
     }
   };
 
@@ -3486,13 +3495,12 @@ export default function App() {
   ) => {
     const video = event.currentTarget;
     const currentPosition = video.currentTime;
-    if (!partnerWatchSession.current || !video.paused) {
-      if (
-        !video.paused &&
-        Math.abs(currentPosition - lastPartnerHeartbeatPosition.current) >= 10
-      ) {
-        void sendPartnerWatchHeartbeat(currentPosition, true);
-      }
+    if (
+      partnerWatchSession.current &&
+      !video.paused &&
+      Math.abs(currentPosition - lastPartnerHeartbeatPosition.current) >= 10
+    ) {
+      void sendPartnerWatchHeartbeat(currentPosition, true);
     }
   };
 
