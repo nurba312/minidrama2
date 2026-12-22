@@ -473,6 +473,178 @@ def admin_ad_analytics(admin: dict = Depends(get_admin_user)):
         raise HTTPException(status_code=500, detail="Unable to load ad analytics")
 
 
+# PARTNER TEAM SELF-SERVICE
+class PartnerTeamMemberCreateRequest(BaseModel):
+    telegram_user_id: str
+    member_role: str = "editor"
+
+
+class PartnerTeamMemberUpdateRequest(BaseModel):
+    member_role: str | None = None
+    status: str | None = None
+
+
+def require_partner_owner(db: Client, partner_id: str, telegram_user_id: str):
+    role = get_active_partner_context(db, partner_id, telegram_user_id)
+    if role != "owner":
+        raise HTTPException(status_code=403, detail="Only the partner owner can manage team members")
+    return role
+
+
+@app.get("/partner/{partner_id}/members")
+def partner_list_team_members(
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    partner_uuid = str(partner_id)
+    db = get_supabase()
+    try:
+        require_partner_owner(db, partner_uuid, str(user["id"]))
+        result = (
+            db.table("partner_members")
+            .select("telegram_user_id, member_role, status, created_at, invited_by")
+            .eq("partner_id", partner_uuid)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return {"ok": True, "members": result.data or []}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner team list loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load partner team")
+
+
+@app.post("/partner/{partner_id}/members")
+def partner_invite_team_member(
+    partner_id: UUID,
+    payload: PartnerTeamMemberCreateRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    partner_uuid = str(partner_id)
+    actor_id = str(user["id"])
+    telegram_user_id = (payload.telegram_user_id or "").strip()
+    member_role = (payload.member_role or "").strip().lower()
+    if not telegram_user_id.isdigit() or len(telegram_user_id) > 20:
+        raise HTTPException(status_code=400, detail="Invalid Telegram ID")
+    if telegram_user_id == actor_id:
+        raise HTTPException(status_code=409, detail="You are already the owner of this partner account")
+    if member_role not in {"manager", "editor", "analyst"}:
+        raise HTTPException(status_code=400, detail="Invalid partner member role")
+
+    db = get_supabase()
+    try:
+        require_partner_owner(db, partner_uuid, actor_id)
+        partner = (
+            db.table("partner_profiles")
+            .select("id, status")
+            .eq("id", partner_uuid)
+            .limit(1)
+            .execute()
+        )
+        if not partner.data or partner.data[0].get("status") != "active":
+            raise HTTPException(status_code=409, detail="Partner account is not active")
+        existing = (
+            db.table("partner_members")
+            .select("id")
+            .eq("partner_id", partner_uuid)
+            .eq("telegram_user_id", telegram_user_id)
+            .limit(1)
+            .execute()
+        )
+        if existing.data:
+            raise HTTPException(status_code=409, detail="This user is already on the team")
+        created = db.table("partner_members").insert({
+            "partner_id": partner_uuid,
+            "telegram_user_id": telegram_user_id,
+            "member_role": member_role,
+            "status": "invited",
+            "invited_by": actor_id
+        }).execute()
+        if not created.data:
+            raise HTTPException(status_code=500, detail="Unable to invite team member")
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": actor_id,
+            "action": "partner_member_invited_by_owner",
+            "target_telegram_id": telegram_user_id,
+            "details": {"partner_id": partner_uuid, "member_role": member_role}
+        }).execute()
+        return {"ok": True, "member": created.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner team invitation failed")
+        raise HTTPException(status_code=500, detail="Unable to invite team member")
+
+
+@app.patch("/partner/{partner_id}/members/{telegram_user_id}")
+def partner_update_team_member(
+    partner_id: UUID,
+    telegram_user_id: str,
+    payload: PartnerTeamMemberUpdateRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    partner_uuid = str(partner_id)
+    actor_id = str(user["id"])
+    if not telegram_user_id.isdigit() or len(telegram_user_id) > 20:
+        raise HTTPException(status_code=400, detail="Invalid Telegram ID")
+    updates = {}
+    if payload.member_role is not None:
+        role = payload.member_role.strip().lower()
+        if role not in {"manager", "editor", "analyst"}:
+            raise HTTPException(status_code=400, detail="Invalid partner member role")
+        updates["member_role"] = role
+    if payload.status is not None:
+        status = payload.status.strip().lower()
+        if status not in {"active", "invited", "disabled"}:
+            raise HTTPException(status_code=400, detail="Invalid partner member status")
+        updates["status"] = status
+    if not updates:
+        raise HTTPException(status_code=400, detail="Provide a role or status change")
+
+    db = get_supabase()
+    try:
+        require_partner_owner(db, partner_uuid, actor_id)
+        existing = (
+            db.table("partner_members")
+            .select("member_role, status")
+            .eq("partner_id", partner_uuid)
+            .eq("telegram_user_id", telegram_user_id)
+            .limit(1)
+            .execute()
+        )
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Team member not found")
+        if existing.data[0].get("member_role") == "owner":
+            raise HTTPException(status_code=403, detail="The partner owner's access cannot be changed")
+        updated = (
+            db.table("partner_members")
+            .update(updates)
+            .eq("partner_id", partner_uuid)
+            .eq("telegram_user_id", telegram_user_id)
+            .execute()
+        )
+        if not updated.data:
+            raise HTTPException(status_code=500, detail="Unable to update team member")
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": actor_id,
+            "action": "partner_member_updated_by_owner",
+            "target_telegram_id": telegram_user_id,
+            "details": {
+                "partner_id": partner_uuid,
+                "changes": updates,
+                "previous_role": existing.data[0].get("member_role"),
+                "previous_status": existing.data[0].get("status")
+            }
+        }).execute()
+        return {"ok": True, "member": updated.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner team member update failed")
+        raise HTTPException(status_code=500, detail="Unable to update team member")
+
+
 # PARTNER ACCESS
 class PartnerApplicationRequest(BaseModel):
     display_name: str
