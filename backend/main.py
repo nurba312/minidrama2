@@ -1602,7 +1602,12 @@ def request_partner_payout(
     db = get_supabase()
     telegram_user_id = str(user["id"])
     try:
-        get_active_partner_context(db, partner_id, telegram_user_id)
+        role = get_active_partner_context(db, partner_id, telegram_user_id)
+        if role not in {"owner", "manager"}:
+            raise HTTPException(
+                status_code=403,
+                detail="Only partner owners and managers can request payouts"
+            )
         currency = (payload.currency or "USD").strip().upper()
         method = (payload.payout_method or "").strip().lower()
         if currency != "USD":
