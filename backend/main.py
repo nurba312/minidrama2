@@ -1184,6 +1184,295 @@ def validate_series_values(values: dict):
         if isinstance(value, str):
             values[field] = value.strip()
     return values
+# PARTNER FINANCIAL WORKFLOW
+class PartnerPayoutRequest(BaseModel):
+    amount: float
+    currency: str = "USD"
+    payout_method: str
+    payout_details: dict
+
+
+class PartnerPayoutReviewRequest(BaseModel):
+    status: str
+    admin_note: str | None = None
+    external_reference: str | None = None
+
+
+class PartnerRevenueRuleRequest(BaseModel):
+    advertising_share_percent: float | None = None
+    premium_share_percent: float | None = None
+
+
+def get_partner_financial_summary(db: Client, partner_id: str):
+    earnings_result = (
+        db.table("partner_earnings")
+        .select("id, revenue_type, gross_amount, platform_fee, partner_amount, currency, status, period_start, period_end, created_at")
+        .eq("partner_id", partner_id)
+        .order("created_at", desc=True)
+        .limit(500)
+        .execute()
+    )
+    payouts_result = (
+        db.table("partner_payouts")
+        .select("id, amount, currency, status, payout_method, requested_at, reviewed_at, paid_at, external_reference, admin_note")
+        .eq("partner_id", partner_id)
+        .order("requested_at", desc=True)
+        .limit(200)
+        .execute()
+    )
+    earnings = earnings_result.data or []
+    payouts = payouts_result.data or []
+    currencies = {str(row.get("currency") or "USD").upper() for row in earnings}
+    currencies.update(str(row.get("currency") or "USD").upper() for row in payouts)
+    if not currencies:
+        currencies = {"USD"}
+    balances = {}
+    for currency in currencies:
+        payable = sum(
+            float(row.get("partner_amount") or 0)
+            for row in earnings
+            if str(row.get("currency") or "USD").upper() == currency
+            and row.get("status") in ("approved", "payable")
+        )
+        reserved = sum(
+            float(row.get("amount") or 0)
+            for row in payouts
+            if str(row.get("currency") or "USD").upper() == currency
+            and row.get("status") in ("requested", "under_review", "approved", "processing")
+        )
+        paid = sum(
+            float(row.get("amount") or 0)
+            for row in payouts
+            if str(row.get("currency") or "USD").upper() == currency
+            and row.get("status") == "paid"
+        )
+        balances[currency] = {
+            "payable_earnings": round(payable, 2),
+            "reserved_for_payout": round(reserved, 2),
+            "paid_out": round(paid, 2),
+            "available": round(max(0.0, payable - reserved), 2)
+        }
+    return {"balances": balances, "earnings": earnings, "payouts": payouts}
+
+
+@app.get("/partner/finance")
+def get_partner_finance(
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    try:
+        get_active_partner_context(db, partner_id, str(user["id"]))
+        summary = get_partner_financial_summary(db, str(partner_id))
+        return {"ok": True, "partner_id": str(partner_id), **summary}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner finance loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load partner finance")
+
+
+@app.post("/partner/payouts")
+def request_partner_payout(
+    partner_id: UUID,
+    payload: PartnerPayoutRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    telegram_user_id = str(user["id"])
+    try:
+        get_active_partner_context(db, partner_id, telegram_user_id)
+        currency = (payload.currency or "USD").strip().upper()
+        method = (payload.payout_method or "").strip().lower()
+        if currency != "USD":
+            raise HTTPException(status_code=400, detail="Only USD payouts are currently supported")
+        if method not in {"bank_transfer", "paypal", "wise", "other"}:
+            raise HTTPException(status_code=400, detail="Unsupported payout method")
+        if not isinstance(payload.payout_details, dict) or not payload.payout_details:
+            raise HTTPException(status_code=400, detail="Payout details are required")
+        details_text = json.dumps(payload.payout_details, ensure_ascii=False)
+        if len(details_text) > 4000:
+            raise HTTPException(status_code=400, detail="Payout details are too long")
+        amount = round(float(payload.amount), 2)
+        if amount <= 0 or amount > 1000000:
+            raise HTTPException(status_code=400, detail="Invalid payout amount")
+        summary = get_partner_financial_summary(db, str(partner_id))
+        available = float(summary["balances"].get(currency, {}).get("available", 0))
+        if amount > available:
+            raise HTTPException(status_code=409, detail="Payout amount exceeds the available balance")
+        created = db.table("partner_payouts").insert({
+            "partner_id": str(partner_id),
+            "amount": amount,
+            "currency": currency,
+            "status": "requested",
+            "payout_method": method,
+            "payout_details": payload.payout_details
+        }).execute()
+        if not created.data:
+            raise HTTPException(status_code=500, detail="Payout request was not created")
+        partner_audit(db, telegram_user_id, "partner_payout_requested", {
+            "partner_id": str(partner_id),
+            "payout_id": created.data[0].get("id"),
+            "amount": amount,
+            "currency": currency
+        })
+        return {"ok": True, "payout": created.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner payout request failed")
+        raise HTTPException(status_code=500, detail="Unable to request partner payout")
+
+
+@app.get("/admin/partner-payouts")
+def admin_list_partner_payouts(
+    status: str | None = None,
+    owner: dict = Depends(get_owner_user)
+):
+    db = get_supabase()
+    try:
+        query = db.table("partner_payouts").select("*, partner_profiles(display_name, partner_type)").order("requested_at", desc=True).limit(300)
+        if status:
+            allowed = {"requested", "under_review", "approved", "rejected", "processing", "paid", "cancelled"}
+            if status not in allowed:
+                raise HTTPException(status_code=400, detail="Invalid payout status filter")
+            query = query.eq("status", status)
+        result = query.execute()
+        return {"ok": True, "payouts": result.data or []}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Admin partner payout list failed")
+        raise HTTPException(status_code=500, detail="Unable to load partner payouts")
+
+
+@app.patch("/admin/partner-payouts/{payout_id}")
+def admin_review_partner_payout(
+    payout_id: int,
+    payload: PartnerPayoutReviewRequest,
+    owner: dict = Depends(get_owner_user)
+):
+    allowed = {"under_review", "approved", "rejected", "processing", "paid", "cancelled"}
+    new_status = (payload.status or "").strip().lower()
+    if new_status not in allowed:
+        raise HTTPException(status_code=400, detail="Invalid payout status")
+    note = (payload.admin_note or "").strip() or None
+    reference = (payload.external_reference or "").strip() or None
+    if note and len(note) > 2000:
+        raise HTTPException(status_code=400, detail="Admin note is too long")
+    if reference and len(reference) > 255:
+        raise HTTPException(status_code=400, detail="External reference is too long")
+    db = get_supabase()
+    try:
+        existing = db.table("partner_payouts").select("*").eq("id", payout_id).limit(1).execute()
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Payout request not found")
+        payout = existing.data[0]
+        current = payout.get("status")
+        transitions = {
+            "requested": {"under_review", "approved", "rejected", "cancelled"},
+            "under_review": {"approved", "rejected", "cancelled"},
+            "approved": {"processing", "rejected", "cancelled"},
+            "processing": {"paid", "rejected"},
+            "rejected": set(), "paid": set(), "cancelled": set()
+        }
+        if new_status != current and new_status not in transitions.get(current, set()):
+            raise HTTPException(status_code=409, detail="Invalid payout status transition")
+        updates = {
+            "status": new_status,
+            "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            "reviewed_by": owner["id"]
+        }
+        if note is not None:
+            updates["admin_note"] = note
+        if reference is not None:
+            updates["external_reference"] = reference
+        if new_status == "paid":
+            updates["paid_at"] = datetime.now(timezone.utc).isoformat()
+        updated = db.table("partner_payouts").update(updates).eq("id", payout_id).eq("status", current).execute()
+        if not updated.data:
+            raise HTTPException(status_code=409, detail="Payout was changed by another administrator; refresh and retry")
+        partner_audit(db, owner, "partner_payout_status_updated", {
+            "partner_id": payout.get("partner_id"),
+            "payout_id": payout_id,
+            "previous_status": current,
+            "new_status": new_status
+        })
+        return {"ok": True, "payout": updated.data[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Admin partner payout review failed")
+        raise HTTPException(status_code=500, detail="Unable to update payout request")
+
+
+@app.get("/admin/partners/{partner_id}/revenue-rules")
+def admin_get_partner_revenue_rules(
+    partner_id: UUID,
+    owner: dict = Depends(get_owner_user)
+):
+    db = get_supabase()
+    try:
+        result = db.table("partner_revenue_rules").select("*").eq("partner_id", str(partner_id)).order("effective_from", desc=True).execute()
+        return {"ok": True, "rules": result.data or []}
+    except Exception:
+        logger.exception("Partner revenue rules loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load partner revenue rules")
+
+
+@app.put("/admin/partners/{partner_id}/revenue-rules")
+def admin_set_partner_revenue_rules(
+    partner_id: UUID,
+    payload: PartnerRevenueRuleRequest,
+    owner: dict = Depends(get_owner_user)
+):
+    provided = {
+        "advertising": payload.advertising_share_percent,
+        "premium": payload.premium_share_percent
+    }
+    if all(value is None for value in provided.values()):
+        raise HTTPException(status_code=400, detail="Provide at least one revenue share percentage")
+    for value in provided.values():
+        if value is not None and (not 0 <= float(value) <= 100):
+            raise HTTPException(status_code=400, detail="Revenue share must be between 0 and 100")
+    db = get_supabase()
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        partner = db.table("partner_profiles").select("id, status").eq("id", str(partner_id)).limit(1).execute()
+        if not partner.data:
+            raise HTTPException(status_code=404, detail="Partner not found")
+        saved_rules = []
+        for revenue_type, share in provided.items():
+            if share is None:
+                continue
+            active = db.table("partner_revenue_rules").select("id").eq("scope", "partner").eq("partner_id", str(partner_id)).eq("revenue_type", revenue_type).eq("is_active", True).execute()
+            active_ids = [row["id"] for row in (active.data or [])]
+            if active_ids:
+                db.table("partner_revenue_rules").update({"is_active": False, "effective_to": now}).in_("id", active_ids).execute()
+            inserted = db.table("partner_revenue_rules").insert({
+                "revenue_type": revenue_type,
+                "scope": "partner",
+                "partner_id": str(partner_id),
+                "share_percent": float(share),
+                "effective_from": now,
+                "is_active": True,
+                "created_by": owner["id"]
+            }).execute()
+            if not inserted.data:
+                raise HTTPException(status_code=500, detail="Revenue rule was not saved")
+            saved_rules.append(inserted.data[0])
+        partner_audit(db, owner, "partner_revenue_rules_updated", {
+            "partner_id": str(partner_id),
+            "rules": [{"revenue_type": row["revenue_type"], "share_percent": row["share_percent"]} for row in saved_rules]
+        })
+        return {"ok": True, "rules": saved_rules}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner revenue rules update failed")
+        raise HTTPException(status_code=500, detail="Unable to update partner revenue rules")
+
+
 # PARTNER ANALYTICS AND EARNINGS READ API
 @app.get("/partner/analytics")
 def get_partner_analytics(
