@@ -1811,7 +1811,8 @@ export default function App() {
   const loadPartnerAudioTracks = async (episodeId:number) => {
     setPartnerAudioLoading(true);setPartnerAudioError('');setPartnerAudioMessage('');
     try {
-      const result=await apiRequest(`/episodes/${episodeId}/audio-tracks`);
+      if(!partnerEpisodeSeries) throw new Error("Сначала выберите сериал партнёра.");
+      const result=await apiRequest(`/partner/episodes/${episodeId}/audio-tracks?partner_id=${encodeURIComponent(partnerEpisodeSeries.partnerId)}`);
       setPartnerAudioTracks(Array.isArray(result.audio_tracks)?result.audio_tracks:[]);
     } catch(error:any) {
       setPartnerAudioError(error.message || 'Не удалось загрузить аудиодорожки.');
