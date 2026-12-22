@@ -1417,6 +1417,9 @@ export default function App() {
   const [partnerAudioDraft, setPartnerAudioDraft] = useState({language_code:'en',video_url:'',subtitle_url:'',is_default:false});
   const [partnerAudioError, setPartnerAudioError] = useState('');
   const [partnerAudioMessage, setPartnerAudioMessage] = useState('');
+  const [partnerAnalyticsById, setPartnerAnalyticsById] = useState<Record<string,any>>({});
+  const [partnerAnalyticsLoading, setPartnerAnalyticsLoading] = useState(false);
+  const [partnerAnalyticsError, setPartnerAnalyticsError] = useState('');
 
   const [administrators, setAdministrators] =
     useState<Administrator[]>([]);
@@ -1564,6 +1567,19 @@ export default function App() {
       setPartnerInvitationError(error.message || 'Не удалось загрузить приглашения.');
     } finally {
       setPartnerInvitationsLoading(false);
+    }
+  };
+
+  const loadPartnerAnalytics = async (partnerId: string) => {
+    setPartnerAnalyticsLoading(true);
+    setPartnerAnalyticsError('');
+    try {
+      const result = await apiRequest(`/partner/analytics?partner_id=${encodeURIComponent(partnerId)}`);
+      setPartnerAnalyticsById(current => ({...current,[partnerId]:result}));
+    } catch(error:any) {
+      setPartnerAnalyticsError(error.message || 'Не удалось загрузить статистику партнёра.');
+    } finally {
+      setPartnerAnalyticsLoading(false);
     }
   };
 
@@ -1915,9 +1931,8 @@ export default function App() {
   useEffect(() => {
     if (tab === 'Partner' && authStatus === 'verified') {
       activePartners.forEach(item => {
-        if (!partnerSeriesById[item.partner.id]) {
-          void loadPartnerSeries(item.partner.id);
-        }
+        if (!partnerSeriesById[item.partner.id]) void loadPartnerSeries(item.partner.id);
+        if (!partnerAnalyticsById[item.partner.id]) void loadPartnerAnalytics(item.partner.id);
       });
     }
   }, [tab, authStatus, activePartners]);
@@ -5044,12 +5059,32 @@ export default function App() {
               )}
               <div className="admin-card">
                 <div className="admin-card-head"><Globe2 size={20} /><b>Аналитика и доходы</b></div>
-                <p className="muted">Статистика просмотров, рекламный доход и доля Premium будут отображаться после подключения расчётов и защищённых API.</p>
-                <div className="profile-shortcuts">
-                  <div className="profile-shortcut"><b>Просмотры</b><span>Пока нет подключённых данных</span></div>
-                  <div className="profile-shortcut"><b>Доходы</b><span>Расчёты ещё не запущены</span></div>
-                  <div className="profile-shortcut"><b>Выплаты</b><span>История появится после запуска выплат</span></div>
-                </div>
+                {partnerAnalyticsLoading && <p className="muted">Загружаем статистику...</p>}
+                {partnerAnalyticsError && <p className="admin-message error">{partnerAnalyticsError}</p>}
+                {activePartners.map(item => {
+                  const report=partnerAnalyticsById[item.partner.id];
+                  const totals=report?.totals || {};
+                  return <div className="admin-section" key={item.partner.id}>
+                    <h3>{item.partner.display_name || 'Партнёр'}</h3>
+                    {report ? <>
+                      <div className="profile-shortcuts">
+                        <div className="profile-shortcut"><b>{Number(totals.views || 0).toLocaleString()}</b><span>Просмотры</span></div>
+                        <div className="profile-shortcut"><b>{Number(totals.unique_viewers || 0).toLocaleString()}</b><span>Уникальные зрители</span></div>
+                        <div className="profile-shortcut"><b>{Number(totals.ad_impressions || 0).toLocaleString()}</b><span>Показы рекламы</span></div>
+                      </div>
+                      {(report.series || []).length > 0 ? <div className="admin-list">
+                        {report.series.map((entry:any) => <article className="admin-person" key={entry.series_id}>
+                          <div className="admin-person-main"><b>{entry.title}</b><span>{Number(entry.views || 0).toLocaleString()} просмотров · {Number(entry.ad_impressions || 0).toLocaleString()} показов рекламы</span></div>
+                        </article>)}
+                      </div> : <p className="muted">Сначала добавьте сериал, чтобы появилась статистика.</p>}
+                      {report.revenue_configured ? <div className="admin-list">
+                        {(report.earnings || []).map((earning:any) => <article className="admin-person" key={earning.id}>
+                          <div className="admin-person-main"><b>{earning.revenue_type === 'ads' ? 'Реклама' : earning.revenue_type === 'premium' ? 'Premium' : earning.revenue_type}</b><span>{earning.partner_amount} {earning.currency} · {earning.status}</span></div>
+                        </article>)}
+                      </div> : <p className="muted">Доходы появятся после настройки долей партнёра владельцем MiniDrama. Сейчас суммы не рассчитываются.</p>}
+                    </> : <p className="muted">Статистика пока недоступна.</p>}
+                  </div>;
+                })}
               </div>
             </>
           )}
