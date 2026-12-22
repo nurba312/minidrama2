@@ -1420,6 +1420,12 @@ export default function App() {
   const [partnerAnalyticsById, setPartnerAnalyticsById] = useState<Record<string,any>>({});
   const [partnerAnalyticsLoading, setPartnerAnalyticsLoading] = useState(false);
   const [partnerAnalyticsError, setPartnerAnalyticsError] = useState('');
+  const [partnerFinanceById, setPartnerFinanceById] = useState<Record<string,any>>({});
+  const [partnerFinanceLoading, setPartnerFinanceLoading] = useState(false);
+  const [partnerFinanceError, setPartnerFinanceError] = useState('');
+  const [partnerPayoutDrafts, setPartnerPayoutDrafts] = useState<Record<string,{amount:string;method:string;recipient:string;account:string}>>({});
+  const [partnerPayoutBusyId, setPartnerPayoutBusyId] = useState('');
+  const [partnerPayoutMessage, setPartnerPayoutMessage] = useState('');
 
   const [administrators, setAdministrators] =
     useState<Administrator[]>([]);
@@ -1568,6 +1574,38 @@ export default function App() {
     } finally {
       setPartnerInvitationsLoading(false);
     }
+  };
+
+  const loadPartnerFinance = async (partnerId: string) => {
+    setPartnerFinanceLoading(true);
+    setPartnerFinanceError('');
+    try {
+      const result = await apiRequest(`/partner/finance?partner_id=${encodeURIComponent(partnerId)}`);
+      setPartnerFinanceById(current => ({...current,[partnerId]:result}));
+    } catch(error:any) {
+      setPartnerFinanceError(error.message || 'Не удалось загрузить финансовую информацию.');
+    } finally { setPartnerFinanceLoading(false); }
+  };
+
+  const requestPartnerPayout = async (partnerId:string) => {
+    const draft=partnerPayoutDrafts[partnerId] || {amount:'',method:'wise',recipient:'',account:''};
+    const amount=Number(draft.amount);
+    if(!Number.isFinite(amount)||amount<=0) {setPartnerFinanceError('Укажите корректную сумму выплаты.');return;}
+    if(!draft.recipient.trim() || !draft.account.trim()) {setPartnerFinanceError('Заполните данные получателя и платёжного аккаунта.');return;}
+    setPartnerPayoutBusyId(partnerId);setPartnerFinanceError('');setPartnerPayoutMessage('');
+    try {
+      await apiRequest(`/partner/payouts?partner_id=${encodeURIComponent(partnerId)}`,{
+        method:'POST',
+        body:JSON.stringify({
+          amount,currency:'USD',payout_method:draft.method,
+          payout_details:{recipient:draft.recipient.trim(),account:draft.account.trim()}
+        })
+      });
+      await loadPartnerFinance(partnerId);
+      setPartnerPayoutDrafts(current=>({...current,[partnerId]:{...draft,amount:''}}));
+      setPartnerPayoutMessage('Заявка на выплату отправлена. Перевод будет выполнен после ручной проверки.');
+    } catch(error:any) {setPartnerFinanceError(error.message || 'Не удалось отправить заявку.');}
+    finally {setPartnerPayoutBusyId('');}
   };
 
   const loadPartnerAnalytics = async (partnerId: string) => {
@@ -1933,6 +1971,7 @@ export default function App() {
       activePartners.forEach(item => {
         if (!partnerSeriesById[item.partner.id]) void loadPartnerSeries(item.partner.id);
         if (!partnerAnalyticsById[item.partner.id]) void loadPartnerAnalytics(item.partner.id);
+        if (!partnerFinanceById[item.partner.id]) void loadPartnerFinance(item.partner.id);
       });
     }
   }, [tab, authStatus, activePartners]);
@@ -5057,6 +5096,49 @@ export default function App() {
                   )}
                 </div>
               )}
+              <div className="admin-card">
+                <div className="admin-card-head"><Wallet size={20} /><b>Баланс и выплаты</b></div>
+                {partnerFinanceLoading && <p className="muted">Загружаем финансовые данные...</p>}
+                {partnerFinanceError && <p className="admin-message error">{partnerFinanceError}</p>}
+                {partnerPayoutMessage && <p className="admin-message">{partnerPayoutMessage}</p>}
+                {activePartners.map(item => {
+                  const finance=partnerFinanceById[item.partner.id];
+                  const balance=finance?.balances?.USD || {};
+                  const draft=partnerPayoutDrafts[item.partner.id] || {amount:'',method:'wise',recipient:'',account:''};
+                  const canRequest=['owner','manager'].includes(item.membership.role);
+                  return <div className="admin-section" key={item.partner.id}>
+                    <h3>{item.partner.display_name || 'Партнёр'}</h3>
+                    {finance ? <>
+                      <div className="profile-shortcuts">
+                        <div className="profile-shortcut"><b>{Number(balance.available || 0).toFixed(2)} $</b><span>Доступно к выплате</span></div>
+                        <div className="profile-shortcut"><b>{Number(balance.payable_earnings || 0).toFixed(2)} $</b><span>Начислено к выплате</span></div>
+                        <div className="profile-shortcut"><b>{Number(balance.paid_out || 0).toFixed(2)} $</b><span>Уже выплачено</span></div>
+                      </div>
+                      {canRequest && Number(balance.available || 0)>0 && (
+                        <div className="admin-form">
+                          <h4>Запросить выплату</h4>
+                          <label>Сумма, USD<input type="number" min="0.01" step="0.01" max={balance.available} value={draft.amount} onChange={e=>setPartnerPayoutDrafts(v=>({...v,[item.partner.id]:{...draft,amount:e.target.value}}))} placeholder={String(balance.available)} /></label>
+                          <label>Способ выплаты
+                            <select value={draft.method} onChange={e=>setPartnerPayoutDrafts(v=>({...v,[item.partner.id]:{...draft,method:e.target.value}}))}>
+                              <option value="wise">Wise</option><option value="paypal">PayPal</option><option value="bank_transfer">Банковский перевод</option><option value="other">Другой способ</option>
+                            </select>
+                          </label>
+                          <label>Имя получателя<input value={draft.recipient} onChange={e=>setPartnerPayoutDrafts(v=>({...v,[item.partner.id]:{...draft,recipient:e.target.value}}))} placeholder="Имя и фамилия" /></label>
+                          <label>Платёжный аккаунт или реквизиты<input value={draft.account} onChange={e=>setPartnerPayoutDrafts(v=>({...v,[item.partner.id]:{...draft,account:e.target.value}}))} placeholder="Email, IBAN или аккаунт" /></label>
+                          <button type="button" className="primary" disabled={partnerPayoutBusyId===item.partner.id} onClick={()=>void requestPartnerPayout(item.partner.id)}>{partnerPayoutBusyId===item.partner.id?'Отправляем...':'Отправить заявку'}</button>
+                          <p className="muted">Заявка будет проверена владельцем MiniDrama. Автоматического перевода денег пока нет.</p>
+                        </div>
+                      )}
+                      <h4>История выплат</h4>
+                      {(finance.payouts || []).length ? <div className="admin-list">
+                        {finance.payouts.map((payout:any)=><article className="admin-person" key={payout.id}>
+                          <div className="admin-person-main"><b>{Number(payout.amount).toFixed(2)} {payout.currency}</b><span>{({requested:'Ожидает проверки',under_review:'На проверке',approved:'Одобрена',rejected:'Отклонена',processing:'Обрабатывается',paid:'Выплачена',cancelled:'Отменена'} as Record<string,string>)[payout.status] || payout.status} · {new Date(payout.requested_at).toLocaleDateString()}</span></div>
+                        </article>)}
+                      </div> : <p className="muted">Заявок на выплату пока нет.</p>}
+                    </> : <p className="muted">Финансовые данные пока недоступны.</p>}
+                  </div>;
+                })}
+              </div>
               <div className="admin-card">
                 <div className="admin-card-head"><Globe2 size={20} /><b>Аналитика и доходы</b></div>
                 {partnerAnalyticsLoading && <p className="muted">Загружаем статистику...</p>}
