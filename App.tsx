@@ -1386,6 +1386,15 @@ export default function App() {
   const [partnerSeriesById, setPartnerSeriesById] = useState<Record<string, any[]>>({});
   const [partnerSeriesLoading, setPartnerSeriesLoading] = useState(false);
   const [partnerSeriesError, setPartnerSeriesError] = useState('');
+  const [partnerSeriesFormPartnerId, setPartnerSeriesFormPartnerId] = useState('');
+  const [partnerSeriesEditingId, setPartnerSeriesEditingId] = useState('');
+  const [partnerSeriesBusyId, setPartnerSeriesBusyId] = useState('');
+  const [partnerSeriesFormMessage, setPartnerSeriesFormMessage] = useState('');
+  const [partnerSeriesDraft, setPartnerSeriesDraft] = useState({
+    title: '', description: '', poster_url: '', genre: 'Drama', episodes_count: '1',
+    language: 'Drama', audio_language: 'Russian', subtitle_language: 'English',
+    release_year: '', country: '', age_rating: ''
+  });
   const [partnerSeriesDrafts, setPartnerSeriesDrafts] = useState<Record<string, { title: string; description: string; genre: string; audio_language: string; subtitle_language: string; episodes_count: string }>>({});
   const [partnerSeriesSavingId, setPartnerSeriesSavingId] = useState('');
   const [partnerSeriesActionError, setPartnerSeriesActionError] = useState('');
@@ -1645,6 +1654,43 @@ export default function App() {
     } finally {
       setPartnerSeriesSavingId('');
     }
+  };
+
+  const startPartnerSeriesForm = (partnerId: string, seriesItem?: any) => {
+    setPartnerSeriesFormPartnerId(partnerId);
+    setPartnerSeriesEditingId(seriesItem?.id || '');
+    setPartnerSeriesFormMessage('');
+    setPartnerSeriesDraft({
+      title: seriesItem?.title || '', description: seriesItem?.description || '',
+      poster_url: seriesItem?.poster_url || '', genre: seriesItem?.genre || 'Drama',
+      episodes_count: String(seriesItem?.episodes_count || 1), language: seriesItem?.language || 'Drama',
+      audio_language: seriesItem?.audio_language || 'Russian', subtitle_language: seriesItem?.subtitle_language || 'English',
+      release_year: seriesItem?.release_year ? String(seriesItem.release_year) : '',
+      country: seriesItem?.country || '', age_rating: seriesItem?.age_rating || ''
+    });
+  };
+  const savePartnerSeries = async (partnerId: string) => {
+    if (!partnerSeriesDraft.title.trim()) { setPartnerSeriesFormMessage('Укажите название сериала.'); return; }
+    setPartnerSeriesBusyId(partnerId);
+    const payload = { ...partnerSeriesDraft, episodes_count: Math.max(1, Number(partnerSeriesDraft.episodes_count) || 1), release_year: partnerSeriesDraft.release_year ? Number(partnerSeriesDraft.release_year) : null };
+    try {
+      const editing = Boolean(partnerSeriesEditingId);
+      await apiRequest(editing ? `/partner/series/${encodeURIComponent(partnerSeriesEditingId)}?partner_id=${encodeURIComponent(partnerId)}` : `/partner/series?partner_id=${encodeURIComponent(partnerId)}`, { method: editing ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+      setPartnerSeriesFormPartnerId('');
+      setPartnerSeriesEditingId('');
+      await loadPartnerSeries(partnerId);
+      setPartnerSeriesFormMessage(editing ? 'Изменения сохранены.' : 'Сериал добавлен как черновик.');
+    } catch (error: any) { setPartnerSeriesFormMessage(error.message || 'Не удалось сохранить сериал.'); }
+    finally { setPartnerSeriesBusyId(''); }
+  };
+  const deletePartnerSeries = async (partnerId: string, seriesId: string) => {
+    if (!window.confirm('Удалить этот сериал? Сначала потребуется удалить его эпизоды.')) return;
+    setPartnerSeriesBusyId(seriesId);
+    try {
+      await apiRequest(`/partner/series/${encodeURIComponent(seriesId)}?partner_id=${encodeURIComponent(partnerId)}`, { method: 'DELETE' });
+      await loadPartnerSeries(partnerId);
+    } catch (error: any) { setPartnerSeriesError(error.message || 'Не удалось удалить сериал.'); }
+    finally { setPartnerSeriesBusyId(''); }
   };
 
   const acceptPartnerInvitation = async (partnerId: string) => {
@@ -4695,77 +4741,46 @@ export default function App() {
           {activePartners.length > 0 && (
             <>
               <div className="admin-card">
-                <div className="admin-card-head"><Film size={20} /><b>Мой контент</b></div>
+                <div className="admin-card-head"><Film size={20} /><b>Мои сериалы</b></div>
                 {partnerSeriesLoading && <p className="muted">Загружаем ваши сериалы...</p>}
                 {partnerSeriesError && <p className="admin-message error">{partnerSeriesError}</p>}
-                {partnerSeriesActionError && <p className="admin-message error">{partnerSeriesActionError}</p>}
-                {partnerSeriesActionMessage && <p className="admin-message success">{partnerSeriesActionMessage}</p>}
                 {activePartners.map(item => {
                   const ownSeries = partnerSeriesById[item.partner.id] || [];
-                  return (
-                    <div className="admin-section" key={item.partner.id}>
-                      <h3>{item.partner.display_name}</h3>
-                      {(item.membership.role === 'owner' || item.membership.role === 'manager' || item.membership.role === 'editor') && (
-                        <div className="admin-form">
-                          <h4>Добавить сериал</h4>
-                          <label>Название
-                            <input value={(partnerSeriesDrafts[item.partner.id] || {}).title || ''} onChange={e => updatePartnerSeriesDraft(item.partner.id, 'title', e.target.value)} placeholder="Название сериала" />
-                          </label>
-                          <label>Описание
-                            <textarea value={(partnerSeriesDrafts[item.partner.id] || {}).description || ''} onChange={e => updatePartnerSeriesDraft(item.partner.id, 'description', e.target.value)} placeholder="Краткое описание" rows={3} />
-                          </label>
-                          <label>Жанр
-                            <input value={(partnerSeriesDrafts[item.partner.id] || {}).genre || 'Drama'} onChange={e => updatePartnerSeriesDraft(item.partner.id, 'genre', e.target.value)} />
-                          </label>
-                          <div className="admin-form-row">
-                            <label>Язык оригинала
-                              <select value={(partnerSeriesDrafts[item.partner.id] || {}).audio_language || 'Russian'} onChange={e => updatePartnerSeriesDraft(item.partner.id, 'audio_language', e.target.value)}>
-                                <option value="Russian">Русский</option><option value="English">Английский</option><option value="French">Французский</option><option value="Spanish">Испанский</option>
-                              </select>
-                            </label>
-                            <label>Язык субтитров
-                              <select value={(partnerSeriesDrafts[item.partner.id] || {}).subtitle_language || 'English'} onChange={e => updatePartnerSeriesDraft(item.partner.id, 'subtitle_language', e.target.value)}>
-                                <option value="Russian">Русский</option><option value="English">Английский</option><option value="French">Французский</option><option value="Spanish">Испанский</option>
-                              </select>
-                            </label>
-                          </div>
-                          <label>Количество эпизодов
-                            <input type="number" min="1" max="10000" value={(partnerSeriesDrafts[item.partner.id] || {}).episodes_count || '1'} onChange={e => updatePartnerSeriesDraft(item.partner.id, 'episodes_count', e.target.value)} />
-                          </label>
-                          <button type="button" disabled={partnerSeriesSavingId === item.partner.id} onClick={() => void createPartnerSeries(item.partner.id)}>
-                            {partnerSeriesSavingId === item.partner.id ? 'Сохраняем...' : 'Добавить сериал'}
-                          </button>
-                          <p className="muted">Новый сериал создаётся черновиком и не появляется в общем каталоге до проверки.</p>
+                  const canEdit = ['owner', 'manager', 'editor'].includes(item.membership.role);
+                  const canDelete = ['owner', 'manager'].includes(item.membership.role);
+                  return <div className="admin-section" key={item.partner.id}>
+                    <h3>{item.partner.display_name}</h3>
+                    {ownSeries.length === 0 ? <p className="muted">Пока нет сериалов. Добавьте первый проект.</p> : <div className="admin-list">
+                      {ownSeries.map(seriesItem => <article className="admin-person" key={seriesItem.id}>
+                        <div className="admin-person-main"><b>{seriesItem.title || 'Без названия'}</b><span>{seriesItem.genre || 'Жанр не указан'} · {Number(seriesItem.episodes_count || 0)} эпиз. · {seriesItem.status || 'Черновик'}</span></div>
+                        {canEdit && <button type="button" className="secondary" onClick={() => startPartnerSeriesForm(item.partner.id, seriesItem)}>Изменить</button>}
+                        {canDelete && <button type="button" className="secondary" disabled={partnerSeriesBusyId === seriesItem.id} onClick={() => void deletePartnerSeries(item.partner.id, seriesItem.id)}>Удалить</button>}
+                      </article>)}
+                    </div>}
+                    {canEdit && <div className="partner-series-editor">
+                      <button type="button" className="primary" onClick={() => startPartnerSeriesForm(item.partner.id)}>Добавить сериал</button>
+                      {partnerSeriesFormPartnerId === item.partner.id && <div className="admin-form">
+                        <h3>{partnerSeriesEditingId ? 'Редактирование сериала' : 'Новый сериал'}</h3>
+                        <label>Название<input value={partnerSeriesDraft.title} onChange={event => setPartnerSeriesDraft(v => ({ ...v, title: event.target.value }))} maxLength={200} /></label>
+                        <label>Описание<textarea value={partnerSeriesDraft.description} onChange={event => setPartnerSeriesDraft(v => ({ ...v, description: event.target.value }))} rows={3} /></label>
+                        <label>Ссылка на постер<input value={partnerSeriesDraft.poster_url} onChange={event => setPartnerSeriesDraft(v => ({ ...v, poster_url: event.target.value }))} placeholder="https://..." /></label>
+                        <label>Жанр<input value={partnerSeriesDraft.genre} onChange={event => setPartnerSeriesDraft(v => ({ ...v, genre: event.target.value }))} /></label>
+                        <label>Количество эпизодов<input type="number" min="1" max="10000" value={partnerSeriesDraft.episodes_count} onChange={event => setPartnerSeriesDraft(v => ({ ...v, episodes_count: event.target.value }))} /></label>
+                        <label>Год выпуска<input type="number" min="1888" max="2200" value={partnerSeriesDraft.release_year} onChange={event => setPartnerSeriesDraft(v => ({ ...v, release_year: event.target.value }))} /></label>
+                        <label>Страна<input value={partnerSeriesDraft.country} onChange={event => setPartnerSeriesDraft(v => ({ ...v, country: event.target.value }))} /></label>
+                        <label>Возрастной рейтинг<input value={partnerSeriesDraft.age_rating} onChange={event => setPartnerSeriesDraft(v => ({ ...v, age_rating: event.target.value }))} placeholder="16+" /></label>
+                        <label>Основной язык<input value={partnerSeriesDraft.language} onChange={event => setPartnerSeriesDraft(v => ({ ...v, language: event.target.value }))} /></label>
+                        <label>Основная озвучка<input value={partnerSeriesDraft.audio_language} onChange={event => setPartnerSeriesDraft(v => ({ ...v, audio_language: event.target.value }))} placeholder="Russian / English" /></label>
+                        <label>Язык субтитров<input value={partnerSeriesDraft.subtitle_language} onChange={event => setPartnerSeriesDraft(v => ({ ...v, subtitle_language: event.target.value }))} /></label>
+                        <p className="muted">Сериал сохраняется как черновик. Дополнительные аудиодорожки добавляются отдельно в эпизодах.</p>
+                        {partnerSeriesFormMessage && <p className="admin-message">{partnerSeriesFormMessage}</p>}
+                        <div className="profile-shortcuts">
+                          <button type="button" className="primary" disabled={partnerSeriesBusyId === item.partner.id} onClick={() => void savePartnerSeries(item.partner.id)}>{partnerSeriesBusyId === item.partner.id ? 'Сохранение...' : 'Сохранить'}</button>
+                          <button type="button" className="secondary" onClick={() => { setPartnerSeriesFormPartnerId(''); setPartnerSeriesEditingId(''); setPartnerSeriesFormMessage(''); }}>Отмена</button>
                         </div>
-                      )}
-                      {ownSeries.length === 0 ? (
-                        <p className="muted">У этого партнёрства пока нет сериалов.</p>
-                      ) : (
-                        <div className="admin-list">
-                          {ownSeries.map(seriesItem => (
-                            <article className="admin-person" key={seriesItem.id}>
-                              <div className="admin-person-main">
-                                <b>{seriesItem.title || 'Без названия'}</b>
-                                <span>
-                                  {seriesItem.genre || 'Жанр не указан'}
-                                  {' · '}
-                                  {Number(seriesItem.episodes_count || 0)} эпиз.
-                                  {' · '}
-                                  {seriesItem.status || 'Статус не указан'}
-                                </span>
-                              </div>
-                              {(item.membership.role === 'owner' || item.membership.role === 'manager' || item.membership.role === 'editor') && (
-                                <button type="button" className="secondary" disabled={partnerSeriesSavingId === seriesItem.id} onClick={() => void editPartnerSeries(item.partner.id, seriesItem)}>Изменить</button>
-                              )}
-                              {(item.membership.role === 'owner' || item.membership.role === 'manager') && (
-                                <button type="button" className="secondary danger" disabled={partnerSeriesSavingId === seriesItem.id} onClick={() => void deletePartnerSeries(item.partner.id, seriesItem)}>Удалить</button>
-                              )}
-                            </article>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
+                      </div>}
+                    </div>}
+                  </div>;
                 })}
               </div>
               <div className="admin-card">
