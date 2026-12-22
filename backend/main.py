@@ -1208,13 +1208,28 @@ def get_partner_analytics(
             series_id = str(series_item["id"])
             views_result = (
                 db.table("video_play_events")
-                .select("id, user_id", count="exact")
+                .select("id", count="exact")
                 .eq("series_id", series_id)
+                .limit(1)
                 .execute()
             )
-            view_rows = views_result.data or []
-            views_count = views_result.count if views_result.count is not None else len(view_rows)
-            viewers = {str(row.get("user_id")) for row in view_rows if row.get("user_id")}
+            views_count = views_result.count if views_result.count is not None else len(views_result.data or [])
+            viewers = set()
+            offset = 0
+            page_size = 1000
+            while True:
+                viewer_page = (
+                    db.table("video_play_events")
+                    .select("user_id")
+                    .eq("series_id", series_id)
+                    .range(offset, offset + page_size - 1)
+                    .execute()
+                )
+                rows = viewer_page.data or []
+                viewers.update(str(row["user_id"]) for row in rows if row.get("user_id"))
+                if len(rows) < page_size:
+                    break
+                offset += page_size
             unique_viewers.update(viewers)
             ad_result = (
                 db.table("ad_impressions")
