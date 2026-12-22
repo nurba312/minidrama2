@@ -337,7 +337,7 @@ export default function AdminEpisodes({
     setTrackLoading(true);
     setError('');
     try {
-      const result = await apiRequest(`/episodes/${episodeId}/audio-tracks`);
+      const result = await apiRequest(`/admin/episodes/${episodeId}/audio-tracks`);
       setTrackItems(Array.isArray(result.audio_tracks) ? result.audio_tracks : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load audio tracks.');
