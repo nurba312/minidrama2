@@ -1390,6 +1390,9 @@ export default function App() {
   const [partnerRevenueDrafts, setPartnerRevenueDrafts] = useState<Record<string,{advertising:string;premium:string}>>({});
   const [partnerRevenueBusyId, setPartnerRevenueBusyId] = useState('');
   const [partnerRevenueMessage, setPartnerRevenueMessage] = useState('');
+  const [platformPremiumShareDraft, setPlatformPremiumShareDraft] = useState('40');
+  const [platformPremiumShareBusy, setPlatformPremiumShareBusy] = useState(false);
+  const [platformPremiumShareMessage, setPlatformPremiumShareMessage] = useState('');
   const [partnerInvitations, setPartnerInvitations] = useState<PartnerInvitation[]>([]);
   const [activePartners, setActivePartners] = useState<ActivePartner[]>([]);
   const [partnerInvitationsLoading, setPartnerInvitationsLoading] = useState(false);
@@ -2008,6 +2011,40 @@ export default function App() {
       await loadAdminPartnerPayouts();
     } catch(error:any) {setAdminPartnerPayoutError(error.message || 'Не удалось обновить заявку.');}
     finally {setAdminPartnerPayoutBusyId(null);}
+  };
+
+  const loadPlatformPremiumShare = async () => {
+    try {
+      const result = await apiRequest('/admin/platform-revenue-rules');
+      const active = (Array.isArray(result.rules) ? result.rules : [])
+        .find((rule:any) => rule.revenue_type === 'premium' && rule.is_active);
+      setPlatformPremiumShareDraft(active ? String(active.share_percent) : '40');
+    } catch (error:any) {
+      setPlatformPremiumShareMessage(error.message || 'Не удалось загрузить долю Premium-фонда.');
+    }
+  };
+
+  const savePlatformPremiumShare = async () => {
+    const share = Number(platformPremiumShareDraft);
+    if (!Number.isFinite(share) || share < 0 || share > 100) {
+      setPlatformPremiumShareMessage('Укажите долю партнёров от 0 до 100%.');
+      return;
+    }
+    setPlatformPremiumShareBusy(true);
+    setPlatformPremiumShareMessage('');
+    try {
+      const result = await apiRequest('/admin/platform-revenue-rules', {
+        method: 'PUT',
+        body: JSON.stringify({ premium_share_percent: share })
+      });
+      setPlatformPremiumShareMessage(
+        `Сохранено: партнёрам ${share}%, платформе ${100 - share}%.`
+      );
+    } catch (error:any) {
+      setPlatformPremiumShareMessage(error.message || 'Не удалось сохранить распределение Premium.');
+    } finally {
+      setPlatformPremiumShareBusy(false);
+    }
   };
 
   const loadPartnerRevenueRules = async (partnerId:string) => {
@@ -4163,6 +4200,15 @@ export default function App() {
             <h2>Партнёры MiniDrama</h2>
             <p>Заявки, статусы партнёров и участники команд.</p>
           </div>
+          <div className="admin-card" style={{marginBottom:20}}>
+            <div className="admin-card-head"><Wallet size={20}/><b>Распределение Premium-дохода</b></div>
+            <p className="muted">Доля от фактически полученного Premium-дохода, направляемая в общий фонд партнёров. Фонд распределяется по квалифицированным просмотрам от 60 секунд.</p>
+            <label>Доля партнёров, %<input type="number" min="0" max="100" step="1" value={platformPremiumShareDraft} onChange={event=>setPlatformPremiumShareDraft(event.target.value)} /></label>
+            <div className="admin-detail"><span>Партнёрам</span><b>{Number(platformPremiumShareDraft)||0}%</b></div>
+            <div className="admin-detail"><span>MiniDrama</span><b>{Math.max(0,100-(Number(platformPremiumShareDraft)||0))}%</b></div>
+            <button type="button" className="secondary wide" onClick={()=>void savePlatformPremiumShare()} disabled={platformPremiumShareBusy}>{platformPremiumShareBusy?'Сохраняем...':'Сохранить распределение'}</button>
+            {platformPremiumShareMessage && <p className="admin-message">{platformPremiumShareMessage}</p>}
+          </div>
           <div className="admin-list-heading">
             <h3>Все партнёры ({partnerAdminItems.length})</h3>
             <button className="icon-btn" onClick={() => void loadPartnerAdmin()} disabled={partnerAdminLoading} aria-label="Обновить партнёров">
@@ -4186,11 +4232,10 @@ export default function App() {
                 <div className="admin-detail"><span>Создан</span><b>{new Date(partner.created_at).toLocaleDateString('ru-RU')}</b></div>
 
                 <div className="admin-form" style={{marginTop:16}}>
-                  <h4>Доли дохода партнёра</h4>
-                  <p className="muted">Проценты применяются к новым начислениям. Пока ничего не задано автоматически.</p>
+                  <h4>Доля партнёра от рекламы</h4>
+                  <p className="muted">Рекламная доля настраивается отдельно для каждого партнёра. Premium распределяется из общего фонда платформы по квалифицированным просмотрам.</p>
                   <label>Доля от рекламы, %<input type="number" min="0" max="100" step="0.01" value={(partnerRevenueDrafts[partner.id] || {advertising:'',premium:''}).advertising} onChange={e=>setPartnerRevenueDrafts(v=>({...v,[partner.id]:{...(v[partner.id] || {advertising:'',premium:''}),advertising:e.target.value}}))} placeholder="Например, 50" /></label>
-                  <label>Доля от Premium, %<input type="number" min="0" max="100" step="0.01" value={(partnerRevenueDrafts[partner.id] || {advertising:'',premium:''}).premium} onChange={e=>setPartnerRevenueDrafts(v=>({...v,[partner.id]:{...(v[partner.id] || {advertising:'',premium:''}),premium:e.target.value}}))} placeholder="Например, 30" /></label>
-                  <button type="button" className="secondary wide" disabled={partnerRevenueBusyId===partner.id} onClick={()=>void savePartnerRevenueRules(partner.id)}>{partnerRevenueBusyId===partner.id?'Сохраняем...':'Сохранить доли'}</button>
+                  <button type="button" className="secondary wide" disabled={partnerRevenueBusyId===partner.id} onClick={()=>void savePartnerRevenueRules(partner.id)}>{partnerRevenueBusyId===partner.id?'Сохраняем...':'Сохранить долю рекламы'}</button>
                   {partnerRevenueMessage && <p className="admin-message">{partnerRevenueMessage}</p>}
                 </div>
                 <h4 style={{ margin: '18px 0 10px' }}>Участники команды ({partner.members?.length || 0})</h4>
