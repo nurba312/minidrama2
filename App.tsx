@@ -2070,16 +2070,15 @@ export default function App() {
     const draft=partnerRevenueDrafts[partnerId] || {advertising:'',premium:''};
     const payload:any={};
     if(draft.advertising.trim()!=='') payload.advertising_share_percent=Number(draft.advertising);
-    if(draft.premium.trim()!=='') payload.premium_share_percent=Number(draft.premium);
     if(!Object.keys(payload).length || Object.values(payload).some((value:any)=>!Number.isFinite(value)||value<0||value>100)) {
-      setPartnerRevenueMessage('Укажите проценты от 0 до 100 хотя бы для одного источника.');
+      setPartnerRevenueMessage('Укажите долю от рекламы от 0 до 100%.');
       return;
     }
     setPartnerRevenueBusyId(partnerId);setPartnerRevenueMessage('');
     try {
       await apiRequest(`/admin/partners/${encodeURIComponent(partnerId)}/revenue-rules`,{method:'PUT',body:JSON.stringify(payload)});
-      setPartnerRevenueMessage('Доли дохода сохранены. Они будут применяться к новым начислениям.');
-    } catch(error:any) {setPartnerRevenueMessage(error.message || 'Не удалось сохранить доли дохода.');}
+      setPartnerRevenueMessage('Доля от рекламы сохранена.');
+    } catch(error:any) {setPartnerRevenueMessage(error.message || 'Не удалось сохранить долю рекламы.');}
     finally {setPartnerRevenueBusyId('');}
   };
 
