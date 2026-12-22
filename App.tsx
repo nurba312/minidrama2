@@ -2864,7 +2864,12 @@ export default function App() {
       return;
     }
 
-    setSeries((data || []).map(mapSeries));
+    const catalogSeries = (data || []).filter((item: any) =>
+      ['published', 'coming_soon', 'completed'].includes(
+        String(item.status || 'published').trim().toLowerCase()
+      )
+    );
+    setSeries(catalogSeries.map(mapSeries));
     setLoading(false);
   };
 
@@ -2906,6 +2911,11 @@ export default function App() {
       const uniqueGenres = [
         ...new Set(
           (data || [])
+            .filter((item: any) =>
+              ['published', 'coming_soon', 'completed'].includes(
+                String(item.status || 'published').trim().toLowerCase()
+              )
+            )
             .map((item: any) => item.genre?.trim())
             .filter(Boolean)
         )
