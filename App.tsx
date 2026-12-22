@@ -1107,6 +1107,19 @@ type PartnerAdmin = {
   members: PartnerMemberAdmin[];
 };
 
+type PartnerInvitation = {
+  partner: {
+    id: string;
+    display_name: string;
+    partner_type: string;
+    status: string;
+  };
+  membership: {
+    role: string;
+    status: string;
+  };
+};
+
 type Series = {
   id: string;
   title: string;
@@ -1362,6 +1375,11 @@ export default function App() {
   const [partnerBusyId, setPartnerBusyId] = useState('');
   const [partnerMemberDrafts, setPartnerMemberDrafts] = useState<Record<string, { telegram_user_id: string; role: string }>>({});
   const [partnerMemberBusyId, setPartnerMemberBusyId] = useState('');
+  const [partnerInvitations, setPartnerInvitations] = useState<PartnerInvitation[]>([]);
+  const [partnerInvitationsLoading, setPartnerInvitationsLoading] = useState(false);
+  const [partnerInvitationBusyId, setPartnerInvitationBusyId] = useState('');
+  const [partnerInvitationError, setPartnerInvitationError] = useState('');
+  const [partnerInvitationMessage, setPartnerInvitationMessage] = useState('');
 
   const [administrators, setAdministrators] =
     useState<Administrator[]>([]);
@@ -1496,6 +1514,45 @@ export default function App() {
 
     return result;
   };
+
+  const loadPartnerInvitations = async () => {
+    if (authStatus !== 'verified') return;
+    setPartnerInvitationsLoading(true);
+    setPartnerInvitationError('');
+    try {
+      const result = await apiRequest('/partner/me');
+      setPartnerInvitations(Array.isArray(result.invitations) ? result.invitations : []);
+    } catch (error: any) {
+      setPartnerInvitationError(error.message || 'Не удалось загрузить приглашения.');
+    } finally {
+      setPartnerInvitationsLoading(false);
+    }
+  };
+
+  const acceptPartnerInvitation = async (partnerId: string) => {
+    setPartnerInvitationBusyId(partnerId);
+    setPartnerInvitationError('');
+    setPartnerInvitationMessage('');
+    try {
+      await apiRequest(`/partner/invitations/${encodeURIComponent(partnerId)}/accept`, {
+        method: 'POST'
+      });
+      await loadPartnerInvitations();
+      setPartnerInvitationMessage('Приглашение принято. Доступ к партнёрству активирован.');
+    } catch (error: any) {
+      setPartnerInvitationError(error.message || 'Не удалось принять приглашение.');
+    } finally {
+      setPartnerInvitationBusyId('');
+    }
+  };
+
+  useEffect(() => {
+    if (authStatus === 'verified') {
+      void loadPartnerInvitations();
+    } else {
+      setPartnerInvitations([]);
+    }
+  }, [authStatus]);
 
   const loadPartnerAdmin = async () => {
     if (adminInfo?.role !== 'owner') return;
@@ -4568,6 +4625,43 @@ export default function App() {
 
           {adminError && (
             <p className="muted">{t('adminError')}: {adminError}</p>
+          )}
+
+          {authStatus === 'verified' && (
+            <section className="admin-card profile-partner-invitations">
+              <div className="admin-card-head"><Users size={20} /><b>Приглашения в партнёрства</b></div>
+              <p className="muted">Здесь отображаются приглашения от студий и создателей MiniDrama.</p>
+              {partnerInvitationsLoading ? (
+                <p className="muted">Проверяем приглашения...</p>
+              ) : partnerInvitations.length === 0 ? (
+                <p className="muted">Новых приглашений пока нет.</p>
+              ) : (
+                <div className="admin-list">
+                  {partnerInvitations.map(invitation => (
+                    <div className="admin-person" key={invitation.partner.id}>
+                      <div className="admin-person-main">
+                        <b>{invitation.partner.display_name || 'Партнёр MiniDrama'}</b>
+                        <span>
+                          {invitation.partner.partner_type === 'studio' ? 'Студия' : invitation.partner.partner_type === 'official_partner' ? 'Официальный партнёр' : 'Создатель'}
+                          {' · '}
+                          {invitation.membership.role === 'manager' ? 'Менеджер' : invitation.membership.role === 'editor' ? 'Редактор' : invitation.membership.role === 'analyst' ? 'Аналитик' : 'Участник'}
+                        </span>
+                      </div>
+                      <button
+                        className="primary"
+                        type="button"
+                        disabled={partnerInvitationBusyId === invitation.partner.id}
+                        onClick={() => void acceptPartnerInvitation(invitation.partner.id)}
+                      >
+                        {partnerInvitationBusyId === invitation.partner.id ? 'Принимаем...' : 'Принять приглашение'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {partnerInvitationError && <p className="admin-message error">{partnerInvitationError}</p>}
+              {partnerInvitationMessage && <p className="admin-message">{partnerInvitationMessage}</p>}
+            </section>
           )}
 
           <section className="profile-library">
