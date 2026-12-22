@@ -249,6 +249,147 @@ def admin_me(
         "ok": True,
         "admin": admin
     }
+
+
+# PARTNER ACCESS
+class PartnerApplicationRequest(BaseModel):
+    display_name: str
+    partner_type: str
+    legal_name: str | None = None
+    contact_email: str | None = None
+    country_code: str | None = None
+
+
+def get_partner_memberships(db: Client, telegram_user_id: str):
+    result = (
+        db.table("partner_members")
+        .select("id, partner_id, member_role, status")
+        .eq("telegram_user_id", telegram_user_id)
+        .in_("status", ["active", "invited"])
+        .order("created_at", desc=True)
+        .limit(20)
+        .execute()
+    )
+    return result.data or []
+
+
+@app.get("/partner/me")
+def partner_me(user: dict = Depends(get_telegram_user)):
+    db = get_supabase()
+    telegram_user_id = str(user["id"])
+    try:
+        memberships = get_partner_memberships(db, telegram_user_id)
+        partners = []
+        for membership in memberships:
+            profile_result = (
+                db.table("partner_profiles")
+                .select("id, display_name, partner_type, status, country_code, created_at, approved_at")
+                .eq("id", membership["partner_id"])
+                .limit(1)
+                .execute()
+            )
+            if not profile_result.data:
+                continue
+            profile = profile_result.data[0]
+            partners.append({
+                "partner": profile,
+                "membership": {
+                    "role": membership["member_role"],
+                    "status": membership["status"]
+                }
+            })
+        active = [
+            item for item in partners
+            if item["partner"].get("status") == "active"
+            and item["membership"].get("status") == "active"
+        ]
+        pending = [
+            item for item in partners
+            if item["partner"].get("status") == "pending"
+        ]
+        return {
+            "ok": True,
+            "is_partner": bool(active),
+            "partners": active,
+            "applications": pending
+        }
+    except Exception:
+        logger.exception("Partner access lookup failed")
+        raise HTTPException(status_code=503, detail="Unable to verify partner access")
+
+
+@app.post("/partner/applications")
+def create_partner_application(
+    payload: PartnerApplicationRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    display_name = (payload.display_name or "").strip()
+    partner_type = (payload.partner_type or "").strip()
+    legal_name = (payload.legal_name or "").strip() or None
+    contact_email = (payload.contact_email or "").strip().lower() or None
+    country_code = (payload.country_code or "").strip().upper() or None
+
+    if not display_name or len(display_name) > 120:
+        raise HTTPException(status_code=400, detail="Название должно содержать от 1 до 120 символов")
+    if partner_type not in ("creator", "studio", "official_partner"):
+        raise HTTPException(status_code=400, detail="Некорректный тип партнёра")
+    if legal_name and len(legal_name) > 160:
+        raise HTTPException(status_code=400, detail="Юридическое название слишком длинное")
+    if contact_email and (len(contact_email) > 254 or "@" not in contact_email):
+        raise HTTPException(status_code=400, detail="Некорректный email")
+    if country_code and (len(country_code) != 2 or not country_code.isalpha()):
+        raise HTTPException(status_code=400, detail="Код страны должен состоять из двух букв")
+
+    db = get_supabase()
+    telegram_user_id = str(user["id"])
+    try:
+        existing_memberships = get_partner_memberships(db, telegram_user_id)
+        for membership in existing_memberships:
+            existing_profile = (
+                db.table("partner_profiles")
+                .select("id, status")
+                .eq("id", membership["partner_id"])
+                .limit(1)
+                .execute()
+            )
+            if existing_profile.data and existing_profile.data[0].get("status") in ("pending", "active", "paused"):
+                raise HTTPException(status_code=409, detail="У вас уже есть заявка или партнёрский аккаунт")
+
+        created = db.table("partner_profiles").insert({
+            "display_name": display_name,
+            "partner_type": partner_type,
+            "status": "pending",
+            "legal_name": legal_name,
+            "contact_email": contact_email,
+            "country_code": country_code
+        }).execute()
+        if not created.data:
+            raise HTTPException(status_code=500, detail="Не удалось создать заявку")
+        partner_id = created.data[0]["id"]
+        try:
+            db.table("partner_members").insert({
+                "partner_id": partner_id,
+                "telegram_user_id": telegram_user_id,
+                "member_role": "owner",
+                "status": "active"
+            }).execute()
+        except Exception:
+            db.table("partner_profiles").delete().eq("id", partner_id).execute()
+            raise
+        return {
+            "ok": True,
+            "application": {
+                "partner_id": partner_id,
+                "display_name": display_name,
+                "partner_type": partner_type,
+                "status": "pending"
+            }
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner application creation failed")
+        raise HTTPException(status_code=500, detail="Не удалось отправить заявку партнёра")
 # ADMINISTRATOR MANAGEMENT
 # OWNER ONLY
 class AdminCreateRequest(BaseModel):
