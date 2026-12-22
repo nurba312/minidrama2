@@ -1344,6 +1344,10 @@ export default function App() {
   const lastSavedProgress = useRef(0);
   const savingProgress = useRef(false);
   const countedPlaySession = useRef('');
+  const partnerWatchSession = useRef<{ key: string; id: string } | null>(null);
+  const partnerWatchSessionStarting = useRef(false);
+  const partnerHeartbeatBusy = useRef(false);
+  const lastPartnerHeartbeatPosition = useRef(0);
 
   // TELEGRAM AUTH
 
@@ -3410,6 +3414,92 @@ export default function App() {
       countedPlaySession.current = '';
       console.error('Video play event recording failed:', error);
     }
+  };
+
+  const sendPartnerWatchHeartbeat = async (
+    playbackPosition: number,
+    isPlaying: boolean
+  ) => {
+    const activeSession = partnerWatchSession.current;
+    if (!activeSession || partnerHeartbeatBusy.current) return;
+
+    partnerHeartbeatBusy.current = true;
+    try {
+      await apiRequest('/partner-watch-sessions/heartbeat', {
+        method: 'POST',
+        body: JSON.stringify({
+          session_id: activeSession.id,
+          playback_position: Math.max(0, playbackPosition),
+          is_playing: isPlaying
+        })
+      });
+      lastPartnerHeartbeatPosition.current = playbackPosition;
+    } catch (error) {
+      console.error('Partner watch heartbeat failed:', error);
+    } finally {
+      partnerHeartbeatBusy.current = false;
+    }
+  };
+
+  const startPartnerWatchSession = async () => {
+    if (
+      authStatus !== 'verified' ||
+      !selected ||
+      !videoUrl ||
+      episodeLoading
+    ) return;
+
+    const sessionKey = `${selected.id}:${episode}`;
+    if (partnerWatchSession.current?.key === sessionKey) {
+      await sendPartnerWatchHeartbeat(videoRef.current?.currentTime || 0, true);
+      return;
+    }
+    if (partnerWatchSessionStarting.current) return;
+
+    partnerWatchSessionStarting.current = true;
+    partnerWatchSession.current = null;
+    lastPartnerHeartbeatPosition.current = videoRef.current?.currentTime || 0;
+    try {
+      const result = await apiRequest('/partner-watch-sessions/start', {
+        method: 'POST',
+        body: JSON.stringify({
+          series_id: selected.id,
+          episode_number: episode
+        })
+      });
+      if (result?.tracked && result?.session_id) {
+        partnerWatchSession.current = {
+          key: sessionKey,
+          id: String(result.session_id)
+        };
+        await sendPartnerWatchHeartbeat(videoRef.current?.currentTime || 0, true);
+      }
+    } catch (error) {
+      console.error('Partner watch session start failed:', error);
+    } finally {
+      partnerWatchSessionStarting.current = false;
+    }
+  };
+
+  const handlePartnerWatchProgress = (
+    event: SyntheticEvent<HTMLVideoElement>
+  ) => {
+    const video = event.currentTarget;
+    const currentPosition = video.currentTime;
+    if (!partnerWatchSession.current || !video.paused) {
+      if (
+        !video.paused &&
+        Math.abs(currentPosition - lastPartnerHeartbeatPosition.current) >= 10
+      ) {
+        void sendPartnerWatchHeartbeat(currentPosition, true);
+      }
+    }
+  };
+
+  const finishPartnerWatchSession = (
+    event: SyntheticEvent<HTMLVideoElement>
+  ) => {
+    void sendPartnerWatchHeartbeat(event.currentTarget.currentTime, false);
   };
 
   // VIDEO PROGRESS
@@ -5917,11 +6007,16 @@ export default function App() {
                     pendingAudioSeek.current = null;
                   }
                 }}
-                onTimeUpdate={handleVideoProgress}
+                onTimeUpdate={event => {
+                  handleVideoProgress(event);
+                  handlePartnerWatchProgress(event);
+                }}
                 onPlay={() => {
                   void recordVideoPlay();
+                  void startPartnerWatchSession();
                 }}
                 onPause={event => {
+                  finishPartnerWatchSession(event);
                   void saveWatchHistory(
                     selected.id,
                     episode,
@@ -5929,6 +6024,7 @@ export default function App() {
                   );
                 }}
                 onEnded={event => {
+                  finishPartnerWatchSession(event);
                   void saveWatchHistory(
                     selected.id,
                     episode,
