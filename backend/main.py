@@ -3311,6 +3311,124 @@ class VideoPlayEventRequest(BaseModel):
     series_id: UUID
     episode_number: int
 
+class PartnerWatchSessionStartRequest(BaseModel):
+    series_id: UUID
+    episode_number: int
+
+
+class PartnerWatchHeartbeatRequest(BaseModel):
+    session_id: UUID
+    playback_position: float
+    is_playing: bool
+
+
+@app.post("/partner-watch-sessions/start")
+def start_partner_watch_session(
+    payload: PartnerWatchSessionStartRequest,
+    request: Request,
+    user: dict = Depends(get_telegram_user)
+):
+    db = get_supabase()
+    user_id = str(user["id"])
+    try:
+        series_result = (
+            db.table("series")
+            .select("id, partner_id")
+            .eq("id", str(payload.series_id))
+            .limit(1)
+            .execute()
+        )
+        if not series_result.data or not series_result.data[0].get("partner_id"):
+            return {"ok": True, "tracked": False, "reason": "not_partner_content"}
+
+        series = series_result.data[0]
+        episode_result = (
+            db.table("episodes")
+            .select("id, duration_seconds")
+            .eq("series_id", str(payload.series_id))
+            .eq("episode_number", payload.episode_number)
+            .limit(1)
+            .execute()
+        )
+        if not episode_result.data:
+            raise HTTPException(status_code=404, detail="Episode not found")
+
+        now = datetime.now(timezone.utc).isoformat()
+        subscription_result = (
+            db.table("user_subscriptions")
+            .select("id")
+            .eq("telegram_user_id", user_id)
+            .eq("status", "active")
+            .lte("started_at", now)
+            .gt("expires_at", now)
+            .order("expires_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        if not subscription_result.data:
+            return {"ok": True, "tracked": False, "reason": "premium_required"}
+
+        country_code = (request.headers.get("x-vercel-ip-country") or "").strip().upper()
+        if len(country_code) != 2 or not country_code.isalpha() or country_code == "XX":
+            country_code = None
+
+        created = db.table("partner_watch_sessions").insert({
+            "partner_id": series["partner_id"],
+            "series_id": str(payload.series_id),
+            "episode_id": episode_result.data[0]["id"],
+            "telegram_user_id": user_id,
+            "is_premium_viewer": True,
+            "country_code": country_code,
+            "started_at": now,
+            "last_heartbeat_at": now,
+            "last_playback_position": 0,
+            "is_playing": False
+        }).execute()
+        if not created.data:
+            raise HTTPException(status_code=500, detail="Unable to create watch session")
+        return {
+            "ok": True,
+            "tracked": True,
+            "session_id": created.data[0]["id"],
+            "minimum_qualified_seconds": 60
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner watch session start failed")
+        raise HTTPException(status_code=500, detail="Unable to start partner watch session")
+
+
+@app.post("/partner-watch-sessions/heartbeat")
+def partner_watch_session_heartbeat(
+    payload: PartnerWatchHeartbeatRequest,
+    user: dict = Depends(get_telegram_user)
+):
+    if payload.playback_position < 0 or payload.playback_position > 86400:
+        raise HTTPException(status_code=422, detail="Invalid playback position")
+    db = get_supabase()
+    try:
+        result = db.rpc("record_partner_watch_heartbeat", {
+            "p_session_id": str(payload.session_id),
+            "p_telegram_user_id": str(user["id"]),
+            "p_position": payload.playback_position,
+            "p_is_playing": payload.is_playing
+        }).execute()
+        data = result.data
+        if isinstance(data, list) and data:
+            data = data[0]
+        return data or {"ok": True}
+    except Exception as error:
+        message = str(error).lower()
+        if "watch session not found" in message:
+            raise HTTPException(status_code=404, detail="Watch session not found")
+        if "invalid playback position" in message:
+            raise HTTPException(status_code=422, detail="Invalid playback position")
+        logger.exception("Partner watch heartbeat failed")
+        raise HTTPException(status_code=500, detail="Unable to record partner watch progress")
+
+
+
 @app.post("/video-play-events")
 def record_video_play_event(
     request: VideoPlayEventRequest,
