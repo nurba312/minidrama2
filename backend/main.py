@@ -3254,6 +3254,38 @@ def get_episode_audio_tracks(episode_id: int, authorization: str = Header(defaul
         logger.exception("Episode audio tracks loading failed")
         raise HTTPException(status_code=500, detail="Unable to load audio tracks")
 
+@app.get("/admin/episodes/{episode_id}/audio-tracks")
+def admin_get_episode_audio_tracks(
+    episode_id: int,
+    admin: dict = Depends(get_admin_user)
+):
+    db = get_supabase()
+    try:
+        episode = (
+            db.table("episodes")
+            .select("id")
+            .eq("id", episode_id)
+            .limit(1)
+            .execute()
+        )
+        if not episode.data:
+            raise HTTPException(status_code=404, detail="Episode not found")
+        result = (
+            db.table("episode_audio_tracks")
+            .select("*")
+            .eq("episode_id", episode_id)
+            .order("is_default", desc=True)
+            .order("language_code")
+            .execute()
+        )
+        return {"ok": True, "audio_tracks": result.data or []}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Admin episode audio tracks loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load audio tracks")
+
+
 @app.post("/admin/episodes/{episode_id}/audio-tracks")
 def save_episode_audio_track(
     episode_id: int,
