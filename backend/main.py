@@ -491,6 +491,35 @@ def require_partner_owner(db: Client, partner_id: str, telegram_user_id: str):
     return role
 
 
+@app.get("/partner/{partner_id}/audit-log")
+def partner_get_audit_log(
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    partner_uuid = str(partner_id)
+    db = get_supabase()
+    try:
+        require_partner_owner(db, partner_uuid, str(user["id"]))
+        result = (
+            db.table("admin_audit_logs")
+            .select("id, actor_telegram_id, action, details, created_at")
+            .contains("details", {"partner_id": partner_uuid})
+            .order("created_at", desc=True)
+            .limit(100)
+            .execute()
+        )
+        return {
+            "ok": True,
+            "partner_id": partner_uuid,
+            "events": result.data or []
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner audit log loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load partner activity")
+
+
 @app.get("/partner/{partner_id}/members")
 def partner_list_team_members(
     partner_id: UUID,
