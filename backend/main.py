@@ -3210,9 +3210,12 @@ def get_playback_payload(db, episode_id, authorization=""):
     if not episode_result.data:
         raise HTTPException(status_code=404, detail="Episode not found")
     episode = episode_result.data[0]
-    series_result = db.table("series").select("is_premium").eq("id", episode["series_id"]).limit(1).execute()
+    series_result = db.table("series").select("is_premium, status").eq("id", episode["series_id"]).limit(1).execute()
     if not series_result.data:
         raise HTTPException(status_code=404, detail="Series not found")
+    series_status = str(series_result.data[0].get("status") or "").strip().lower()
+    if series_status in {"draft", "pending", "rejected", "archived"}:
+        raise HTTPException(status_code=404, detail="Episode is not published")
     is_premium = bool(series_result.data[0].get("is_premium"))
     if is_premium:
         if not authorization.startswith("tma "):
