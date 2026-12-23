@@ -52,7 +52,7 @@ declare global {
   }
 }
 
-const API_URL = 'https://minidrama2-1yfr.vercel.app';
+const API_URL = (import.meta.env.VITE_API_URL || 'https://minidrama2-1yfr.vercel.app').replace(/\/$/, '');
 
 type AppLanguage = 'ky' | 'ru' | 'en' | 'fr' | 'es';
 
@@ -93,7 +93,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Көрүүнү улантууга шыктандырган окуялар.', heroDescription: 'Дүйнө жүзүндөгү кыска драмаларды көрүңүз.',
     startWatching: 'Көрө баштоо', removeFavorite: 'Тандалгандардан алып салуу',
     saveFavorite: 'Тандалгандарга кошуу', audio: 'Үн', subtitles: 'Субтитрлер',
-    episode: 'Эпизод', freePreview: 'Акысыз көрүү', premiumSeries: 'Премиум сериал',
+    episode: 'Эпизод', freePreview: 'Акысыз көрүү', premiumSeries: 'Премиум эпизод',
     loadingEpisode: 'Эпизод жүктөлүүдө...', unlockEpisode: 'Эпизодду ачуу',
     continueWatching: 'Көрүүнү улантуу', playEpisode: 'Эпизодду ойнотуу',
     maintenance: 'Техникалык тейлөө', backLater: 'Сураныч, кийинчерээк келиңиз. Түшүнгөнүңүз үчүн рахмат.'
@@ -126,7 +126,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Истории, от которых невозможно оторваться.', heroDescription: 'Откройте короткие драмы со всего мира.',
     startWatching: 'Начать просмотр', removeFavorite: 'Убрать из избранного',
     saveFavorite: 'Добавить в избранное', audio: 'Озвучка', subtitles: 'Субтитры',
-    episode: 'Эпизод', freePreview: 'Бесплатный просмотр', premiumSeries: 'Премиум-сериал',
+    episode: 'Эпизод', freePreview: 'Бесплатный просмотр', premiumSeries: 'Премиум-эпизод',
     loadingEpisode: 'Загрузка эпизода...', unlockEpisode: 'Открыть эпизод',
     continueWatching: 'Продолжить просмотр', playEpisode: 'Смотреть эпизод',
     maintenance: 'Техническое обслуживание', backLater: 'Пожалуйста, вернитесь позже. Спасибо за понимание.'
@@ -159,7 +159,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Stories that keep you watching.', heroDescription: 'Discover bite-sized dramas from around the world.',
     startWatching: 'Start watching', removeFavorite: 'Remove from favorites',
     saveFavorite: 'Save to favorites', audio: 'Audio', subtitles: 'Subtitles',
-    episode: 'Episode', freePreview: 'Free preview', premiumSeries: 'Premium series',
+    episode: 'Episode', freePreview: 'Free preview', premiumSeries: 'Premium episode',
     loadingEpisode: 'Loading episode...', unlockEpisode: 'Unlock episode',
     continueWatching: 'Continue watching', playEpisode: 'Play episode',
     maintenance: 'Under maintenance', backLater: 'Please come back later. Thank you for understanding.'
@@ -192,7 +192,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Des histoires captivantes.', heroDescription: 'Découvrez des mini-dramas du monde entier.',
     startWatching: 'Regarder', removeFavorite: 'Retirer des favoris',
     saveFavorite: 'Ajouter aux favoris', audio: 'Audio', subtitles: 'Sous-titres',
-    episode: 'Épisode', freePreview: 'Aperçu gratuit', premiumSeries: 'Série Premium',
+    episode: 'Épisode', freePreview: 'Aperçu gratuit', premiumSeries: 'Épisode Premium',
     loadingEpisode: 'Chargement de l’épisode...', unlockEpisode: 'Débloquer l’épisode',
     continueWatching: 'Continuer', playEpisode: 'Lire l’épisode',
     maintenance: 'Maintenance', backLater: 'Veuillez revenir plus tard. Merci de votre compréhension.'
@@ -225,7 +225,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Historias que te atrapan.', heroDescription: 'Descubre minidramas de todo el mundo.',
     startWatching: 'Ver ahora', removeFavorite: 'Quitar de favoritos',
     saveFavorite: 'Guardar en favoritos', audio: 'Audio', subtitles: 'Subtítulos',
-    episode: 'Episodio', freePreview: 'Vista previa gratis', premiumSeries: 'Serie Premium',
+    episode: 'Episodio', freePreview: 'Vista previa gratis', premiumSeries: 'Episodio Premium',
     loadingEpisode: 'Cargando episodio...', unlockEpisode: 'Desbloquear episodio',
     continueWatching: 'Seguir viendo', playEpisode: 'Reproducir episodio',
     maintenance: 'Mantenimiento', backLater: 'Vuelve más tarde. Gracias por tu comprensión.'
@@ -1274,7 +1274,7 @@ function mapSeries(item: any): Series {
     rating: item.rating != null ? String(item.rating) : 'New',
     description: item.description || '',
     poster: item.poster_url || '',
-    premium: item.is_premium ?? false,
+    premium: Boolean(item.is_premium),
     audioLanguage: item.audio_language || 'Russian',
     subtitleLanguage: item.subtitle_language || 'English',
     releaseYear: item.release_year ?? null,
@@ -1318,6 +1318,8 @@ export default function App() {
 
   const [episode, setEpisode] = useState(1);
   const [currentEpisodeId, setCurrentEpisodeId] = useState<number | null>(null);
+  const [currentEpisodePremium, setCurrentEpisodePremium] = useState(false);
+  const [premiumEpisodeNumbers, setPremiumEpisodeNumbers] = useState<number[]>([]);
   const [commentScope, setCommentScope] = useState<'series' | 'episode'>('series');
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
@@ -1811,7 +1813,8 @@ export default function App() {
   const loadPartnerAudioTracks = async (episodeId:number) => {
     setPartnerAudioLoading(true);setPartnerAudioError('');setPartnerAudioMessage('');
     try {
-      const result=await apiRequest(`/episodes/${episodeId}/audio-tracks`);
+      if(!partnerEpisodeSeries) throw new Error("Сначала выберите сериал партнёра.");
+      const result=await apiRequest(`/partner/episodes/${episodeId}/audio-tracks?partner_id=${encodeURIComponent(partnerEpisodeSeries.partnerId)}`);
       setPartnerAudioTracks(Array.isArray(result.audio_tracks)?result.audio_tracks:[]);
     } catch(error:any) {
       setPartnerAudioError(error.message || 'Не удалось загрузить аудиодорожки.');
@@ -1841,9 +1844,8 @@ export default function App() {
       });
       const {error}=await supabase.storage.from(signed.bucket).uploadToSignedUrl(signed.path,signed.token,file,{contentType:mime[ext],upsert:true});
       if(error) throw error;
-      const {data}=supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
-      if(!data?.publicUrl) throw new Error('Не удалось получить ссылку на озвучку.');
-      setPartnerAudioDraft(v=>({...v,video_url:data.publicUrl}));
+      if(!signed.storage_ref) throw new Error('Сервер не вернул защищённый путь к файлу.');
+      setPartnerAudioDraft(v=>({...v,video_url:signed.storage_ref}));
       setPartnerAudioFile(null);
       setPartnerAudioMessage('Файл озвучки загружен. Нажмите «Сохранить дорожку».');
     } catch(error:any) {setPartnerAudioError(error.message || 'Не удалось загрузить озвучку.');}
@@ -1915,9 +1917,8 @@ export default function App() {
         signed.path, signed.token, file, {contentType:mime[ext], upsert:true}
       );
       if (uploadError) throw uploadError;
-      const {data} = supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
-      if (!data?.publicUrl) throw new Error('Не удалось получить ссылку на загруженное видео.');
-      setPartnerEpisodeDraft(current => ({...current, video_url:data.publicUrl}));
+      if (!signed.storage_ref) throw new Error('Сервер не вернул защищённый путь к файлу.');
+      setPartnerEpisodeDraft(current => ({...current, video_url:signed.storage_ref}));
       setPartnerEpisodeFile(null);
       setPartnerEpisodeMessage('Видео загружено. Теперь сохраните эпизод.');
     } catch (error:any) {
@@ -2866,7 +2867,12 @@ export default function App() {
       return;
     }
 
-    setSeries((data || []).map(mapSeries));
+    const catalogSeries = (data || []).filter((item: any) =>
+      ['published', 'coming_soon', 'completed'].includes(
+        String(item.status || 'published').trim().toLowerCase()
+      )
+    );
+    setSeries(catalogSeries.map(mapSeries));
     setLoading(false);
   };
 
@@ -2908,6 +2914,11 @@ export default function App() {
       const uniqueGenres = [
         ...new Set(
           (data || [])
+            .filter((item: any) =>
+              ['published', 'coming_soon', 'completed'].includes(
+                String(item.status || 'published').trim().toLowerCase()
+              )
+            )
             .map((item: any) => item.genre?.trim())
             .filter(Boolean)
         )
@@ -3733,44 +3744,45 @@ export default function App() {
     setResumeReady(false);
     lastSavedProgress.current = 0;
 
-    const { data, error } = await supabase
-      .from('episodes')
-      .select('id, video_url, subtitle_url')
-      .eq('series_id', seriesId)
-      .eq('episode_number', episodeNumber)
-      .single();
-
-    if (error) {
-      console.error('Episode loading error:', error);
+    let episodeMetadata:any;
+    try {
+      episodeMetadata = await apiRequest(`/series/${encodeURIComponent(seriesId)}/episodes/${episodeNumber}/metadata`);
+    } catch (error) {
+      console.error('Episode metadata loading error:', error);
       setEpisodeLoading(false);
       setResumeReady(true);
       return;
     }
 
     setEpisode(episodeNumber);
-    setCurrentEpisodeId(Number(data.id));
-    setVideoUrl(data.video_url || '');
-    setSubtitleUrl(data.subtitle_url || '');
+    setCurrentEpisodeId(Number(episodeMetadata.id));
+    setCurrentEpisodePremium(Boolean(episodeMetadata.is_premium));
+    setCommentScope('series');
+    setCommentDraft('');
     setAudioTracks([]);
     setSelectedAudioLanguage('');
     setAudioMenuOpen(false);
     try {
-      const trackResult = await apiRequest(`/episodes/${data.id}/audio-tracks`);
-      const tracks = Array.isArray(trackResult.audio_tracks) ? trackResult.audio_tracks : [];
+      const playback = await apiRequest(`/episodes/${episodeMetadata.id}/playback`);
+      setCurrentEpisodePremium(Boolean(playback.is_premium));
+      const tracks = Array.isArray(playback.audio_tracks) ? playback.audio_tracks : [];
       setAudioTracks(tracks);
       const preferred = tracks.find((track: any) => track.language_code === preferredAudioLanguage) || tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
-      if (preferred) {
-        setSelectedAudioLanguage(preferred.language_code);
-        setVideoUrl(preferred.video_url || data.video_url || '');
-        setSubtitleUrl(preferred.subtitle_url || data.subtitle_url || '');
-      }
-    } catch (trackError) {
-      console.warn('Audio tracks unavailable, using the default episode video.', trackError);
+      setVideoUrl(preferred?.video_url || playback.video_url || '');
+      setSubtitleUrl(preferred?.subtitle_url || playback.subtitle_url || '');
+      if (preferred) setSelectedAudioLanguage(preferred.language_code);
+    } catch (playbackError) {
+      console.error('Secure playback loading failed:', playbackError);
+      setVideoUrl('');
+      setSubtitleUrl('');
+      setEpisodeLoading(false);
+      setResumeReady(true);
+      return;
     }
 
     await loadWatchHistory(seriesId, episodeNumber);
     if (commentScope === 'episode') {
-      await loadComments('episode', seriesId, Number(data.id));
+      await loadComments('episode', seriesId, Number(episodeMetadata.id));
     }
     setEpisodeLoading(false);
   };
@@ -3779,8 +3791,15 @@ export default function App() {
 
   const open = async (s: Series, episodeNumber = 1) => {
     completedEpisodeForAd.current = false;
+    setPremiumEpisodeNumbers([]);
     setSelected(s);
     setEpisode(episodeNumber);
+    try {
+      const premiumStatus = await apiRequest(`/series/${encodeURIComponent(s.id)}/episodes/premium-status`);
+      setPremiumEpisodeNumbers(Array.isArray(premiumStatus.items) ? premiumStatus.items.filter((item: any) => item.is_premium).map((item: any) => Number(item.episode_number)) : []);
+    } catch (premiumListError) {
+      console.warn('Unable to load Premium episode markers:', premiumListError);
+    }
     setVideoUrl('');
     setSubtitleUrl('');
     setEpisodeLoading(true);
@@ -3788,42 +3807,39 @@ export default function App() {
     setResumeReady(false);
     lastSavedProgress.current = 0;
 
-    const { data, error } = await supabase
-      .from('episodes')
-      .select('id, video_url, subtitle_url')
-      .eq('series_id', s.id)
-      .eq('episode_number', episodeNumber)
-      .single();
-
-    if (error) {
-      console.error('Episode loading error:', error);
+    let episodeMetadata:any;
+    try {
+      episodeMetadata = await apiRequest(`/series/${encodeURIComponent(s.id)}/episodes/${episodeNumber}/metadata`);
+    } catch (error) {
+      console.error('Episode metadata loading error:', error);
       setEpisodeLoading(false);
       setResumeReady(true);
       return;
     }
 
-    setCurrentEpisodeId(Number(data.id));
-    setCommentScope('series');
-    setCommentDraft('');
+    setCurrentEpisodeId(Number(episodeMetadata.id));
+    setCurrentEpisodePremium(Boolean(episodeMetadata.is_premium));
     setAudioTracks([]);
     setSelectedAudioLanguage('');
     setAudioMenuOpen(false);
-    setVideoUrl(data.video_url || '');
-    setSubtitleUrl(data.subtitle_url || '');
     try {
-      const trackResult = await apiRequest(`/episodes/${data.id}/audio-tracks`);
-      const tracks = Array.isArray(trackResult.audio_tracks) ? trackResult.audio_tracks : [];
+      const playback = await apiRequest(`/episodes/${episodeMetadata.id}/playback`);
+      setCurrentEpisodePremium(Boolean(playback.is_premium));
+      const tracks = Array.isArray(playback.audio_tracks) ? playback.audio_tracks : [];
       setAudioTracks(tracks);
       const preferred = tracks.find((track: any) => track.language_code === preferredAudioLanguage) || tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
-      if (preferred) {
-        setSelectedAudioLanguage(preferred.language_code);
-        setVideoUrl(preferred.video_url || data.video_url || '');
-        setSubtitleUrl(preferred.subtitle_url || data.subtitle_url || '');
-      }
-    } catch (trackError) {
-      console.warn('Audio tracks unavailable, using the default episode video.', trackError);
+      setVideoUrl(preferred?.video_url || playback.video_url || '');
+      setSubtitleUrl(preferred?.subtitle_url || playback.subtitle_url || '');
+      if (preferred) setSelectedAudioLanguage(preferred.language_code);
+    } catch (playbackError) {
+      console.error('Secure playback loading failed:', playbackError);
+      setVideoUrl('');
+      setSubtitleUrl('');
+      setEpisodeLoading(false);
+      setResumeReady(true);
+      return;
     }
-    await loadComments('series', s.id, Number(data.id));
+    await loadComments('series', s.id, Number(episodeMetadata.id));
 
     await loadWatchHistory(s.id, episodeNumber);
     setEpisodeLoading(false);
@@ -4120,15 +4136,6 @@ export default function App() {
             onChange={event => updateSeriesField('age_rating', event.target.value)}
             placeholder="16+"
           />
-
-          <label className="admin-checkbox-label">
-            <input
-              type="checkbox"
-              checked={seriesForm.is_premium}
-              onChange={event => updateSeriesField('is_premium', event.target.checked)}
-            />
-            Premium series
-          </label>
 
           <button
             className="primary wide"
@@ -6025,13 +6032,6 @@ export default function App() {
                         </div>
                       )}
 
-                      {s.premium && (
-                        <span className="premium-tag">
-                          <Crown size={11} />
-                          {t('premiumTag')}
-                        </span>
-                      )}
-
                       <button
                         className="save"
                         aria-label={
@@ -6142,7 +6142,7 @@ export default function App() {
                 </div>
 
                 <span>
-                  {selected.premium ? t('premiumSeries') : t('freePreview')}
+                  {currentEpisodePremium ? t('premiumSeries') : t('freePreview')}
                 </span>
               </div>
 
@@ -6246,7 +6246,7 @@ export default function App() {
               <button
                 className="primary wide"
                 onClick={() => {
-                  if (selected.premium) {
+                  if (currentEpisodePremium && String(selected?.status || '').trim().toLowerCase() !== 'testing') {
                     alert(t('premiumCheckout'));
                     return;
                   }
@@ -6269,7 +6269,7 @@ export default function App() {
                 }}
               >
                 <Play size={16} fill="currentColor" />
-                {selected.premium
+                {currentEpisodePremium
                   ? t('unlockEpisode')
                   : resumePosition > 0
                     ? t('continueWatching')
@@ -6279,7 +6279,7 @@ export default function App() {
               <div className="episode-list">
                 {Array.from({ length: selected.episodes }, (_, index) => (
                   <button
-                    className={episode === index + 1 ? 'ep-active' : ''}
+                    className={`${episode === index + 1 ? 'ep-active' : ''} ${premiumEpisodeNumbers.includes(index + 1) ? 'ep-premium' : ''}`}
                     key={index}
                     disabled={episodeLoading}
                     onClick={async () => {
@@ -6294,7 +6294,7 @@ export default function App() {
                         ) {
                           try {
                             const entitlement = await apiRequest('/premium/me');
-                            if (entitlement?.is_premium === false) {
+                            if (entitlement?.is_premium === false && !currentEpisodePremium && String(selected?.status || '').trim().toLowerCase() !== 'testing') {
                               if (!adsgramController.current && window.Adsgram?.init) {
                                 adsgramController.current = window.Adsgram.init({ blockId: 'int-67242' });
                               }
