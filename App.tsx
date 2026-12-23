@@ -1274,7 +1274,7 @@ function mapSeries(item: any): Series {
     rating: item.rating != null ? String(item.rating) : 'New',
     description: item.description || '',
     poster: item.poster_url || '',
-    premium: item.is_premium ?? false,
+    premium: false,
     audioLanguage: item.audio_language || 'Russian',
     subtitleLanguage: item.subtitle_language || 'English',
     releaseYear: item.release_year ?? null,
@@ -4129,15 +4129,6 @@ export default function App() {
             placeholder="16+"
           />
 
-          <label className="admin-checkbox-label">
-            <input
-              type="checkbox"
-              checked={seriesForm.is_premium}
-              onChange={event => updateSeriesField('is_premium', event.target.checked)}
-            />
-            Premium series
-          </label>
-
           <button
             className="primary wide"
             type="submit"
@@ -6031,13 +6022,6 @@ export default function App() {
                           <Play size={28} />
                           <span>MINIDRAMA</span>
                         </div>
-                      )}
-
-                      {s.premium && (
-                        <span className="premium-tag">
-                          <Crown size={11} />
-                          {t('premiumTag')}
-                        </span>
                       )}
 
                       <button
