@@ -30,6 +30,7 @@ type Episode = {
   video_url: string;
   subtitle_url?: string;
   duration_seconds?: number | null;
+  is_premium?: boolean;
 };
 
 type EpisodeForm = {
@@ -38,6 +39,7 @@ type EpisodeForm = {
   video_url: string;
   subtitle_url: string;
   duration_seconds: string;
+  is_premium: boolean;
 };
 
 type Props = {
@@ -52,7 +54,8 @@ const emptyForm: EpisodeForm = {
   title: '',
   video_url: '',
   subtitle_url: '',
-  duration_seconds: ''
+  duration_seconds: '',
+  is_premium: false
 };
 
 export default function AdminEpisodes({
@@ -224,7 +227,8 @@ export default function AdminEpisodes({
       duration_seconds:
         item.duration_seconds != null
           ? String(item.duration_seconds)
-          : ''
+          : '',
+      is_premium: Boolean(item.is_premium)
     });
 
     setVideoFile(null);
@@ -283,7 +287,8 @@ export default function AdminEpisodes({
           series_id: selectedSeriesId,
           episode_number: episodeNumber,
           file_name: videoFile.name,
-          content_type: contentType
+          content_type: contentType,
+          is_premium: form.is_premium
         })
       });
 
@@ -498,7 +503,8 @@ export default function AdminEpisodes({
       title: form.title.trim(),
       video_url: form.video_url.trim(),
       subtitle_url: form.subtitle_url.trim(),
-      duration_seconds: duration
+      duration_seconds: duration,
+      is_premium: form.is_premium
     };
 
     setLoading(true);
@@ -755,6 +761,15 @@ export default function AdminEpisodes({
                 placeholder="https://..."
               />
 
+              <label className="admin-checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={form.is_premium}
+                  onChange={event => updateField('is_premium', event.target.checked as any)}
+                />
+                Premium эпизод
+              </label>
+
               <label>{t('durationSeconds')}</label>
 
               <input
@@ -894,7 +909,7 @@ export default function AdminEpisodes({
 
                   <div>
                     <b>
-                      EP {item.episode_number}: {item.title}
+                      EP {item.episode_number}: {item.title} {item.is_premium ? '· PREMIUM' : ''}
                     </b>
 
                     <span>
