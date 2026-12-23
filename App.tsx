@@ -1319,6 +1319,7 @@ export default function App() {
   const [episode, setEpisode] = useState(1);
   const [currentEpisodeId, setCurrentEpisodeId] = useState<number | null>(null);
   const [currentEpisodePremium, setCurrentEpisodePremium] = useState(false);
+  const [premiumEpisodeNumbers, setPremiumEpisodeNumbers] = useState<number[]>([]);
   const [commentScope, setCommentScope] = useState<'series' | 'episode'>('series');
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
@@ -3790,8 +3791,15 @@ export default function App() {
 
   const open = async (s: Series, episodeNumber = 1) => {
     completedEpisodeForAd.current = false;
+    setPremiumEpisodeNumbers([]);
     setSelected(s);
     setEpisode(episodeNumber);
+    try {
+      const premiumStatus = await apiRequest(`/series/${encodeURIComponent(s.id)}/episodes/premium-status`);
+      setPremiumEpisodeNumbers(Array.isArray(premiumStatus.items) ? premiumStatus.items.filter((item: any) => item.is_premium).map((item: any) => Number(item.episode_number)) : []);
+    } catch (premiumListError) {
+      console.warn('Unable to load Premium episode markers:', premiumListError);
+    }
     setVideoUrl('');
     setSubtitleUrl('');
     setEpisodeLoading(true);
@@ -6271,7 +6279,7 @@ export default function App() {
               <div className="episode-list">
                 {Array.from({ length: selected.episodes }, (_, index) => (
                   <button
-                    className={episode === index + 1 ? 'ep-active' : ''}
+                    className={`${episode === index + 1 ? 'ep-active' : ''} ${premiumEpisodeNumbers.includes(index + 1) ? 'ep-premium' : ''}`}
                     key={index}
                     disabled={episodeLoading}
                     onClick={async () => {
