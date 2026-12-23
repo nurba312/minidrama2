@@ -3386,6 +3386,52 @@ def get_playback_payload(db, episode_id, authorization=""):
         tracks.append({**item, "video_url": resolve_playback_asset(db, item.get("video_url"), is_premium), "subtitle_url": resolve_playback_asset(db, item.get("subtitle_url"), is_premium) if item.get("subtitle_url") else ""})
     return {"ok": True, "episode_id": episode_id, "video_url": resolve_playback_asset(db, episode.get("video_url"), is_premium), "subtitle_url": resolve_playback_asset(db, episode.get("subtitle_url"), is_premium) if episode.get("subtitle_url") else "", "audio_tracks": tracks, "is_premium": is_premium}
 
+@app.get("/series/{series_id}/episodes/premium-status")
+def get_series_episode_premium_status(
+    series_id: UUID,
+    authorization: str = Header(default="")
+):
+    db = get_supabase()
+    try:
+        series_result = (
+            db.table("series")
+            .select("id, status, partner_id")
+            .eq("id", str(series_id))
+            .limit(1)
+            .execute()
+        )
+        if not series_result.data:
+            raise HTTPException(status_code=404, detail="Series not found")
+        series_record = series_result.data[0]
+        status = str(series_record.get("status") or "published").strip().lower()
+        if status in {"draft", "pending", "rejected", "archived"}:
+            raise HTTPException(status_code=404, detail="Series is not published")
+        if status == "testing":
+            require_testing_preview_access(db, series_record, authorization)
+        result = (
+            db.table("episodes")
+            .select("episode_number, is_premium")
+            .eq("series_id", str(series_id))
+            .order("episode_number")
+            .execute()
+        )
+        return {
+            "ok": True,
+            "items": [
+                {
+                    "episode_number": int(item["episode_number"]),
+                    "is_premium": bool(item.get("is_premium"))
+                }
+                for item in (result.data or [])
+            ]
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Series Premium episode status loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load episode Premium status")
+
+
 @app.get("/series/{series_id}/episodes/{episode_number}/metadata")
 def get_episode_metadata(
     series_id: UUID,
