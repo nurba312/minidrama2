@@ -195,7 +195,7 @@ export default function AdminEpisodes({
 
   const updateField = (
     field: keyof EpisodeForm,
-    value: string | boolean
+    value: string
   ) => {
     setForm(current => ({
       ...current,
@@ -766,7 +766,7 @@ export default function AdminEpisodes({
                 <input
                   type="checkbox"
                   checked={form.is_premium}
-                  onChange={event => updateField('is_premium', event.target.checked)}
+                  onChange={event => setForm(current => ({ ...current, is_premium: event.target.checked }))}
                 />
                 Premium эпизод
               </label>
