@@ -3411,7 +3411,7 @@ def get_episode_metadata(
             require_testing_preview_access(db, series_record, authorization)
         episode_result = (
             db.table("episodes")
-            .select("id")
+            .select("id, is_premium")
             .eq("series_id", str(series_id))
             .eq("episode_number", episode_number)
             .limit(1)
@@ -3419,7 +3419,7 @@ def get_episode_metadata(
         )
         if not episode_result.data:
             raise HTTPException(status_code=404, detail="Episode not found")
-        return {"ok": True, "id": episode_result.data[0]["id"]}
+        return {"ok": True, "id": episode_result.data[0]["id"], "is_premium": bool(episode_result.data[0].get("is_premium"))}
     except HTTPException:
         raise
     except Exception:
