@@ -5850,9 +5850,10 @@ export default function App() {
                       <article className="shelf-card" key={item.id} onClick={() => void open(item)}>
                         <div className="shelf-poster">
                           {item.poster ? <img src={item.poster} alt={item.title} /> : <div className="empty-poster"><Play size={22} /></div>}
+                          {item.premium && <span className="premium-poster-label">PREMIUM</span>}
                           <span className="shelf-rating">{popularSeriesCounts.find(count => count.series_id === item.id)?.play_count || 0} {appLanguage === 'ru' ? 'просм.' : appLanguage === 'ky' ? 'көрүү' : appLanguage === 'fr' ? 'vues' : appLanguage === 'es' ? 'vistas' : 'plays'}</span>
                         </div>
-                        <b>{item.title}</b>
+                        <b className="shelf-title">{item.title}{item.premium && <Crown className="premium-title-crown" size={14} aria-label="Premium" />}</b>
                         <span>{item.genre}</span>
                       </article>
                     ))}
@@ -5872,9 +5873,10 @@ export default function App() {
                       <article className="shelf-card" key={item.id} onClick={() => void open(item)}>
                         <div className="shelf-poster">
                           {item.poster ? <img src={item.poster} alt={item.title} /> : <div className="empty-poster"><Play size={22} /></div>}
+                          {item.premium && <span className="premium-poster-label">PREMIUM</span>}
                           <span className="shelf-rating">★ {item.rating}</span>
                         </div>
-                        <b>{item.title}</b>
+                        <b className="shelf-title">{item.title}{item.premium && <Crown className="premium-title-crown" size={14} aria-label="Premium" />}</b>
                         <span>{item.genre}</span>
                       </article>
                     ))}
@@ -5894,9 +5896,10 @@ export default function App() {
                       <article className="shelf-card" key={item.id} onClick={() => void open(item)}>
                         <div className="shelf-poster">
                           {item.poster ? <img src={item.poster} alt={item.title} /> : <div className="empty-poster"><Play size={22} /></div>}
+                          {item.premium && <span className="premium-poster-label">PREMIUM</span>}
                           {item.releaseYear && <span className="shelf-year">{item.releaseYear}</span>}
                         </div>
-                        <b>{item.title}</b>
+                        <b className="shelf-title">{item.title}{item.premium && <Crown className="premium-title-crown" size={14} aria-label="Premium" />}</b>
                         <span>{item.genre}</span>
                       </article>
                     ))}
@@ -6032,6 +6035,7 @@ export default function App() {
                         </div>
                       )}
 
+                      {s.premium && <span className="premium-poster-label">PREMIUM</span>}
                       <button
                         className="save"
                         aria-label={
@@ -6055,7 +6059,7 @@ export default function App() {
                     </div>
 
                     <div className="series-meta">
-                      <b>{s.title}</b>
+                      <b className="series-title">{s.title}{s.premium && <Crown className="premium-title-crown" size={14} aria-label="Premium" />}</b>
                       <span>
                         {s.genre}
                         {s.releaseYear ? ` · ${s.releaseYear}` : ''}
