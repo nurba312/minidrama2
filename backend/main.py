@@ -2979,7 +2979,9 @@ def create_episode(
     db = get_supabase()
     try:
         series_id = str(values["series_id"])
-        check_episode_series(db, series_id)
+        series_record = check_episode_series(db, series_id)
+        if bool(series_record.get("is_premium")):
+            validate_private_episode_media(values)
         existing = (
             db.table("episodes")
             .select("id")
@@ -3055,6 +3057,9 @@ def update_episode(
                 detail="Episode not found"
             )
         current = existing.data[0]
+        series_record = check_episode_series(db, str(current["series_id"]))
+        if bool(series_record.get("is_premium")):
+            validate_private_episode_media(values, require_video="video_url" in values)
         if "episode_number" in values:
             duplicate = (
                 db.table("episodes")
@@ -3173,6 +3178,40 @@ def validate_audio_track_values(values: dict):
     return values
 
 PREMIUM_STORAGE_BUCKET = "minidrama-premium"
+
+def validate_private_media_reference(value, field_name, allow_empty=False):
+    reference = str(value or "").strip()
+    if not reference and allow_empty:
+        return ""
+    prefix = f"storage://{PREMIUM_STORAGE_BUCKET}/"
+    if not reference.startswith(prefix):
+        raise HTTPException(
+            status_code=400,
+            detail=f"{field_name} must reference private Premium storage"
+        )
+    object_path = reference[len(prefix):]
+    if (
+        not object_path
+        or object_path.startswith("/")
+        or any(part in {"", ".", ".."} for part in object_path.split("/"))
+        or len(reference) > 2048
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid private {field_name} reference"
+        )
+    return reference
+
+def validate_private_episode_media(values, require_video=True):
+    if "video_url" in values or require_video:
+        values["video_url"] = validate_private_media_reference(
+            values.get("video_url"), "video_url"
+        )
+    if "subtitle_url" in values:
+        values["subtitle_url"] = validate_private_media_reference(
+            values.get("subtitle_url"), "subtitle_url", allow_empty=True
+        ) or None
+    return values
 SIGNED_PLAYBACK_URL_SECONDS = 300
 
 def ensure_premium_storage_bucket(db):
@@ -3413,6 +3452,10 @@ def save_episode_audio_track(
         )
         if not episode.data:
             raise HTTPException(status_code=404, detail="Episode not found")
+        series_record = check_episode_series(db, str(episode.data[0]["series_id"]))
+        if bool(series_record.get("is_premium")):
+            values["video_url"] = validate_private_media_reference(values["video_url"], "video_url")
+            values["subtitle_url"] = validate_private_media_reference(values.get("subtitle_url"), "subtitle_url", allow_empty=True) or None
         if values["is_default"]:
             db.table("episode_audio_tracks").update({"is_default": False}).eq("episode_id", episode_id).execute()
         existing = (
@@ -3612,6 +3655,7 @@ def create_partner_episode(
             raise HTTPException(status_code=404, detail="Partner series not found")
         if not values.get("title") or not values.get("video_url"):
             raise HTTPException(status_code=400, detail="Episode title and video URL are required")
+        validate_private_episode_media(values)
         duplicate = db.table("episodes").select("id").eq("series_id", series_id).eq("episode_number", values["episode_number"]).limit(1).execute()
         if duplicate.data:
             raise HTTPException(status_code=409, detail="This episode number already exists")
@@ -3653,6 +3697,7 @@ def update_partner_episode(
         values = validate_episode_values(request.dict(exclude_unset=True))
         if not values:
             raise HTTPException(status_code=400, detail="No changes provided")
+        validate_private_episode_media(values, require_video="video_url" in values)
         if "episode_number" in values:
             duplicate = db.table("episodes").select("id").eq("series_id", current["series_id"]).eq("episode_number", values["episode_number"]).neq("id", episode_id).limit(1).execute()
             if duplicate.data:
@@ -3723,6 +3768,8 @@ def save_partner_episode_audio_track(
         if not series.data:
             raise HTTPException(status_code=404, detail="Partner episode not found")
         values = validate_audio_track_values(request.dict())
+        values["video_url"] = validate_private_media_reference(values["video_url"], "video_url")
+        values["subtitle_url"] = validate_private_media_reference(values.get("subtitle_url"), "subtitle_url", allow_empty=True) or None
         if values["is_default"]:
             db.table("episode_audio_tracks").update({"is_default": False}).eq("episode_id", episode_id).execute()
         existing = db.table("episode_audio_tracks").select("id").eq("episode_id", episode_id).eq("language_code", values["language_code"]).limit(1).execute()
