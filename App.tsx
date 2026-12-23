@@ -1318,6 +1318,7 @@ export default function App() {
 
   const [episode, setEpisode] = useState(1);
   const [currentEpisodeId, setCurrentEpisodeId] = useState<number | null>(null);
+  const [currentEpisodePremium, setCurrentEpisodePremium] = useState(false);
   const [commentScope, setCommentScope] = useState<'series' | 'episode'>('series');
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
@@ -3761,6 +3762,7 @@ export default function App() {
     setAudioMenuOpen(false);
     try {
       const playback = await apiRequest(`/episodes/${episodeMetadata.id}/playback`);
+      setCurrentEpisodePremium(Boolean(playback.is_premium));
       const tracks = Array.isArray(playback.audio_tracks) ? playback.audio_tracks : [];
       setAudioTracks(tracks);
       const preferred = tracks.find((track: any) => track.language_code === preferredAudioLanguage) || tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
@@ -6145,7 +6147,7 @@ export default function App() {
                 </div>
 
                 <span>
-                  {selected.premium ? t('premiumSeries') : t('freePreview')}
+                  {currentEpisodePremium ? t('premiumSeries') : t('freePreview')}
                 </span>
               </div>
 
@@ -6249,7 +6251,7 @@ export default function App() {
               <button
                 className="primary wide"
                 onClick={() => {
-                  if (selected.premium) {
+                  if (currentEpisodePremium) {
                     alert(t('premiumCheckout'));
                     return;
                   }
@@ -6272,7 +6274,7 @@ export default function App() {
                 }}
               >
                 <Play size={16} fill="currentColor" />
-                {selected.premium
+                {currentEpisodePremium
                   ? t('unlockEpisode')
                   : resumePosition > 0
                     ? t('continueWatching')
