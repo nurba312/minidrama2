@@ -2908,7 +2908,7 @@ def validate_episode_values(values: dict):
 def check_episode_series(db, series_id: str):
     result = (
         db.table("series")
-        .select("id")
+        .select("id, is_premium")
         .eq("id", series_id)
         .limit(1)
         .execute()
@@ -2918,6 +2918,7 @@ def check_episode_series(db, series_id: str):
             status_code=404,
             detail="Series not found"
         )
+    return result.data[0]
 def sync_series_episodes_count(db, series_id: str):
     result = (
         db.table("episodes")
