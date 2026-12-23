@@ -3615,7 +3615,9 @@ def save_episode_audio_track(
         )
         if not episode.data:
             raise HTTPException(status_code=404, detail="Episode not found")
-        if bool(episode.data[0].get("is_premium")):
+        series_record = db.table("series").select("is_premium").eq("id", episode.data[0]["series_id"]).limit(1).execute()
+        media_requires_private = bool(episode.data[0].get("is_premium")) or bool(series_record.data and series_record.data[0].get("is_premium"))
+        if media_requires_private:
             ensure_premium_storage_bucket(db)
             values["video_url"] = validate_private_media_reference(values["video_url"], "video_url")
             values["subtitle_url"] = validate_private_media_reference(values.get("subtitle_url"), "subtitle_url", allow_empty=True) or None
