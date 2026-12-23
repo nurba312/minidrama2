@@ -2043,3 +2043,53 @@ nav button.nav-active {
   white-space: normal;
   max-width: 220px;
 }
+
+/* Episode manager: keep navigation accessible while the list scrolls */
+.admin-episodes-panel .admin-episodes-back-button {
+  top: calc(env(safe-area-inset-top) + 72px);
+  z-index: 130;
+}
+.admin-episodes-panel .admin-list-heading {
+  scroll-margin-top: 130px;
+}
+.admin-premium-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid rgba(214,166,66,.58);
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(214,166,66,.18), rgba(30,25,14,.92));
+  color: #E7BD62;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.admin-premium-action:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+.admin-premium-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid rgba(214,166,66,.42);
+  border-radius: 999px;
+  background: rgba(214,166,66,.10);
+  color: #E7BD62;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  .admin-episodes-panel .admin-episodes-back-button {
+    top: calc(env(safe-area-inset-top) + 64px);
+  }
+  .admin-premium-action {
+    padding: 7px 8px;
+    font-size: 10px;
+  }
+}
