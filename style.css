@@ -587,6 +587,23 @@ nav button.nav-active {
   color: #FFFFFF;
   border-color: var(--accent);
 }
+.episode-list button.ep-premium {
+  border: 2px solid #D6A642;
+  color: #E7BD62;
+  background: linear-gradient(145deg, rgba(214,166,66,.13), rgba(23,23,28,.96));
+  box-shadow: inset 0 0 0 1px rgba(214,166,66,.12), 0 0 10px rgba(214,166,66,.10);
+}
+.episode-list button.ep-premium.ep-active {
+  border-color: #F0C96B;
+  color: #FFF3CC;
+  background: linear-gradient(145deg, #A00010, #65000A);
+  box-shadow: inset 0 0 0 1px #F0C96B, 0 0 14px rgba(214,166,66,.22);
+}
+.episode-list button.ep-premium::after {
+  content: ' ♛';
+  color: #E7BD62;
+  font-size: 10px;
+}
 /* TABLET AND DESKTOP */
 @media (min-width: 600px) {
   .grid {
