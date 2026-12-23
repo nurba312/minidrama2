@@ -3538,15 +3538,15 @@ def save_episode_audio_track(
     try:
         episode = (
             db.table("episodes")
-            .select("id, series_id, episode_number")
+            .select("id, series_id, episode_number, is_premium")
             .eq("id", episode_id)
             .limit(1)
             .execute()
         )
         if not episode.data:
             raise HTTPException(status_code=404, detail="Episode not found")
-        series_record = check_episode_series(db, str(episode.data[0]["series_id"]))
-        if bool(series_record.get("is_premium")):
+        if bool(episode.data[0].get("is_premium")):
+            ensure_premium_storage_bucket(db)
             values["video_url"] = validate_private_media_reference(values["video_url"], "video_url")
             values["subtitle_url"] = validate_private_media_reference(values.get("subtitle_url"), "subtitle_url", allow_empty=True) or None
         if values["is_default"]:
