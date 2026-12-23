@@ -80,6 +80,7 @@ export default function AdminEpisodes({
   const [uploading, setUploading] = useState(false);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [premiumUpdatingId, setPremiumUpdatingId] = useState<number | null>(null);
   const [trackEpisodeId, setTrackEpisodeId] = useState<number | null>(null);
   const [trackLanguage, setTrackLanguage] = useState('en');
   const [trackFile, setTrackFile] = useState<File | null>(null);
@@ -552,6 +553,30 @@ export default function AdminEpisodes({
     }
   };
 
+  const makeEpisodePremium = async (item: Episode) => {
+    if (item.is_premium || premiumUpdatingId !== null) return;
+    const confirmed = window.confirm(
+      `Сделать эпизод ${item.episode_number} Premium? Видео и дополнительные аудиодорожки будут перенесены в приватное хранилище.`
+    );
+    if (!confirmed) return;
+
+    setPremiumUpdatingId(item.id);
+    setError('');
+    setMessage('');
+    try {
+      await apiRequest(`/admin/episodes/${item.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ is_premium: true })
+      });
+      setMessage(`Эпизод ${item.episode_number} теперь Premium.`);
+      await loadEpisodes(selectedSeriesId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось сделать эпизод Premium.');
+    } finally {
+      setPremiumUpdatingId(null);
+    }
+  };
+
   const deleteEpisode = async (item: Episode) => {
     if (!isOwner) return;
 
@@ -589,9 +614,9 @@ export default function AdminEpisodes({
   };
 
   return (
-    <section className="profile admin-panel">
+    <section className="profile admin-panel admin-episodes-panel">
       <button
-        className="icon-btn"
+        className="icon-btn admin-back-button admin-episodes-back-button"
         onClick={onBack}
       >
         <ArrowLeft size={18} />
@@ -966,6 +991,24 @@ export default function AdminEpisodes({
                   >
                     <Edit3 size={17} />
                   </button>
+                  {!item.is_premium && (
+                    <button
+                      type="button"
+                      className="admin-premium-action"
+                      aria-label={`Make episode ${item.episode_number} Premium`}
+                      title="Сделать Premium"
+                      disabled={premiumUpdatingId !== null}
+                      onClick={() => void makeEpisodePremium(item)}
+                    >
+                      {premiumUpdatingId === item.id
+                        ? <RefreshCw size={16} />
+                        : <ShieldCheck size={16} />}
+                      <span>Premium</span>
+                    </button>
+                  )}
+                  {item.is_premium && (
+                    <span className="admin-premium-status">♛ Premium</span>
+                  )}
 
                   {isOwner && (
                     <button
