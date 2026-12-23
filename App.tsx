@@ -3814,6 +3814,7 @@ export default function App() {
     setAudioMenuOpen(false);
     try {
       const playback = await apiRequest(`/episodes/${episodeMetadata.id}/playback`);
+      setCurrentEpisodePremium(Boolean(playback.is_premium));
       const tracks = Array.isArray(playback.audio_tracks) ? playback.audio_tracks : [];
       setAudioTracks(tracks);
       const preferred = tracks.find((track: any) => track.language_code === preferredAudioLanguage) || tracks.find((track: any) => track.is_default) || tracks.find((track: any) => track.language_code === 'ru') || tracks[0];
