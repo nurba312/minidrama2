@@ -2401,6 +2401,26 @@ def update_series(
         )
     db = get_supabase()
     try:
+        existing = db.table("series").select("id, is_premium").eq("id", str(series_id)).limit(1).execute()
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Series not found")
+        was_premium = bool(existing.data[0].get("is_premium"))
+        will_be_premium = bool(values.get("is_premium", was_premium))
+        if will_be_premium and not was_premium:
+            episode_rows = db.table("episodes").select("id, video_url, subtitle_url").eq("series_id", str(series_id)).execute()
+            for episode_row in episode_rows.data or []:
+                private_values = {
+                    "video_url": copy_public_media_to_private(db, episode_row.get("video_url"), "video_url"),
+                    "subtitle_url": copy_public_media_to_private(db, episode_row.get("subtitle_url"), "subtitle_url") if episode_row.get("subtitle_url") else None,
+                }
+                db.table("episodes").update(private_values).eq("id", episode_row["id"]).execute()
+                track_rows = db.table("episode_audio_tracks").select("id, video_url, subtitle_url").eq("episode_id", episode_row["id"]).execute()
+                for track_row in track_rows.data or []:
+                    track_values = {
+                        "video_url": copy_public_media_to_private(db, track_row.get("video_url"), "audio track video"),
+                        "subtitle_url": copy_public_media_to_private(db, track_row.get("subtitle_url"), "audio track subtitle") if track_row.get("subtitle_url") else None,
+                    }
+                    db.table("episode_audio_tracks").update(track_values).eq("id", track_row["id"]).execute()
         result = (
             db.table("series")
             .update(values)
@@ -2408,10 +2428,7 @@ def update_series(
             .execute()
         )
         if not result.data:
-            raise HTTPException(
-                status_code=404,
-                detail="Series not found"
-            )
+            raise HTTPException(status_code=404, detail="Series not found")
         updated = result.data[0]
         db.table("admin_audit_logs").insert({
             "actor_telegram_id": admin["id"],
@@ -2983,7 +3000,8 @@ def create_episode(
     try:
         series_id = str(values["series_id"])
         series_record = check_episode_series(db, series_id)
-        if bool(values.get("is_premium")):
+        episode_requires_premium = bool(values.get("is_premium")) or bool(series_record.get("is_premium"))
+        if episode_requires_premium:
             ensure_premium_storage_bucket(db)
             validate_private_episode_media(values)
         existing = (
@@ -3063,8 +3081,10 @@ def update_episode(
         current = existing.data[0]
         series_record = check_episode_series(db, str(current["series_id"]))
         target_is_premium = bool(values.get("is_premium", current.get("is_premium", False)))
+        series_is_premium = bool(series_record.get("is_premium"))
+        media_requires_private = target_is_premium or series_is_premium
         was_premium = bool(current.get("is_premium", False))
-        if target_is_premium and not was_premium:
+        if media_requires_private and (not was_premium or not str(current.get("video_url") or "").startswith(f"storage://{PREMIUM_STORAGE_BUCKET}/")):
             ensure_premium_storage_bucket(db)
             values["video_url"] = copy_public_media_to_private(db, values.get("video_url", current.get("video_url")), "video_url")
             subtitle_value = values.get("subtitle_url", current.get("subtitle_url"))
@@ -3076,7 +3096,7 @@ def update_episode(
                 if track.get("subtitle_url"):
                     track_update["subtitle_url"] = copy_public_media_to_private(db, track["subtitle_url"], "audio track subtitle")
                 db.table("episode_audio_tracks").update(track_update).eq("id", track["id"]).execute()
-        elif target_is_premium:
+        elif media_requires_private:
             validate_private_episode_media(values, require_video="video_url" in values)
         if "episode_number" in values:
             duplicate = (
@@ -3371,7 +3391,7 @@ def get_playback_payload(db, episode_id, authorization=""):
     if series_status == "testing":
         require_testing_preview_access(db, series_record, authorization)
         has_testing_preview_access = True
-    is_premium = bool(episode.get("is_premium"))
+    is_premium = bool(episode.get("is_premium")) or bool(series_record.get("is_premium"))
     if is_premium and not has_testing_preview_access:
         if not authorization.startswith("tma "):
             raise HTTPException(status_code=401, detail="Telegram authorization required")
@@ -3420,7 +3440,7 @@ def get_series_episode_premium_status(
             "items": [
                 {
                     "episode_number": int(item["episode_number"]),
-                    "is_premium": bool(item.get("is_premium"))
+                    "is_premium": series_is_premium or bool(item.get("is_premium"))
                 }
                 for item in (result.data or [])
             ]
@@ -3455,6 +3475,8 @@ def get_episode_metadata(
             raise HTTPException(status_code=404, detail="Series is not published")
         if status == "testing":
             require_testing_preview_access(db, series_record, authorization)
+        series_premium_result = db.table("series").select("is_premium").eq("id", str(series_id)).limit(1).execute()
+        series_is_premium = bool(series_premium_result.data and series_premium_result.data[0].get("is_premium"))
         episode_result = (
             db.table("episodes")
             .select("id, is_premium")
@@ -3465,7 +3487,9 @@ def get_episode_metadata(
         )
         if not episode_result.data:
             raise HTTPException(status_code=404, detail="Episode not found")
-        return {"ok": True, "id": episode_result.data[0]["id"], "is_premium": bool(episode_result.data[0].get("is_premium"))}
+        series_premium_result = db.table("series").select("is_premium").eq("id", str(series_id)).limit(1).execute()
+        series_is_premium = bool(series_premium_result.data and series_premium_result.data[0].get("is_premium"))
+        return {"ok": True, "id": episode_result.data[0]["id"], "is_premium": series_is_premium or bool(episode_result.data[0].get("is_premium"))}
     except HTTPException:
         raise
     except Exception:
@@ -3700,11 +3724,11 @@ def create_upload_signature(
         )
     db = get_supabase()
     try:
-        series_result = db.table("series").select("id").eq("id", str(request.series_id)).limit(1).execute()
+        series_result = db.table("series").select("id, is_premium").eq("id", str(request.series_id)).limit(1).execute()
         if not series_result.data:
             raise HTTPException(status_code=404, detail="Series not found")
         target_bucket = STORAGE_BUCKET
-        if request.is_premium:
+        if request.is_premium or bool(series_result.data[0].get("is_premium")):
             ensure_premium_storage_bucket(db)
             target_bucket = PREMIUM_STORAGE_BUCKET
         object_name = (
