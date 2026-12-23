@@ -3415,7 +3415,7 @@ def get_series_episode_premium_status(
     try:
         series_result = (
             db.table("series")
-            .select("id, status, partner_id")
+            .select("id, status, partner_id, is_premium")
             .eq("id", str(series_id))
             .limit(1)
             .execute()
@@ -3423,6 +3423,7 @@ def get_series_episode_premium_status(
         if not series_result.data:
             raise HTTPException(status_code=404, detail="Series not found")
         series_record = series_result.data[0]
+        series_is_premium = bool(series_record.get("is_premium"))
         status = str(series_record.get("status") or "published").strip().lower()
         if status in {"draft", "pending", "rejected", "archived"}:
             raise HTTPException(status_code=404, detail="Series is not published")
@@ -3487,8 +3488,6 @@ def get_episode_metadata(
         )
         if not episode_result.data:
             raise HTTPException(status_code=404, detail="Episode not found")
-        series_premium_result = db.table("series").select("is_premium").eq("id", str(series_id)).limit(1).execute()
-        series_is_premium = bool(series_premium_result.data and series_premium_result.data[0].get("is_premium"))
         return {"ok": True, "id": episode_result.data[0]["id"], "is_premium": series_is_premium or bool(episode_result.data[0].get("is_premium"))}
     except HTTPException:
         raise
