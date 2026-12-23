@@ -52,7 +52,7 @@ declare global {
   }
 }
 
-const API_URL = 'https://minidrama2-1yfr.vercel.app';
+const API_URL = (import.meta.env.VITE_API_URL || 'https://minidrama2-1yfr.vercel.app').replace(/\/$/, '');
 
 type AppLanguage = 'ky' | 'ru' | 'en' | 'fr' | 'es';
 
