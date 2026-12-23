@@ -195,7 +195,7 @@ export default function AdminEpisodes({
 
   const updateField = (
     field: keyof EpisodeForm,
-    value: string
+    value: string | boolean
   ) => {
     setForm(current => ({
       ...current,
@@ -381,7 +381,8 @@ export default function AdminEpisodes({
           series_id:selectedSeriesId,
           episode_number:episode.episode_number,
           file_name:trackFile.name,
-          content_type:contentType
+          content_type:contentType,
+          is_premium:Boolean(episode.is_premium)
         })
       });
       const {error:uploadError} = await supabase.storage.from(signed.bucket).uploadToSignedUrl(
@@ -765,7 +766,7 @@ export default function AdminEpisodes({
                 <input
                   type="checkbox"
                   checked={form.is_premium}
-                  onChange={event => updateField('is_premium', event.target.checked as any)}
+                  onChange={event => updateField('is_premium', event.target.checked)}
                 />
                 Premium эпизод
               </label>
