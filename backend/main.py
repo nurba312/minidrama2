@@ -3216,12 +3216,39 @@ def validate_private_episode_media(values, require_video=True):
 SIGNED_PLAYBACK_URL_SECONDS = 300
 
 def ensure_premium_storage_bucket(db):
+    # Supabase Free currently has a 50 MB global upload limit.
+    bucket_file_size_limit = 50 * 1024 * 1024
     try:
-        db.storage.create_bucket(PREMIUM_STORAGE_BUCKET, options={"public": False, "allowed_mime_types": ["video/mp4", "video/quicktime", "video/x-m4v", "video/webm", "text/vtt"], "file_size_limit": 524288000})
+        db.storage.create_bucket(
+            PREMIUM_STORAGE_BUCKET,
+            options={
+                "public": False,
+                "allowed_mime_types": [
+                    "video/mp4",
+                    "video/quicktime",
+                    "video/x-m4v",
+                    "video/webm",
+                    "text/vtt",
+                ],
+                "file_size_limit": bucket_file_size_limit,
+            },
+        )
     except Exception as exc:
         message = str(exc).lower()
         if "exist" not in message and "duplicate" not in message:
             raise
+
+    # Never issue signed uploads unless the bucket is confirmed private.
+    bucket = db.storage.get_bucket(PREMIUM_STORAGE_BUCKET)
+    is_public = (
+        bucket.get("public")
+        if isinstance(bucket, dict)
+        else getattr(bucket, "public", None)
+    )
+    if is_public is not False:
+        raise RuntimeError(
+            f"Storage bucket {PREMIUM_STORAGE_BUCKET} must exist and be private"
+        )
 
 def resolve_playback_asset(db, raw_value, is_premium):
     value = str(raw_value or "").strip()
