@@ -93,7 +93,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Көрүүнү улантууга шыктандырган окуялар.', heroDescription: 'Дүйнө жүзүндөгү кыска драмаларды көрүңүз.',
     startWatching: 'Көрө баштоо', removeFavorite: 'Тандалгандардан алып салуу',
     saveFavorite: 'Тандалгандарга кошуу', audio: 'Үн', subtitles: 'Субтитрлер',
-    episode: 'Эпизод', freePreview: 'Акысыз көрүү', premiumSeries: 'Премиум сериал',
+    episode: 'Эпизод', freePreview: 'Акысыз көрүү', premiumSeries: 'Премиум эпизод',
     loadingEpisode: 'Эпизод жүктөлүүдө...', unlockEpisode: 'Эпизодду ачуу',
     continueWatching: 'Көрүүнү улантуу', playEpisode: 'Эпизодду ойнотуу',
     maintenance: 'Техникалык тейлөө', backLater: 'Сураныч, кийинчерээк келиңиз. Түшүнгөнүңүз үчүн рахмат.'
@@ -126,7 +126,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Истории, от которых невозможно оторваться.', heroDescription: 'Откройте короткие драмы со всего мира.',
     startWatching: 'Начать просмотр', removeFavorite: 'Убрать из избранного',
     saveFavorite: 'Добавить в избранное', audio: 'Озвучка', subtitles: 'Субтитры',
-    episode: 'Эпизод', freePreview: 'Бесплатный просмотр', premiumSeries: 'Премиум-сериал',
+    episode: 'Эпизод', freePreview: 'Бесплатный просмотр', premiumSeries: 'Премиум-эпизод',
     loadingEpisode: 'Загрузка эпизода...', unlockEpisode: 'Открыть эпизод',
     continueWatching: 'Продолжить просмотр', playEpisode: 'Смотреть эпизод',
     maintenance: 'Техническое обслуживание', backLater: 'Пожалуйста, вернитесь позже. Спасибо за понимание.'
@@ -159,7 +159,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Stories that keep you watching.', heroDescription: 'Discover bite-sized dramas from around the world.',
     startWatching: 'Start watching', removeFavorite: 'Remove from favorites',
     saveFavorite: 'Save to favorites', audio: 'Audio', subtitles: 'Subtitles',
-    episode: 'Episode', freePreview: 'Free preview', premiumSeries: 'Premium series',
+    episode: 'Episode', freePreview: 'Free preview', premiumSeries: 'Premium episode',
     loadingEpisode: 'Loading episode...', unlockEpisode: 'Unlock episode',
     continueWatching: 'Continue watching', playEpisode: 'Play episode',
     maintenance: 'Under maintenance', backLater: 'Please come back later. Thank you for understanding.'
@@ -192,7 +192,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Des histoires captivantes.', heroDescription: 'Découvrez des mini-dramas du monde entier.',
     startWatching: 'Regarder', removeFavorite: 'Retirer des favoris',
     saveFavorite: 'Ajouter aux favoris', audio: 'Audio', subtitles: 'Sous-titres',
-    episode: 'Épisode', freePreview: 'Aperçu gratuit', premiumSeries: 'Série Premium',
+    episode: 'Épisode', freePreview: 'Aperçu gratuit', premiumSeries: 'Épisode Premium',
     loadingEpisode: 'Chargement de l’épisode...', unlockEpisode: 'Débloquer l’épisode',
     continueWatching: 'Continuer', playEpisode: 'Lire l’épisode',
     maintenance: 'Maintenance', backLater: 'Veuillez revenir plus tard. Merci de votre compréhension.'
@@ -225,7 +225,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Historias que te atrapan.', heroDescription: 'Descubre minidramas de todo el mundo.',
     startWatching: 'Ver ahora', removeFavorite: 'Quitar de favoritos',
     saveFavorite: 'Guardar en favoritos', audio: 'Audio', subtitles: 'Subtítulos',
-    episode: 'Episodio', freePreview: 'Vista previa gratis', premiumSeries: 'Serie Premium',
+    episode: 'Episodio', freePreview: 'Vista previa gratis', premiumSeries: 'Episodio Premium',
     loadingEpisode: 'Cargando episodio...', unlockEpisode: 'Desbloquear episodio',
     continueWatching: 'Seguir viendo', playEpisode: 'Reproducir episodio',
     maintenance: 'Mantenimiento', backLater: 'Vuelve más tarde. Gracias por tu comprensión.'
@@ -1274,7 +1274,7 @@ function mapSeries(item: any): Series {
     rating: item.rating != null ? String(item.rating) : 'New',
     description: item.description || '',
     poster: item.poster_url || '',
-    premium: false,
+    premium: Boolean(item.is_premium),
     audioLanguage: item.audio_language || 'Russian',
     subtitleLanguage: item.subtitle_language || 'English',
     releaseYear: item.release_year ?? null,
@@ -6238,7 +6238,7 @@ export default function App() {
               <button
                 className="primary wide"
                 onClick={() => {
-                  if (currentEpisodePremium) {
+                  if (currentEpisodePremium && String(selected?.status || '').trim().toLowerCase() !== 'testing') {
                     alert(t('premiumCheckout'));
                     return;
                   }
@@ -6286,7 +6286,7 @@ export default function App() {
                         ) {
                           try {
                             const entitlement = await apiRequest('/premium/me');
-                            if (entitlement?.is_premium === false) {
+                            if (entitlement?.is_premium === false && !currentEpisodePremium && String(selected?.status || '').trim().toLowerCase() !== 'testing') {
                               if (!adsgramController.current && window.Adsgram?.init) {
                                 adsgramController.current = window.Adsgram.init({ blockId: 'int-67242' });
                               }
