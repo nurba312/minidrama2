@@ -3755,6 +3755,7 @@ export default function App() {
 
     setEpisode(episodeNumber);
     setCurrentEpisodeId(Number(episodeMetadata.id));
+    setCurrentEpisodePremium(Boolean(episodeMetadata.is_premium));
     setCommentScope('series');
     setCommentDraft('');
     setAudioTracks([]);
@@ -3809,6 +3810,7 @@ export default function App() {
     }
 
     setCurrentEpisodeId(Number(episodeMetadata.id));
+    setCurrentEpisodePremium(Boolean(episodeMetadata.is_premium));
     setAudioTracks([]);
     setSelectedAudioLanguage('');
     setAudioMenuOpen(false);
