@@ -762,14 +762,33 @@ export default function AdminEpisodes({
                 placeholder="https://..."
               />
 
-              <label className="admin-checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={form.is_premium}
-                  onChange={event => setForm(current => ({ ...current, is_premium: event.target.checked }))}
-                />
-                Premium эпизод
-              </label>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  padding: '14px 16px',
+                  margin: '14px 0',
+                  border: '1px solid rgba(255,255,255,0.18)',
+                  borderRadius: 12,
+                  background: form.is_premium ? 'rgba(160,0,16,0.16)' : 'rgba(255,255,255,0.04)'
+                }}
+              >
+                <div>
+                  <strong style={{ display: 'block', color: '#fff' }}>Premium эпизод</strong>
+                  <small style={{ color: '#aaa' }}>Требуется активная Premium-подписка</small>
+                </div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#fff', fontWeight: 600 }}>
+                  <input
+                    type="checkbox"
+                    checked={form.is_premium}
+                    onChange={event => setForm(current => ({ ...current, is_premium: event.target.checked }))}
+                    style={{ width: 22, height: 22, accentColor: '#a00010' }}
+                  />
+                  {form.is_premium ? 'Включён' : 'Выключен'}
+                </label>
+              </div>
 
               <label>{t('durationSeconds')}</label>
 
