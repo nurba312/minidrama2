@@ -2093,3 +2093,44 @@ nav button.nav-active {
     font-size: 10px;
   }
 }
+
+
+/* Premium series markers */
+.premium-title-crown {
+  display: inline-block;
+  margin-left: 6px;
+  color: #E7BD62;
+  vertical-align: -2px;
+  fill: rgba(231,189,98,.16);
+  flex: 0 0 auto;
+}
+.series-title,
+.shelf-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+.premium-poster-label {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  min-height: 21px;
+  padding: 4px 7px;
+  border: 1px solid rgba(231,189,98,.8);
+  border-radius: 6px;
+  background: rgba(12,12,15,.9);
+  color: #F1CF7D;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgba(0,0,0,.35);
+  pointer-events: none;
+}
+.shelf-poster,
+.poster {
+  position: relative;
+}
