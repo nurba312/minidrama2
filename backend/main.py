@@ -8,7 +8,7 @@ import urllib.request
 import urllib.error
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlparse, unquote
 from fastapi import FastAPI, Header, HTTPException, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -2859,12 +2859,14 @@ class EpisodeCreateRequest(BaseModel):
     video_url: str
     subtitle_url: str = ""
     duration_seconds: int | None = None
+    is_premium: bool = False
 class EpisodeUpdateRequest(BaseModel):
     episode_number: int | None = None
     title: str | None = None
     video_url: str | None = None
     subtitle_url: str | None = None
     duration_seconds: int | None = None
+    is_premium: bool | None = None
 def validate_episode_values(values: dict):
     if "episode_number" in values:
         number = values["episode_number"]
@@ -2981,7 +2983,8 @@ def create_episode(
     try:
         series_id = str(values["series_id"])
         series_record = check_episode_series(db, series_id)
-        if bool(series_record.get("is_premium")):
+        if bool(values.get("is_premium")):
+            ensure_premium_storage_bucket(db)
             validate_private_episode_media(values)
         existing = (
             db.table("episodes")
@@ -3059,7 +3062,21 @@ def update_episode(
             )
         current = existing.data[0]
         series_record = check_episode_series(db, str(current["series_id"]))
-        if bool(series_record.get("is_premium")):
+        target_is_premium = bool(values.get("is_premium", current.get("is_premium", False)))
+        was_premium = bool(current.get("is_premium", False))
+        if target_is_premium and not was_premium:
+            ensure_premium_storage_bucket(db)
+            values["video_url"] = copy_public_media_to_private(db, values.get("video_url", current.get("video_url")), "video_url")
+            subtitle_value = values.get("subtitle_url", current.get("subtitle_url"))
+            if subtitle_value:
+                values["subtitle_url"] = copy_public_media_to_private(db, subtitle_value, "subtitle_url")
+            track_result = db.table("episode_audio_tracks").select("id, video_url, subtitle_url").eq("episode_id", episode_id).execute()
+            for track in track_result.data or []:
+                track_update = {"video_url": copy_public_media_to_private(db, track.get("video_url"), "audio track video")}
+                if track.get("subtitle_url"):
+                    track_update["subtitle_url"] = copy_public_media_to_private(db, track["subtitle_url"], "audio track subtitle")
+                db.table("episode_audio_tracks").update(track_update).eq("id", track["id"]).execute()
+        elif target_is_premium:
             validate_private_episode_media(values, require_video="video_url" in values)
         if "episode_number" in values:
             duplicate = (
@@ -3250,6 +3267,54 @@ def ensure_premium_storage_bucket(db):
             f"Storage bucket {PREMIUM_STORAGE_BUCKET} must exist and be private"
         )
 
+
+
+def copy_public_media_to_private(db, raw_url, field_name):
+    """Copy an existing public MiniDrama asset into the private Premium bucket."""
+    value = str(raw_url or "").strip()
+    prefix = f"storage://{PREMIUM_STORAGE_BUCKET}/"
+    if value.startswith(prefix):
+        return validate_private_media_reference(value, field_name)
+    parsed = urlparse(value)
+    expected_hosts = {urlparse(SUPABASE_URL).netloc, urlparse(SUPABASE_URL.replace(".supabase.co", ".storage.supabase.co")).netloc}
+    marker = "/storage/v1/object/public/"
+    if parsed.scheme != "https" or parsed.netloc not in expected_hosts or marker not in parsed.path:
+        raise HTTPException(status_code=400, detail=f"{field_name} must be an existing MiniDrama public Storage URL; re-upload external media first")
+    bucket_and_path = parsed.path.split(marker, 1)[1]
+    source_bucket, separator, encoded_path = bucket_and_path.partition("/")
+    if not separator or source_bucket != STORAGE_BUCKET:
+        raise HTTPException(status_code=400, detail=f"{field_name} is not stored in the public MiniDrama bucket")
+    source_path = unquote(encoded_path)
+    if not source_path or any(part in {"", ".", ".."} for part in source_path.split("/")):
+        raise HTTPException(status_code=400, detail=f"Invalid {field_name} storage path")
+    ensure_premium_storage_bucket(db)
+    destination_path = f"premium-migrated/{uuid4().hex}/{os.path.basename(source_path)}"
+    endpoint = SUPABASE_URL.rstrip("/") + "/storage/v1/object/copy"
+    payload = {
+        "bucketId": STORAGE_BUCKET,
+        "sourceKey": source_path,
+        "destinationBucket": PREMIUM_STORAGE_BUCKET,
+        "destinationKey": destination_path,
+    }
+    request = urllib.request.Request(
+        endpoint,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_SERVICE_ROLE_KEY,
+            "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            if response.status not in (200, 201):
+                raise RuntimeError("Storage copy did not succeed")
+    except Exception:
+        logger.exception("Premium media copy failed for %s", field_name)
+        raise HTTPException(status_code=502, detail=f"Unable to move {field_name} into private storage")
+    return f"storage://{PREMIUM_STORAGE_BUCKET}/{destination_path}"
+
 def resolve_playback_asset(db, raw_value, is_premium):
     value = str(raw_value or "").strip()
     if not value:
@@ -3291,7 +3356,7 @@ def require_testing_preview_access(db, series_record, authorization):
 
 
 def get_playback_payload(db, episode_id, authorization=""):
-    episode_result = db.table("episodes").select("id, series_id, video_url, subtitle_url").eq("id", episode_id).limit(1).execute()
+    episode_result = db.table("episodes").select("id, series_id, video_url, subtitle_url, is_premium").eq("id", episode_id).limit(1).execute()
     if not episode_result.data:
         raise HTTPException(status_code=404, detail="Episode not found")
     episode = episode_result.data[0]
@@ -3306,7 +3371,7 @@ def get_playback_payload(db, episode_id, authorization=""):
     if series_status == "testing":
         require_testing_preview_access(db, series_record, authorization)
         has_testing_preview_access = True
-    is_premium = bool(series_record.get("is_premium"))
+    is_premium = bool(episode.get("is_premium"))
     if is_premium and not has_testing_preview_access:
         if not authorization.startswith("tma "):
             raise HTTPException(status_code=401, detail="Telegram authorization required")
@@ -3552,6 +3617,7 @@ class UploadSignRequest(BaseModel):
     episode_number: int
     file_name: str
     content_type: str
+    is_premium: bool = False
 @app.post("/admin/uploads/sign")
 def create_upload_signature(
     request: UploadSignRequest,
@@ -3588,11 +3654,11 @@ def create_upload_signature(
         )
     db = get_supabase()
     try:
-        series_result = db.table("series").select("id, is_premium").eq("id", str(request.series_id)).limit(1).execute()
+        series_result = db.table("series").select("id").eq("id", str(request.series_id)).limit(1).execute()
         if not series_result.data:
             raise HTTPException(status_code=404, detail="Series not found")
         target_bucket = STORAGE_BUCKET
-        if bool(series_result.data[0].get("is_premium")):
+        if request.is_premium:
             ensure_premium_storage_bucket(db)
             target_bucket = PREMIUM_STORAGE_BUCKET
         object_name = (
