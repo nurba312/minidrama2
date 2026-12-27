@@ -30,6 +30,7 @@ type Episode = {
   video_url: string;
   subtitle_url?: string;
   duration_seconds?: number | null;
+  is_premium?: boolean;
 };
 
 type EpisodeForm = {
@@ -38,6 +39,7 @@ type EpisodeForm = {
   video_url: string;
   subtitle_url: string;
   duration_seconds: string;
+  is_premium: boolean;
 };
 
 type Props = {
@@ -52,7 +54,8 @@ const emptyForm: EpisodeForm = {
   title: '',
   video_url: '',
   subtitle_url: '',
-  duration_seconds: ''
+  duration_seconds: '',
+  is_premium: false
 };
 
 export default function AdminEpisodes({
@@ -77,6 +80,7 @@ export default function AdminEpisodes({
   const [uploading, setUploading] = useState(false);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [premiumUpdatingId, setPremiumUpdatingId] = useState<number | null>(null);
   const [trackEpisodeId, setTrackEpisodeId] = useState<number | null>(null);
   const [trackLanguage, setTrackLanguage] = useState('en');
   const [trackFile, setTrackFile] = useState<File | null>(null);
@@ -224,7 +228,8 @@ export default function AdminEpisodes({
       duration_seconds:
         item.duration_seconds != null
           ? String(item.duration_seconds)
-          : ''
+          : '',
+      is_premium: Boolean(item.is_premium)
     });
 
     setVideoFile(null);
@@ -283,7 +288,8 @@ export default function AdminEpisodes({
           series_id: selectedSeriesId,
           episode_number: episodeNumber,
           file_name: videoFile.name,
-          content_type: contentType
+          content_type: contentType,
+          is_premium: form.is_premium
         })
       });
 
@@ -309,17 +315,13 @@ export default function AdminEpisodes({
         throw uploadError;
       }
 
-      const { data } = supabase.storage
-        .from(signed.bucket)
-        .getPublicUrl(signed.path);
-
-      if (!data?.publicUrl) {
-        throw new Error(
-          'Video uploaded, but its public URL could not be created.'
-        );
+      let savedVideoUrl = signed.storage_ref || '';
+      if (!signed.is_private) {
+        const { data } = supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
+        savedVideoUrl = data?.publicUrl || '';
       }
-
-      updateField('video_url', data.publicUrl);
+      if (!savedVideoUrl) throw new Error('Uploaded video reference could not be prepared.');
+      updateField('video_url', savedVideoUrl);
       setVideoFile(null);
 
       setMessage(
@@ -341,7 +343,7 @@ export default function AdminEpisodes({
     setTrackLoading(true);
     setError('');
     try {
-      const result = await apiRequest(`/episodes/${episodeId}/audio-tracks`);
+      const result = await apiRequest(`/admin/episodes/${episodeId}/audio-tracks`);
       setTrackItems(Array.isArray(result.audio_tracks) ? result.audio_tracks : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load audio tracks.');
@@ -380,16 +382,21 @@ export default function AdminEpisodes({
           series_id:selectedSeriesId,
           episode_number:episode.episode_number,
           file_name:trackFile.name,
-          content_type:contentType
+          content_type:contentType,
+          is_premium:Boolean(episode.is_premium)
         })
       });
       const {error:uploadError} = await supabase.storage.from(signed.bucket).uploadToSignedUrl(
         signed.path, signed.token, trackFile, {contentType,upsert:true}
       );
       if (uploadError) throw uploadError;
-      const {data} = supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
-      if (!data?.publicUrl) throw new Error('Video uploaded, but its public URL could not be created.');
-      setTrackVideoUrl(data.publicUrl);
+      let savedVideoUrl = signed.storage_ref || '';
+      if (!signed.is_private) {
+        const {data} = supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
+        savedVideoUrl = data?.publicUrl || '';
+      }
+      if (!savedVideoUrl) throw new Error('Uploaded video reference could not be prepared.');
+      setTrackVideoUrl(savedVideoUrl);
       setTrackFile(null);
       setMessage('Audio-language video uploaded. Save the track to apply it.');
     } catch (err) {
@@ -498,7 +505,8 @@ export default function AdminEpisodes({
       title: form.title.trim(),
       video_url: form.video_url.trim(),
       subtitle_url: form.subtitle_url.trim(),
-      duration_seconds: duration
+      duration_seconds: duration,
+      is_premium: form.is_premium
     };
 
     setLoading(true);
@@ -545,6 +553,30 @@ export default function AdminEpisodes({
     }
   };
 
+  const makeEpisodePremium = async (item: Episode) => {
+    if (item.is_premium || premiumUpdatingId !== null) return;
+    const confirmed = window.confirm(
+      `Сделать эпизод ${item.episode_number} Premium? Видео и дополнительные аудиодорожки будут перенесены в приватное хранилище.`
+    );
+    if (!confirmed) return;
+
+    setPremiumUpdatingId(item.id);
+    setError('');
+    setMessage('');
+    try {
+      await apiRequest(`/admin/episodes/${item.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ is_premium: true })
+      });
+      setMessage(`Эпизод ${item.episode_number} теперь Premium.`);
+      await loadEpisodes(selectedSeriesId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось сделать эпизод Premium.');
+    } finally {
+      setPremiumUpdatingId(null);
+    }
+  };
+
   const deleteEpisode = async (item: Episode) => {
     if (!isOwner) return;
 
@@ -582,9 +614,9 @@ export default function AdminEpisodes({
   };
 
   return (
-    <section className="profile admin-panel">
+    <section className="profile admin-panel admin-episodes-panel">
       <button
-        className="icon-btn"
+        className="icon-btn admin-back-button admin-episodes-back-button"
         onClick={onBack}
       >
         <ArrowLeft size={18} />
@@ -755,6 +787,34 @@ export default function AdminEpisodes({
                 placeholder="https://..."
               />
 
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  padding: '14px 16px',
+                  margin: '14px 0',
+                  border: '1px solid rgba(255,255,255,0.18)',
+                  borderRadius: 12,
+                  background: form.is_premium ? 'rgba(160,0,16,0.16)' : 'rgba(255,255,255,0.04)'
+                }}
+              >
+                <div>
+                  <strong style={{ display: 'block', color: '#fff' }}>Premium эпизод</strong>
+                  <small style={{ color: '#aaa' }}>Требуется активная Premium-подписка</small>
+                </div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#fff', fontWeight: 600 }}>
+                  <input
+                    type="checkbox"
+                    checked={form.is_premium}
+                    onChange={event => setForm(current => ({ ...current, is_premium: event.target.checked }))}
+                    style={{ width: 22, height: 22, accentColor: '#a00010' }}
+                  />
+                  {form.is_premium ? 'Включён' : 'Выключен'}
+                </label>
+              </div>
+
               <label>{t('durationSeconds')}</label>
 
               <input
@@ -894,7 +954,7 @@ export default function AdminEpisodes({
 
                   <div>
                     <b>
-                      EP {item.episode_number}: {item.title}
+                      EP {item.episode_number}: {item.title} {item.is_premium ? '· PREMIUM' : ''}
                     </b>
 
                     <span>
@@ -931,6 +991,24 @@ export default function AdminEpisodes({
                   >
                     <Edit3 size={17} />
                   </button>
+                  {!item.is_premium && (
+                    <button
+                      type="button"
+                      className="admin-premium-action"
+                      aria-label={`Make episode ${item.episode_number} Premium`}
+                      title="Сделать Premium"
+                      disabled={premiumUpdatingId !== null}
+                      onClick={() => void makeEpisodePremium(item)}
+                    >
+                      {premiumUpdatingId === item.id
+                        ? <RefreshCw size={16} />
+                        : <ShieldCheck size={16} />}
+                      <span>Premium</span>
+                    </button>
+                  )}
+                  {item.is_premium && (
+                    <span className="admin-premium-status">♛ Premium</span>
+                  )}
 
                   {isOwner && (
                     <button
