@@ -5856,7 +5856,7 @@ export default function App() {
           {tab === 'Home' && (
             <main className="anikyra-home">
               <section className="ak-hero">
-                <div className="ak-orbit-art" aria-hidden="true"><div className="ak-orbit-glow" /><img src="/anikyra-icon.png" alt="" /></div>
+                <div className="ak-hero-art" aria-hidden="true" />
                 <div className="ak-hero-copy">
                   <span className="ak-kicker"><span />{homeCopy.kicker}</span>
                   <h1>{homeCopy.title}</h1>
