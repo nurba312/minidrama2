@@ -5521,10 +5521,6 @@ export default function App() {
               </section>
 
               <button type="button" className="ak-search-launch" onClick={() => goToCatalog()}><Search size={20}/><span>{t('search')}</span><span aria-hidden="true">›</span></button>
-              {genres.length > 1 && <section className="ak-genres-block">
-                <div className="ak-section-heading"><h2>{homeCopy.genres}</h2><button type="button" className="ak-text-button" onClick={() => goToCatalog()}>{homeCopy.all}<span aria-hidden="true">›</span></button></div>
-                <div className="ak-genres">{genres.filter(g => g !== 'All').map(g => <button type="button" key={g} onClick={() => goToCatalog(g)}>{displayGenre(g)}</button>)}</div>
-              </section>}
 
               {loading && <div className="empty ak-state">{t('loadingSeries')}</div>}
               {!loading && loadError && <div className="empty ak-state">{t('unableLoad')}<p>{loadError}</p><button type="button" className="secondary" onClick={() => void loadSeries()}><RefreshCw size={16} /> {homeCopy.retry}</button></div>}
