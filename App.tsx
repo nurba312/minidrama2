@@ -5220,7 +5220,7 @@ export default function App() {
     <div className="app">
       <header>
         <div className="brand">
-          <div className="brand-mark"><img src="/minidrama-logo.svg" alt="ANIKYRA" /></div>
+          <div className="brand-mark"><img src="/anikyra-icon.png" alt="ANIKYRA" /></div>
           <div>
             <b>ANIKYRA</b>
             <small>SHORT STORIES. BIG EMOTIONS.</small>

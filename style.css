@@ -63,7 +63,7 @@ header {
   display: grid;
   place-items: center;
   background: #09090B;
-  box-shadow: 0 3px 14px rgba(224, 24, 45, .16);
+  box-shadow: 0 3px 14px rgba(139, 92, 246, .22);
 }
 .brand-mark img {
   display: block;
