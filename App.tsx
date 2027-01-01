@@ -15,7 +15,7 @@ import {
   User,
   Search,
   Play,
-  Crown,
+  Shuffle,
   Clock3,
   X,
   Globe2,
@@ -86,7 +86,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     premium: 'ANIKYRA Premium', premiumDescription: 'Бардык эпизоддорду ачып, окуяларды үзгүлтүксүз көрүңүз.',
     explore: 'Көрүү', adminPanel: 'Администратор панели', ownerAccess: 'Ээсинин мүмкүнчүлүгү',
     administratorAccess: 'Администратор мүмкүнчүлүгү', open: 'Ачуу', trending: 'Азыр популярдуу',
-    watchlist: 'Көрүү тизмеңиз', search: 'Сериал издөө', loadingSeries: 'Сериалдар жүктөлүүдө...',
+    watchlist: 'Көрүү тизмеңиз', search: 'Аниме издөө', loadingSeries: 'Сериалдар жүктөлүүдө...',
     unableLoad: 'Сериалдарды жүктөө мүмкүн болгон жок.', emptyWatchlist: 'Көрүү тизмеңиз бош.',
     noFavorites: 'Шартка туура келген тандалгандар жок.', noSeries: 'Сериалдар табылган жок.',
     episodes: 'эпизод', announcements: 'Жаңылыктар', featured: 'СУНУШТАЛГАН СЕРИАЛ · ЖАҢЫ',
@@ -119,7 +119,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     premium: 'ANIKYRA Premium', premiumDescription: 'Откройте все эпизоды и смотрите истории без ограничений.',
     explore: 'Подробнее', adminPanel: 'Панель администратора', ownerAccess: 'Доступ владельца',
     administratorAccess: 'Доступ администратора', open: 'Открыть', trending: 'Сейчас популярно',
-    watchlist: 'Ваш список', search: 'Поиск сериалов', loadingSeries: 'Загружаем сериалы...',
+    watchlist: 'Ваш список', search: 'Поиск аниме', loadingSeries: 'Загружаем сериалы...',
     unableLoad: 'Не удалось загрузить сериалы.', emptyWatchlist: 'Ваш список пока пуст.',
     noFavorites: 'Подходящих избранных сериалов нет.', noSeries: 'Сериалы не найдены.',
     episodes: 'эпизодов', announcements: 'Объявления', featured: 'РЕКОМЕНДУЕМ · НОВИНКА',
@@ -152,7 +152,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     premium: 'ANIKYRA Premium', premiumDescription: 'Unlock every episode and enjoy uninterrupted stories.',
     explore: 'Explore', adminPanel: 'Admin Panel', ownerAccess: 'Owner access',
     administratorAccess: 'Administrator access', open: 'Open', trending: 'Trending now',
-    watchlist: 'Your watchlist', search: 'Search series', loadingSeries: 'Loading series...',
+    watchlist: 'Your watchlist', search: 'Search anime', loadingSeries: 'Loading series...',
     unableLoad: 'Unable to load series.', emptyWatchlist: 'Your watchlist is empty.',
     noFavorites: 'No matching favorites found.', noSeries: 'No series found.',
     episodes: 'episodes', announcements: 'Announcements', featured: 'FEATURED SERIES · NEW',
@@ -185,7 +185,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     premium: 'ANIKYRA Premium', premiumDescription: 'Débloquez tous les épisodes et profitez des histoires sans interruption.',
     explore: 'Découvrir', adminPanel: 'Panneau administrateur', ownerAccess: 'Accès propriétaire',
     administratorAccess: 'Accès administrateur', open: 'Ouvrir', trending: 'Tendances',
-    watchlist: 'Votre liste', search: 'Rechercher une série', loadingSeries: 'Chargement des séries...',
+    watchlist: 'Votre liste', search: 'Rechercher un anime', loadingSeries: 'Chargement des séries...',
     unableLoad: 'Impossible de charger les séries.', emptyWatchlist: 'Votre liste est vide.',
     noFavorites: 'Aucun favori correspondant.', noSeries: 'Aucune série trouvée.',
     episodes: 'épisodes', announcements: 'Annonces', featured: 'SÉRIE À LA UNE · NOUVEAU',
@@ -218,7 +218,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     premium: 'ANIKYRA Premium', premiumDescription: 'Desbloquea todos los episodios y disfruta de historias sin interrupciones.',
     explore: 'Explorar', adminPanel: 'Panel de administración', ownerAccess: 'Acceso del propietario',
     administratorAccess: 'Acceso de administrador', open: 'Abrir', trending: 'Tendencias',
-    watchlist: 'Tu lista', search: 'Buscar series', loadingSeries: 'Cargando series...',
+    watchlist: 'Tu lista', search: 'Buscar anime', loadingSeries: 'Cargando series...',
     unableLoad: 'No se pudieron cargar las series.', emptyWatchlist: 'Tu lista está vacía.',
     noFavorites: 'No hay favoritos que coincidan.', noSeries: 'No se encontraron series.',
     episodes: 'episodios', announcements: 'Anuncios', featured: 'SERIE DESTACADA · NUEVA',
@@ -4871,6 +4871,61 @@ export default function App() {
     );
   }
 
+  const homeCopy = {
+    ru: { kicker: 'МИР АНИМЕ', title: 'Твоя аниме-вселенная', description: 'Открывай новые истории, собирай любимые и возвращайся к просмотру.', genres: 'Жанры', all: 'Все', random: 'Случайный выбор', popular: 'Популярное', recent: 'Новинки каталога', top: 'Высокий рейтинг', empty: 'Скоро здесь появятся новые истории.', explore: 'Открой каталог', featured: 'В центре внимания', retry: 'Повторить' },
+    ky: { kicker: 'АНИМЕ ДҮЙНӨСҮ', title: 'Сенин аниме дүйнөң', description: 'Жаңы окуяларды ач, сүйүктүүлөрүңдү сакта жана көрүүнү улант.', genres: 'Жанрлар', all: 'Баары', random: 'Кокус тандоо', popular: 'Популярдуу', recent: 'Каталогдогу жаңылыктар', top: 'Жогорку баа', empty: 'Жакында жаңы окуялар кошулат.', explore: 'Каталогду ач', featured: 'Көңүл борборунда', retry: 'Кайталоо' },
+    en: { kicker: 'THE WORLD OF ANIME', title: 'Your anime universe', description: 'Discover new stories, save your favorites and pick up where you left off.', genres: 'Genres', all: 'See all', random: 'Surprise me', popular: 'Popular now', recent: 'Recently added', top: 'Top rated', empty: 'New stories are coming soon.', explore: 'Explore catalog', featured: 'In the spotlight', retry: 'Try again' },
+    fr: { kicker: 'LE MONDE DE L’ANIME', title: 'Ton univers anime', description: 'Découvre de nouvelles histoires, garde tes favoris et reprends le visionnage.', genres: 'Genres', all: 'Tout voir', random: 'Surprends-moi', popular: 'Populaires', recent: 'Ajouts récents', top: 'Les mieux notés', empty: 'De nouvelles histoires arrivent bientôt.', explore: 'Explorer le catalogue', featured: 'À la une', retry: 'Réessayer' },
+    es: { kicker: 'EL MUNDO DEL ANIME', title: 'Tu universo anime', description: 'Descubre historias, guarda tus favoritos y continúa donde lo dejaste.', genres: 'Géneros', all: 'Ver todo', random: 'Sorpréndeme', popular: 'Populares', recent: 'Añadidos recientemente', top: 'Mejor valorados', empty: 'Próximamente nuevas historias.', explore: 'Explorar catálogo', featured: 'En portada', retry: 'Reintentar' }
+  }[appLanguage];
+
+  const goToCatalog = (nextGenre = 'All', nextSort = 'newest') => {
+    setTab('Catalog');
+    setGenre(nextGenre);
+    setQuery('');
+    setCountryFilter('All');
+    setYearFilter('All');
+    setAudioFilter('All');
+    setSubtitleFilter('All');
+    setCatalogSort(nextSort);
+    setFavoriteError('');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+  const playableHomeSeries = series.filter(item => item.episodes > 0 && !['draft','coming_soon','archived','pending','rejected'].includes(String(item.status).trim().toLowerCase()));
+  const spotlightSeries = popularNowSeries.find(item => playableHomeSeries.some(s => s.id === item.id)) || newReleaseSeries.find(item => playableHomeSeries.some(s => s.id === item.id));
+  const homeHistory = watchHistoryItems.filter(item => series.some(s => s.id === item.series_id)).slice(0, 3);
+  const playRandomSeries = () => {
+    if (!playableHomeSeries.length) return;
+    const item = playableHomeSeries[Math.floor(Math.random() * playableHomeSeries.length)];
+    void open(item);
+  };
+  const renderHomeShelf = (items: Series[], title: string, variant: 'popular' | 'new' | 'rated') => {
+    if (!items.length) return null;
+    return (
+      <section className="ak-shelf" aria-label={title}>
+        <div className="ak-section-heading">
+          <h2>{title}</h2>
+          <button type="button" className="ak-text-button" onClick={() => goToCatalog('All', variant === 'rated' ? 'rating' : 'newest')}>{homeCopy.all}<span aria-hidden="true">›</span></button>
+        </div>
+        <div className="ak-shelf-track">
+          {items.slice(0, 8).map(item => (
+            <button type="button" className="ak-title-card" key={item.id} onClick={() => void open(item)}>
+              <div className="ak-poster">
+                {item.poster ? <img src={item.poster} alt="" loading="lazy" /> : <div className="ak-poster-placeholder"><Film size={27} /></div>}
+                {variant === 'rated' && <span className="ak-poster-badge ak-score">★ {item.rating}</span>}
+                {variant === 'popular' && <span className="ak-poster-badge">{popularSeriesCounts.find(c => c.series_id === item.id)?.play_count || 0} {appLanguage === 'ru' ? 'просм.' : appLanguage === 'ky' ? 'көрүү' : appLanguage === 'fr' ? 'vues' : appLanguage === 'es' ? 'vistas' : 'plays'}</span>}
+                {variant === 'new' && item.releaseYear && <span className="ak-poster-badge">{item.releaseYear}</span>}
+                <span className="ak-poster-play" aria-hidden="true"><Play size={16} fill="currentColor" /></span>
+              </div>
+              <b>{item.title}</b>
+              <small>{displayGenre(item.genre)}{item.episodes ? ' · ' + item.episodes + ' ' + t('episodes') : ''}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  };
+
   return (
     <div className="app">
       <header>
@@ -4878,7 +4933,7 @@ export default function App() {
           <div className="brand-mark"><img src="/anikyra-icon.png" alt="ANIKYRA" /></div>
           <div>
             <b>ANIKYRA</b>
-            <small>SHORT STORIES. BIG EMOTIONS.</small>
+            <small>ANIME. YOUR WORLD.</small>
           </div>
         </div>
 
@@ -5363,128 +5418,72 @@ export default function App() {
         </section>
       ) : (
         <>
-          {tab === 'Home' && <section className="hero">
-            <div className="hero-copy">
-              <span className="eyebrow">{t('featured')}</span>
-
-              <h1>
-                {t('heroTitle')}
-              </h1>
-
-              <p>{t('heroDescription')}</p>
-
-              <button
-                className="primary"
-                onClick={() => series[0] && open(series[0])}
-              >
-                <Play size={16} fill="currentColor" />
-                {t('startWatching')}
-              </button>
-            </div>
-
-            {series[0]?.poster && <img src={series[0].poster} alt="" />}
-          </section>}
-
-          {tab === 'Home' && publicAnnouncements.length > 0 && (
-            <section className="content" style={{ paddingBottom: 0 }}>
-              <div className="section-head">
-                <div>
-                  <span className="eyebrow">ANIKYRA UPDATE</span>
-                  <h2>{t('announcementsTitle')}</h2>
-                </div>
-                <span className="count">{publicAnnouncements.length}</span>
-              </div>
-              <div style={{ display: 'grid', gap: 12 }}>
-                {publicAnnouncements.map(item => (
-                  <article className="admin-card" key={item.id} style={{ padding: 16 }}>
-                    <div className="admin-card-head">
-                      <Megaphone size={19} />
-                      <b>{item.title}</b>
-                    </div>
-                    <p style={{ whiteSpace: 'pre-wrap', marginBottom: 8 }}>{item.message}</p>
-                    <small className="muted">{item.category === 'news' ? t('news') : item.category === 'new_episodes' ? t('newEpisodes') : t('maintenanceCategory')}</small>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
-
           {tab === 'Home' && (
-            <div className="home-shelves">
-              {popularNowSeries.length > 0 && (
-                <section className="content shelf-section">
-                  <div className="section-head">
-                    <div>
-                      <span className="eyebrow">{t('popularNowShelf')}</span>
-                      <h2>{appLanguage === 'ru' ? 'Что смотрят сейчас' : appLanguage === 'ky' ? 'Азыр эмнени көрүп жатышат' : appLanguage === 'fr' ? 'Les séries du moment' : appLanguage === 'es' ? 'Qué se ve ahora' : 'What people are watching'}</h2>
-                    </div>
+            <main className="anikyra-home">
+              <section className="ak-hero">
+                <div className="ak-orbit-art" aria-hidden="true"><div className="ak-orbit-glow" /><img src="/anikyra-icon.png" alt="" /></div>
+                <div className="ak-hero-copy">
+                  <span className="ak-kicker"><span />{homeCopy.kicker}</span>
+                  <h1>{homeCopy.title}</h1>
+                  <p>{homeCopy.description}</p>
+                  <div className="ak-hero-actions">
+                    <button type="button" className="primary ak-primary" onClick={() => goToCatalog()}><Compass size={18} />{homeCopy.explore}</button>
+                    {playableHomeSeries.length > 0 && <button type="button" className="ak-random" onClick={playRandomSeries} aria-label={homeCopy.random} title={homeCopy.random}><Shuffle size={18} /></button>}
                   </div>
-                  <div className="shelf-grid">
-                    {popularNowSeries.map(item => (
-                      <article className="shelf-card" key={item.id} onClick={() => void open(item)}>
-                        <div className="shelf-poster">
-                          {item.poster ? <img src={item.poster} alt={item.title} /> : <div className="empty-poster"><Play size={22} /></div>}
-                          <span className="shelf-rating">{popularSeriesCounts.find(count => count.series_id === item.id)?.play_count || 0} {appLanguage === 'ru' ? 'просм.' : appLanguage === 'ky' ? 'көрүү' : appLanguage === 'fr' ? 'vues' : appLanguage === 'es' ? 'vistas' : 'plays'}</span>
-                        </div>
-                        <b>{item.title}</b>
-                        <span>{item.genre}</span>
-                      </article>
-                    ))}
-                  </div>
-                </section>
-              )}
-              {topRatedSeries.length > 0 && (
-                <section className="content shelf-section">
-                  <div className="section-head">
-                    <div>
-                      <span className="eyebrow">{t('topRatedShelf')}</span>
-                      <h2>{t('topRatedTitle')}</h2>
-                    </div>
-                  </div>
-                  <div className="shelf-grid">
-                    {topRatedSeries.map(item => (
-                      <article className="shelf-card" key={item.id} onClick={() => void open(item)}>
-                        <div className="shelf-poster">
-                          {item.poster ? <img src={item.poster} alt={item.title} /> : <div className="empty-poster"><Play size={22} /></div>}
-                          <span className="shelf-rating">★ {item.rating}</span>
-                        </div>
-                        <b>{item.title}</b>
-                        <span>{item.genre}</span>
-                      </article>
-                    ))}
-                  </div>
-                </section>
-              )}
-              {newReleaseSeries.length > 0 && (
-                <section className="content shelf-section">
-                  <div className="section-head">
-                    <div>
-                      <span className="eyebrow">{t('newReleasesShelf')}</span>
-                      <h2>{t('newReleasesTitle')}</h2>
-                    </div>
-                  </div>
-                  <div className="shelf-grid">
-                    {newReleaseSeries.map(item => (
-                      <article className="shelf-card" key={item.id} onClick={() => void open(item)}>
-                        <div className="shelf-poster">
-                          {item.poster ? <img src={item.poster} alt={item.title} /> : <div className="empty-poster"><Play size={22} /></div>}
-                          {item.releaseYear && <span className="shelf-year">{item.releaseYear}</span>}
-                        </div>
-                        <b>{item.title}</b>
-                        <span>{item.genre}</span>
-                      </article>
-                    ))}
-                  </div>
-                </section>
-              )}
-            </div>
+                </div>
+              </section>
+
+              <button type="button" className="ak-search-launch" onClick={() => goToCatalog()}><Search size={20}/><span>{t('search')}</span><span aria-hidden="true">›</span></button>
+              {genres.length > 1 && <section className="ak-genres-block">
+                <div className="ak-section-heading"><h2>{homeCopy.genres}</h2><button type="button" className="ak-text-button" onClick={() => goToCatalog()}>{homeCopy.all}<span aria-hidden="true">›</span></button></div>
+                <div className="ak-genres">{genres.filter(g => g !== 'All').map(g => <button type="button" key={g} onClick={() => goToCatalog(g)}>{displayGenre(g)}</button>)}</div>
+              </section>}
+
+              {loading && <div className="empty ak-state">{t('loadingSeries')}</div>}
+              {!loading && loadError && <div className="empty ak-state">{t('unableLoad')}<p>{loadError}</p><button type="button" className="secondary" onClick={() => void loadSeries()}><RefreshCw size={16} /> {homeCopy.retry}</button></div>}
+              {!loading && !loadError && !series.length && <div className="ak-state ak-empty"><Film size={30}/><h2>{homeCopy.empty}</h2><button type="button" className="ak-text-button" onClick={() => goToCatalog()}>{homeCopy.explore}<span aria-hidden="true">›</span></button></div>}
+
+              {homeHistory.length > 0 && <section className="ak-continue">
+                <div className="ak-section-heading"><h2>{t('continueWatching')}</h2><button type="button" className="ak-text-button" onClick={() => { setTab('Profile'); window.scrollTo({top: 0, behavior: 'auto'}); }}>{homeCopy.all}<span aria-hidden="true">›</span></button></div>
+                <div className="ak-history-track">{homeHistory.map(item => {
+                  const watched = series.find(s => s.id === item.series_id);
+                  if (!watched) return null;
+                  const minutes = Math.floor(Math.max(0,item.progress_seconds || 0)/60);
+                  const seconds = Math.floor(Math.max(0,item.progress_seconds || 0)%60);
+                  return <button type="button" className="ak-history-card" key={item.series_id + '-' + item.episode_number} onClick={() => void open(watched, item.episode_number)}>
+                    {watched.poster ? <img src={watched.poster} alt="" loading="lazy"/> : <div className="ak-history-placeholder"><Film size={22}/></div>}
+                    <span><b>{watched.title}</b><small>{t('episodeLabel')} {item.episode_number} · {minutes}:{String(seconds).padStart(2,'0')}</small></span><Play size={18} fill="currentColor"/>
+                  </button>;
+                })}</div>
+              </section>}
+
+              {spotlightSeries && <section className="ak-spotlight">
+                <div className="ak-spotlight-poster">{spotlightSeries.poster ? <img src={spotlightSeries.poster} alt="" loading="lazy"/> : <Film size={28}/>}</div>
+                <div className="ak-spotlight-copy"><span className="ak-kicker">{homeCopy.featured}</span><h2>{spotlightSeries.title}</h2><small>{displayGenre(spotlightSeries.genre)}{spotlightSeries.releaseYear ? ' · ' + spotlightSeries.releaseYear : ''}</small></div>
+                <button type="button" className="ak-spotlight-play" aria-label={t('startWatching')} onClick={() => void open(spotlightSeries)}><Play size={20} fill="currentColor"/></button>
+              </section>}
+
+              {renderHomeShelf(popularNowSeries, homeCopy.popular, 'popular')}
+              {renderHomeShelf(newReleaseSeries, homeCopy.recent, 'new')}
+              {renderHomeShelf(topRatedSeries, homeCopy.top, 'rated')}
+
+              {publicAnnouncements.length > 0 && <section className="ak-announcements">
+                <div className="ak-section-heading"><h2>{t('announcementsTitle')}</h2><span className="count">{publicAnnouncements.length}</span></div>
+                {publicAnnouncements.map(item => <article className="ak-announcement" key={item.id}>
+                  <div className="admin-card-head"><Megaphone size={19}/><b>{item.title}</b></div>
+                  <p>{item.message}</p>
+                  <small>{item.category === 'news' ? t('news') : item.category === 'new_episodes' ? t('newEpisodes') : t('maintenanceCategory')}</small>
+                </article>)}
+              </section>}
+            </main>
           )}
 
-          <section className="content">
+          {tab !== 'Home' && (
+          <section className="content ak-catalog">
             <div className="section-head">
               <div>
-                <span className="eyebrow">{tab === 'Catalog' ? t('discover') : t('selectedForYou')}</span>
-                <h2>{tab === 'Favorites' ? t('watchlist') : tab === 'Catalog' ? t('allSeries') : t('trending')}</h2>
+                <span className="eyebrow">ANIKYRA</span>
+                <h2>{tab === 'Favorites' ? t('favorites') : t('discover')}</h2>
               </div>
 
               <span className="count">{shown.length}</span>
@@ -5644,24 +5643,29 @@ export default function App() {
               </div>
             )}
           </section>
+          )}
         </>
       )}
 
-      <nav>
+      <nav className="anikyra-nav" aria-label="ANIKYRA">
         {[
           { name: 'Home', label: t('home'), icon: Home },
           { name: 'Catalog', label: t('discover'), icon: Compass },
+          { name: 'Favorites', label: t('favorites'), icon: Bookmark },
           { name: 'Profile', label: t('profile'), icon: User }
         ].map(({ name, label, icon: Icon }) => (
           <button
             key={name}
             className={tab === name ? 'nav-active' : ''}
+            aria-current={tab === name ? 'page' : undefined}
             onClick={() => {
               setTab(name);
               setAdminSection('main');
               setGenre('All');
               setQuery('');
               setFavoriteError('');
+              setCountryFilter('All'); setYearFilter('All'); setAudioFilter('All'); setSubtitleFilter('All');
+              window.scrollTo({ top: 0, behavior: 'auto' });
             }}
           >
             <Icon size={20} />
