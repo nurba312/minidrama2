@@ -2842,6 +2842,8 @@ class EpisodeCreateRequest(BaseModel):
     video_url: str
     subtitle_url: str = ""
     duration_seconds: int | None = None
+    intro_start_seconds: int | None = None
+    intro_end_seconds: int | None = None
 class EpisodeUpdateRequest(BaseModel):
     episode_number: int | None = None
     season_number: int | None = None
@@ -2850,6 +2852,8 @@ class EpisodeUpdateRequest(BaseModel):
     video_url: str | None = None
     subtitle_url: str | None = None
     duration_seconds: int | None = None
+    intro_start_seconds: int | None = None
+    intro_end_seconds: int | None = None
 def validate_episode_values(values: dict):
     if "episode_number" in values:
         number = values["episode_number"]
@@ -2895,6 +2899,17 @@ def validate_episode_values(values: dict):
                 detail="Invalid episode duration"
             )
     return values
+def validate_episode_intro(values: dict, current: dict | None = None):
+    merged = {**(current or {}), **values}
+    start, end = merged.get("intro_start_seconds"), merged.get("intro_end_seconds")
+    if start is None and end is None:
+        return
+    duration = merged.get("duration_seconds")
+    if (not isinstance(start, int) or not isinstance(end, int)
+            or not 0 <= start < end < 86400
+            or (duration is not None and duration > 0 and end >= duration)):
+        raise HTTPException(status_code=400, detail="Opening must have a valid start and end before the end of the episode")
+
 def allocate_season_episode_key(db, series_id: str, values: dict):
     # Legacy clients keep sending episode_number only. New clients send the
     # display season and in-season number, while the historical key is allocated
@@ -2963,7 +2978,8 @@ def list_episodes(
         return {
             "ok": True,
             "episodes": result.data or [],
-            "season_support": True
+            "season_support": True,
+            "intro_support": True
         }
     except HTTPException:
         raise
@@ -2995,6 +3011,7 @@ def create_episode(
     try:
         series_id = str(values["series_id"])
         check_episode_series(db, series_id)
+        validate_episode_intro(values)
         values = allocate_season_episode_key(db, series_id, values)
         existing = (
             db.table("episodes")
@@ -3073,6 +3090,7 @@ def update_episode(
                 detail="Episode not found"
             )
         current = existing.data[0]
+        validate_episode_intro(values, current)
         ensure_episode_key_unchanged(current, values)
         if "episode_number" in values:
             duplicate = (
@@ -3401,7 +3419,7 @@ def list_partner_episodes(
         if not series.data:
             raise HTTPException(status_code=404, detail="Partner series not found")
         result = db.table("episodes").select("*").eq("series_id", str(series_id)).order("episode_number").execute()
-        return {"ok": True, "episodes": result.data or [], "season_support": True}
+        return {"ok": True, "episodes": result.data or [], "season_support": True, "intro_support": True}
     except HTTPException:
         raise
     except Exception:
@@ -3427,6 +3445,7 @@ def create_partner_episode(
             raise HTTPException(status_code=404, detail="Partner series not found")
         if not values.get("title") or not values.get("video_url"):
             raise HTTPException(status_code=400, detail="Episode title and video URL are required")
+        validate_episode_intro(values)
         values = allocate_season_episode_key(db, series_id, values)
         duplicate = db.table("episodes").select("id").eq("series_id", series_id).eq("episode_number", values["episode_number"]).limit(1).execute()
         if duplicate.data:
@@ -3471,6 +3490,7 @@ def update_partner_episode(
         values = validate_episode_values(request.dict(exclude_unset=True))
         if not values:
             raise HTTPException(status_code=400, detail="No changes provided")
+        validate_episode_intro(values, current)
         ensure_episode_key_unchanged(current, values)
         if "episode_number" in values:
             duplicate = db.table("episodes").select("id").eq("series_id", current["series_id"]).eq("episode_number", values["episode_number"]).neq("id", episode_id).limit(1).execute()

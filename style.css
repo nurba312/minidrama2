@@ -2229,3 +2229,8 @@ header {
 .ak-series-modal .ak-series-sheet .detail-body {
   padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px));
 }
+
+/* The optional intro action sits outside the native video controls. */
+.ak-skip-intro-row { display:flex; justify-content:flex-end; margin:0 0 9px; }
+.ak-skip-intro { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:9px 14px; border:1px solid #a78bfa; border-radius:10px; background:#352257; color:#fff; font-size:13px; font-weight:700; }
+.ak-skip-intro:focus-visible { outline:2px solid #d8c4ff; outline-offset:2px; }

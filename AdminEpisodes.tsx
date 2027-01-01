@@ -16,6 +16,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { supabase } from './supabase';
+import { parseIntroTiming } from './introTiming';
 
 type ManagedSeries = {
   id: string;
@@ -33,6 +34,8 @@ type Episode = {
   video_url: string;
   subtitle_url?: string;
   duration_seconds?: number | null;
+  intro_start_seconds?: number | null;
+  intro_end_seconds?: number | null;
 };
 
 type EpisodeForm = {
@@ -43,6 +46,8 @@ type EpisodeForm = {
   video_url: string;
   subtitle_url: string;
   duration_seconds: string;
+  intro_start_seconds: string;
+  intro_end_seconds: string;
 };
 
 type Props = {
@@ -91,7 +96,9 @@ const emptyForm: EpisodeForm = {
   title: '',
   video_url: '',
   subtitle_url: '',
-  duration_seconds: ''
+  duration_seconds: '',
+  intro_start_seconds: '',
+  intro_end_seconds: ''
 };
 
 export default function AdminEpisodes({
@@ -109,6 +116,7 @@ export default function AdminEpisodes({
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [episodesLoading, setEpisodesLoading] = useState(false);
   const [seasonSupport, setSeasonSupport] = useState(false);
+  const [introSupport, setIntroSupport] = useState(false);
 
   const [form, setForm] = useState<EpisodeForm>({ ...emptyForm });
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -195,6 +203,7 @@ export default function AdminEpisodes({
 
     setEpisodesLoading(true);
     setSeasonSupport(false);
+    setIntroSupport(false);
     setError('');
 
     try {
@@ -206,6 +215,7 @@ export default function AdminEpisodes({
 
       setEpisodes(items);
       setSeasonSupport(result.season_support === true);
+      setIntroSupport(result.intro_support === true);
 
       setForm(current =>
         editingId === null
@@ -276,7 +286,9 @@ export default function AdminEpisodes({
       duration_seconds:
         item.duration_seconds != null
           ? String(item.duration_seconds)
-          : ''
+          : '',
+      intro_start_seconds: item.intro_start_seconds == null ? '' : String(item.intro_start_seconds),
+      intro_end_seconds: item.intro_end_seconds == null ? '' : String(item.intro_end_seconds)
     });
 
     clearVideoFile();
@@ -465,6 +477,9 @@ export default function AdminEpisodes({
       return;
     }
 
+    if (introSupport && !parseIntroTiming(form.intro_start_seconds, form.intro_end_seconds, duration)) {
+      setError(t('introError')); return;
+    }
     saveInFlight.current = true;
     setLoading(true);
     setError('');
@@ -477,6 +492,9 @@ export default function AdminEpisodes({
           duration = await readVideoDuration(videoFile);
           if (duration !== null) updateField('duration_seconds', String(duration));
         }
+        if (introSupport && !parseIntroTiming(form.intro_start_seconds, form.intro_end_seconds, duration)) {
+          throw new Error(t('introError'));
+        }
         videoUrl = await uploadVideo(videoFile, selectedSeriesId, episodeNumber);
         // Keep the uploaded URL if saving the episode fails, so retry does not upload twice.
         updateField('video_url', videoUrl);
@@ -484,6 +502,7 @@ export default function AdminEpisodes({
         setUploading(false);
       }
 
+      const intro = parseIntroTiming(form.intro_start_seconds, form.intro_end_seconds, duration);
       const payload = {
         episode_number: episodeNumber,
         season_number: seasonNumber,
@@ -491,7 +510,8 @@ export default function AdminEpisodes({
         title,
         video_url: videoUrl,
         subtitle_url: form.subtitle_url.trim(),
-        duration_seconds: duration
+        duration_seconds: duration,
+        ...(introSupport && intro ? intro : {})
       };
 
       const result = editingId !== null
@@ -718,6 +738,16 @@ export default function AdminEpisodes({
                 </div>
               </details>
 
+              {introSupport && <details open={!!(form.intro_start_seconds || form.intro_end_seconds)}>
+                <summary style={{cursor: 'pointer', marginBottom: 10}}>{t('skipIntro')}</summary>
+                <div className="admin-form">
+                  <p className="muted">{t('introHint')}</p>
+                  <label>{t('introStart')}</label>
+                  <input type="number" min="0" max="86399" step="1" value={form.intro_start_seconds} disabled={busy} onChange={event => updateField('intro_start_seconds', event.target.value)} placeholder="0" />
+                  <label>{t('introEnd')}</label>
+                  <input type="number" min="1" max="86399" step="1" value={form.intro_end_seconds} disabled={busy} onChange={event => updateField('intro_end_seconds', event.target.value)} placeholder="90" />
+                </div>
+              </details>}
               {!episodesLoading && !seasonSupport && <div className="admin-message error">{t('seasonUnavailable')}</div>}
               <button className="primary wide" type="submit" disabled={busy || !seasonSupport || (!videoFile && !form.video_url.trim())}>
                 {uploading ? <RefreshCw size={17} /> : <Save size={17} />}

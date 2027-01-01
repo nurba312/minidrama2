@@ -8,6 +8,8 @@ import {
 import type { SyntheticEvent } from 'react';
 import { supabase } from './supabase';
 import AdminEpisodes from './AdminEpisodes';
+import { parseIntroTiming, getIntroSkipTarget } from './introTiming';
+import type { IntroTiming } from './introTiming';
 import {
   Home,
   Compass,
@@ -1152,7 +1154,7 @@ type Series = {
   createdAt: string;
 };
 
-type CatalogEpisode = {
+type CatalogEpisode = Partial<IntroTiming> & {
   id: number; episode_number: number; season_number?: number | null; season_episode_number?: number | null; title: string | null; duration_seconds: number | null;
 };
 type EpisodeSeasonMetadata = { episode_number: number; season_number?: number | null; season_episode_number?: number | null };
@@ -1377,6 +1379,14 @@ function mapSeries(item: any): Series {
   };
 }
 
+const introTranslations: Record<AppLanguage, Record<string,string>> = {
+  ru:{"skipIntro":"Пропустить опенинг","introStart":"Начало опенинга (сек.)","introEnd":"Конец опенинга (сек.)","introHint":"Необязательно. Оставьте оба поля пустыми, если опенинга нет.","introError":"Укажите начало и конец опенинга в секундах: конец должен быть позже начала и раньше конца видео."},
+  ky:{"skipIntro":"Опенингди өткөрүп жиберүү","introStart":"Опенингдин башы (сек.)","introEnd":"Опенингдин аягы (сек.)","introHint":"Милдеттүү эмес. Опенинг жок болсо, талааларды бош калтырыңыз.","introError":"Опенингдин башын жана аягын туура көрсөтүңүз."},
+  en:{"skipIntro":"Skip intro","introStart":"Intro start (seconds)","introEnd":"Intro end (seconds)","introHint":"Optional. Leave both fields empty if there is no intro.","introError":"Enter a valid intro start and end before the end of the video."},
+  fr:{"skipIntro":"Passer le générique","introStart":"Début du générique (s)","introEnd":"Fin du générique (s)","introHint":"Facultatif. Laissez les deux champs vides sans générique.","introError":"Indiquez un début et une fin valides avant la fin de la vidéo."},
+  es:{"skipIntro":"Saltar introducción","introStart":"Inicio de intro (seg.)","introEnd":"Fin de intro (seg.)","introHint":"Opcional. Deja ambos campos vacíos si no hay introducción.","introError":"Indica un inicio y un fin válidos antes del final del vídeo."}
+};
+
 const seasonTranslations: Record<AppLanguage, Record<string,string>> = {
   ru:{seasonLabel:'Сезон',seasonEpisodeNumber:'Номер серии в сезоне',seasonUnavailable:"Поддержка сезонов на сервере ещё не активирована."},
   ky:{seasonLabel:'Сезон',seasonEpisodeNumber:'Сезондогу эпизоддун номери',seasonUnavailable:"Серверде сезондор азырынча иштетиле элек."},
@@ -1406,7 +1416,7 @@ export default function App() {
     if (value.trim().toLowerCase() === 'all') return t('allGenres');
     return splitAnimeGenres(value).map(tag => animeTagLabels[tag]?.[appLanguage] || tag).join(' · ');
   };
-  const t = (key: string) => seasonTranslations[appLanguage][key] || translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || adminUiTranslations[appLanguage][key] || adminDetailTranslations[appLanguage][key] || adminAdsExtraTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || adminUiTranslations.en[key] || adminDetailTranslations.en[key] || adminAdsExtraTranslations.en[key] || episodeTranslations.en[key] || key;
+  const t = (key: string) => introTranslations[appLanguage][key] || seasonTranslations[appLanguage][key] || translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || adminUiTranslations[appLanguage][key] || adminDetailTranslations[appLanguage][key] || adminAdsExtraTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || adminUiTranslations.en[key] || adminDetailTranslations.en[key] || adminAdsExtraTranslations.en[key] || episodeTranslations.en[key] || key;
   const changeAppLanguage = (language: AppLanguage) => {
     setAppLanguage(language);
     window.localStorage.setItem('minidrama-language', language);
@@ -1462,6 +1472,7 @@ export default function App() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playbackSpeed, setPlaybackSpeed] = useState(getPreferredPlaybackSpeed);
   const [playerReady, setPlayerReady] = useState(false);
+  const [introVisible, setIntroVisible] = useState(false);
   const [playbackError, setPlaybackError] = useState(false);
   const [episodeEnded, setEpisodeEnded] = useState(false);
   const [playerNotice, setPlayerNotice] = useState('');
@@ -1551,13 +1562,14 @@ export default function App() {
   const [partnerEpisodes, setPartnerEpisodes] = useState<any[]>([]);
   const [partnerEpisodesLoading, setPartnerEpisodesLoading] = useState(false);
   const [partnerSeasonSupport, setPartnerSeasonSupport] = useState(false);
+  const [partnerIntroSupport, setPartnerIntroSupport] = useState(false);
   const [partnerEpisodeSaving, setPartnerEpisodeSaving] = useState(false);
   const [partnerEpisodeUploading, setPartnerEpisodeUploading] = useState(false);
   const [partnerEpisodeFile, setPartnerEpisodeFile] = useState<File | null>(null);
   const [partnerEpisodeEditingId, setPartnerEpisodeEditingId] = useState<number | null>(null);
   const [partnerEpisodeError, setPartnerEpisodeError] = useState('');
   const [partnerEpisodeMessage, setPartnerEpisodeMessage] = useState('');
-  const [partnerEpisodeDraft, setPartnerEpisodeDraft] = useState({episode_number:'1', season_number:'1', season_episode_number:'1', title:'', video_url:'', subtitle_url:'', duration_seconds:''});
+  const [partnerEpisodeDraft, setPartnerEpisodeDraft] = useState({episode_number:'1', season_number:'1', season_episode_number:'1', title:'', video_url:'', subtitle_url:'', duration_seconds:'', intro_start_seconds:'', intro_end_seconds:''});
   const [partnerAudioTracks, setPartnerAudioTracks] = useState<any[]>([]);
   const [partnerAudioLoading, setPartnerAudioLoading] = useState(false);
   const [partnerAudioSaving, setPartnerAudioSaving] = useState(false);
@@ -1886,15 +1898,17 @@ export default function App() {
     setPartnerEpisodeSeries({partnerId, series:seriesItem});
     setPartnerEpisodesLoading(true);
     setPartnerSeasonSupport(false);
+    setPartnerIntroSupport(false);
     setPartnerEpisodeError('');
     setPartnerEpisodeMessage('');
     setPartnerEpisodeEditingId(null);
-    setPartnerEpisodeDraft({episode_number:'1', season_number:'1', season_episode_number:'1', title:'', video_url:'', subtitle_url:'', duration_seconds:''});
+    setPartnerEpisodeDraft({episode_number:'1', season_number:'1', season_episode_number:'1', title:'', video_url:'', subtitle_url:'', duration_seconds:'', intro_start_seconds:'', intro_end_seconds:''});
     try {
       const result = await apiRequest(`/partner/series/${encodeURIComponent(seriesItem.id)}/episodes?partner_id=${encodeURIComponent(partnerId)}`);
       const items = Array.isArray(result.episodes) ? result.episodes : [];
       setPartnerEpisodes(items);
       setPartnerSeasonSupport(result.season_support === true);
+      setPartnerIntroSupport(result.intro_support === true);
       const next = Math.max(0,...items.map((episode:any) => Number(episode.episode_number) || 0)) + 1;
       setPartnerEpisodeDraft(current => ({...current, episode_number:String(next), season_episode_number:String(nextSeasonEpisode(items,1))}));
     } catch (error:any) {
@@ -2038,8 +2052,10 @@ export default function App() {
     if (partnerEpisodes.some(item => episodeSeason(item) === seasonNumber && episodeLocalNumber(item) === localNumber && Number(item.id) !== partnerEpisodeEditingId)) {setPartnerEpisodeError('Эта серия в сезоне уже существует.');return;}
     if (!partnerEpisodeDraft.title.trim() || !partnerEpisodeDraft.video_url.trim()) {setPartnerEpisodeError('Укажите название и загрузите видео или вставьте ссылку.');return;}
     if (duration !== null && (!Number.isInteger(duration) || duration < 0 || duration > 86400)) {setPartnerEpisodeError('Проверьте длительность эпизода.');return;}
+    const intro = parseIntroTiming(partnerEpisodeDraft.intro_start_seconds, partnerEpisodeDraft.intro_end_seconds, duration);
+    if (partnerIntroSupport && intro === null) {setPartnerEpisodeError(t('introError'));return;}
     setPartnerEpisodeSaving(true); setPartnerEpisodeError(''); setPartnerEpisodeMessage('');
-    const payload = {episode_number:number,season_number:seasonNumber,season_episode_number:localNumber,title:partnerEpisodeDraft.title.trim(),video_url:partnerEpisodeDraft.video_url.trim(),subtitle_url:partnerEpisodeDraft.subtitle_url.trim(),duration_seconds:duration};
+    const payload = {episode_number:number,season_number:seasonNumber,season_episode_number:localNumber,title:partnerEpisodeDraft.title.trim(),video_url:partnerEpisodeDraft.video_url.trim(),subtitle_url:partnerEpisodeDraft.subtitle_url.trim(),duration_seconds:duration,...(partnerIntroSupport && intro ? intro : {})};
     try {
       if (partnerEpisodeEditingId !== null) {
         await apiRequest(`/partner/episodes/${partnerEpisodeEditingId}?partner_id=${encodeURIComponent(partnerEpisodeSeries.partnerId)}`,{method:'PUT',body:JSON.stringify(payload)});
@@ -2062,7 +2078,9 @@ export default function App() {
     setPartnerEpisodeDraft({
       episode_number:String(episode.episode_number || 1),season_number:String(episodeSeason(episode)),season_episode_number:String(episodeLocalNumber(episode)),title:episode.title || '',
       video_url:episode.video_url || '',subtitle_url:episode.subtitle_url || '',
-      duration_seconds:episode.duration_seconds == null ? '' : String(episode.duration_seconds)
+      duration_seconds:episode.duration_seconds == null ? '' : String(episode.duration_seconds),
+       intro_start_seconds:episode.intro_start_seconds == null ? '' : String(episode.intro_start_seconds),
+       intro_end_seconds:episode.intro_end_seconds == null ? '' : String(episode.intro_end_seconds)
     });
     setPartnerEpisodeFile(null);
     setPartnerEpisodeError('');setPartnerEpisodeMessage('');
@@ -3628,14 +3646,22 @@ export default function App() {
       try {
         const items: CatalogEpisode[] = [];
         const pageSize = 200;
+        const baseColumns = 'id, episode_number, season_number, season_episode_number, title, duration_seconds';
+        let introSupported = true;
         for (let offset = 0; offset < 10000; offset += pageSize) {
-          const { data, error } = await supabase.from('episodes')
-            .select('id, episode_number, season_number, season_episode_number, title, duration_seconds')
+          const fetchPage = (columns: string) => supabase.from('episodes')
+            .select(columns)
             .eq('series_id', seriesId).not('video_url', 'is', null).neq('video_url', '').order('episode_number', { ascending: true })
             .range(offset, offset + pageSize - 1);
+          let {data, error} = await fetchPage(baseColumns + (introSupported ? ', intro_start_seconds, intro_end_seconds' : ''));
+          // Older database schemas still display all episodes while the intro feature is unavailable.
+          if (introSupported && error && ['42703','PGRST204'].includes(error.code)) {
+            introSupported = false;
+            ({data, error} = await fetchPage(baseColumns));
+          }
           if (!active) return;
           if (error) throw error;
-          const rows = (data || []) as CatalogEpisode[];
+          const rows = (data || []) as unknown as CatalogEpisode[];
           items.push(...rows.filter(row => Number.isInteger(row.episode_number) && row.episode_number > 0));
           if (rows.length < pageSize) break;
         }
@@ -3652,6 +3678,24 @@ export default function App() {
   const currentIndex = episodeIndex?.seriesId === selected?.id ? episodeIndex : null;
   const availableEpisodes = [...(currentIndex?.items || [])].sort(sortEpisodesBySeason);
   const currentEpisodeMeta = availableEpisodes.find(item => item.episode_number === episode);
+  const introStart = currentEpisodeMeta?.intro_start_seconds;
+  const introEnd = currentEpisodeMeta?.intro_end_seconds;
+  const getCurrentIntroTarget = (video: HTMLVideoElement) =>
+    currentEpisodeMeta?.id === currentEpisodeId ? getIntroSkipTarget(currentEpisodeMeta, video.currentTime, video.duration) : null;
+  const updateIntroVisibility = (video: HTMLVideoElement) => {
+    setIntroVisible(getCurrentIntroTarget(video) !== null);
+  };
+  useEffect(() => {
+    const video = videoRef.current;
+    setIntroVisible(!!video && playerReady && getCurrentIntroTarget(video) !== null);
+  }, [selected?.id, episode, currentEpisodeId, introStart, introEnd, playerReady, videoUrl]);
+  const skipIntro = () => {
+    const video = videoRef.current;
+    if (!video || !playerReady || transitionPending || episodeLoading) return;
+    const target = getCurrentIntroTarget(video);
+    if (target === null) return;
+    try { video.currentTime = target; setIntroVisible(false); } catch {}
+  };
   const activeSeasonOptions = [...new Set(availableEpisodes.map(episodeSeason))];
   const activeSeason = activeSeasonOptions.includes(displayedSeason) ? displayedSeason : activeSeasonOptions[0] || 1;
   const visibleSeasonEpisodes = availableEpisodes.filter(item => episodeSeason(item) === activeSeason);
@@ -5478,6 +5522,11 @@ export default function App() {
                       <label>Ссылка на субтитры (необязательно)<input value={partnerEpisodeDraft.subtitle_url} onChange={e => setPartnerEpisodeDraft(v => ({...v,subtitle_url:e.target.value}))} placeholder="https://..." /></label>
                       <label>Длительность в секундах<input type="number" min="0" max="86400" value={partnerEpisodeDraft.duration_seconds} onChange={e => setPartnerEpisodeDraft(v => ({...v,duration_seconds:e.target.value}))} /></label>
 
+                      {partnerIntroSupport && <>
+                        <p className="muted">{t('introHint')}</p>
+                        <label>{t('introStart')}<input type="number" min="0" max="86399" step="1" value={partnerEpisodeDraft.intro_start_seconds} disabled={partnerEpisodeSaving || partnerEpisodeUploading} onChange={e => setPartnerEpisodeDraft(v => ({...v,intro_start_seconds:e.target.value}))} placeholder="0" /></label>
+                        <label>{t('introEnd')}<input type="number" min="1" max="86399" step="1" value={partnerEpisodeDraft.intro_end_seconds} disabled={partnerEpisodeSaving || partnerEpisodeUploading} onChange={e => setPartnerEpisodeDraft(v => ({...v,intro_end_seconds:e.target.value}))} placeholder="90" /></label>
+                      </>}
                       {partnerEpisodeEditingId !== null && (
                         <div className="admin-section">
                           <h3>Дополнительная озвучка</h3>
@@ -5510,7 +5559,7 @@ export default function App() {
                       <div className="profile-shortcuts">
                         {!partnerSeasonSupport && <div className="admin-message error">{t('seasonUnavailable')}</div>}
                         <button type="button" className="primary" disabled={!partnerSeasonSupport || partnerEpisodeSaving || partnerEpisodeUploading} onClick={() => void savePartnerEpisode()}>{partnerEpisodeSaving ? 'Сохраняем...' : 'Сохранить эпизод'}</button>
-                        {partnerEpisodeEditingId !== null && <button type="button" className="secondary" onClick={() => {setPartnerEpisodeEditingId(null);setPartnerEpisodeDraft({episode_number:String(partnerEpisodes.length+1),title:'',video_url:'',subtitle_url:'',duration_seconds:''});}}>Отмена редактирования</button>}
+                        {partnerEpisodeEditingId !== null && <button type="button" className="secondary" onClick={() => {setPartnerEpisodeEditingId(null);setPartnerEpisodeDraft({episode_number:String(Math.max(0,...partnerEpisodes.map(item => Number(item.episode_number)||0))+1),season_number:'1',season_episode_number:String(nextSeasonEpisode(partnerEpisodes,1)),title:'',video_url:'',subtitle_url:'',duration_seconds:'',intro_start_seconds:'',intro_end_seconds:''});}}>Отмена редактирования</button>}
                       </div>
                     </div>
                   )}
@@ -6184,6 +6233,7 @@ export default function App() {
                 preload="metadata"
                 onLoadStart={() => {
                   setPlayerReady(false);
+                  setIntroVisible(false);
                   setPlaybackError(false);
                   setPlayerNotice('');
                 }}
@@ -6201,9 +6251,11 @@ export default function App() {
                   if (videoUrl) { setPlayerReady(false); setPlaybackError(true); }
                 }}
                 onSeeking={event => {
+                  updateIntroVisibility(event.currentTarget);
                   if (event.currentTarget.currentTime < event.currentTarget.duration - 1) setEpisodeEnded(false);
                 }}
                 onTimeUpdate={event => {
+                  updateIntroVisibility(event.currentTarget);
                   handleVideoProgress(event);
                 }}
                 onPlay={() => {
@@ -6239,6 +6291,9 @@ export default function App() {
                 </video>
               </div>
 
+              {introVisible && currentEpisodeMeta?.id === currentEpisodeId && playerReady && !episodeLoading && !transitionPending && !playbackError && (
+                <div className="ak-skip-intro-row"><button type="button" className="ak-skip-intro" onClick={skipIntro}>{t('skipIntro')} <span aria-hidden="true">››</span></button></div>
+              )}
               <div className="ak-player-controls" aria-label={playerCopy.speed}>
                 <button type="button" className="ak-player-tool" disabled={!playerReady || transitionPending} onClick={() => seekVideo(-10)} aria-label={playerCopy.back} title={playerCopy.back}><RotateCcw size={18}/><span>−10</span></button>
                 <button type="button" className="ak-player-tool" disabled={!playerReady || transitionPending} onClick={() => seekVideo(10)} aria-label={playerCopy.forward} title={playerCopy.forward}><RotateCw size={18}/><span>+10</span></button>
