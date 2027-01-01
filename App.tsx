@@ -82,8 +82,8 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     home: 'Башкы бет', discover: 'Каталог', favorites: 'Тандалгандар', profile: 'Профиль',
     language: 'Тиркеме тили', guest: 'Конок көрүүчү', personalSpace: 'Сиздин жеке драма мейкиндигиңиз',
     verified: 'Telegram аккаунту ырасталды', verifying: 'Telegram аккаунту текшерилүүдө...',
-    verifyFailed: 'Telegram текшерүүсү ишке ашкан жок. MiniDrama тиркемесин Telegram аркылуу кайра ачыңыз.',
-    premium: 'MiniDrama Premium', premiumDescription: 'Бардык эпизоддорду ачып, окуяларды үзгүлтүксүз көрүңүз.',
+    verifyFailed: 'Telegram текшерүүсү ишке ашкан жок. ANIKYRA тиркемесин Telegram аркылуу кайра ачыңыз.',
+    premium: 'ANIKYRA Premium', premiumDescription: 'Бардык эпизоддорду ачып, окуяларды үзгүлтүксүз көрүңүз.',
     explore: 'Көрүү', adminPanel: 'Администратор панели', ownerAccess: 'Ээсинин мүмкүнчүлүгү',
     administratorAccess: 'Администратор мүмкүнчүлүгү', open: 'Ачуу', trending: 'Азыр популярдуу',
     watchlist: 'Көрүү тизмеңиз', search: 'Сериал издөө', loadingSeries: 'Сериалдар жүктөлүүдө...',
@@ -113,10 +113,10 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     sortTitle: 'По названию',
     allGenres: 'Все', genreDrama: 'Драма', genreHorror: 'Ужасы',
     home: 'Главная', discover: 'Каталог', favorites: 'Избранное', profile: 'Профиль',
-    language: 'Язык приложения', guest: 'Гость', personalSpace: 'Ваше личное пространство MiniDrama',
+    language: 'Язык приложения', guest: 'Гость', personalSpace: 'Ваше личное пространство ANIKYRA',
     verified: 'Аккаунт Telegram подтверждён', verifying: 'Проверяем аккаунт Telegram...',
-    verifyFailed: 'Не удалось проверить Telegram. Откройте MiniDrama повторно через Telegram.',
-    premium: 'MiniDrama Premium', premiumDescription: 'Откройте все эпизоды и смотрите истории без ограничений.',
+    verifyFailed: 'Не удалось проверить Telegram. Откройте ANIKYRA повторно через Telegram.',
+    premium: 'ANIKYRA Premium', premiumDescription: 'Откройте все эпизоды и смотрите истории без ограничений.',
     explore: 'Подробнее', adminPanel: 'Панель администратора', ownerAccess: 'Доступ владельца',
     administratorAccess: 'Доступ администратора', open: 'Открыть', trending: 'Сейчас популярно',
     watchlist: 'Ваш список', search: 'Поиск сериалов', loadingSeries: 'Загружаем сериалы...',
@@ -148,8 +148,8 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     home: 'Home', discover: 'Catalog', favorites: 'Favorites', profile: 'Profile',
     language: 'App language', guest: 'Guest viewer', personalSpace: 'Your personal drama space',
     verified: 'Telegram account verified', verifying: 'Verifying Telegram account...',
-    verifyFailed: 'Telegram verification failed. Reopen MiniDrama through Telegram.',
-    premium: 'MiniDrama Premium', premiumDescription: 'Unlock every episode and enjoy uninterrupted stories.',
+    verifyFailed: 'Telegram verification failed. Reopen ANIKYRA through Telegram.',
+    premium: 'ANIKYRA Premium', premiumDescription: 'Unlock every episode and enjoy uninterrupted stories.',
     explore: 'Explore', adminPanel: 'Admin Panel', ownerAccess: 'Owner access',
     administratorAccess: 'Administrator access', open: 'Open', trending: 'Trending now',
     watchlist: 'Your watchlist', search: 'Search series', loadingSeries: 'Loading series...',
@@ -181,8 +181,8 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     home: 'Accueil', discover: 'Catalogue', favorites: 'Favoris', profile: 'Profil',
     language: 'Langue de l’application', guest: 'Visiteur', personalSpace: 'Votre espace drama personnel',
     verified: 'Compte Telegram vérifié', verifying: 'Vérification du compte Telegram...',
-    verifyFailed: 'Échec de la vérification Telegram. Rouvrez MiniDrama depuis Telegram.',
-    premium: 'MiniDrama Premium', premiumDescription: 'Débloquez tous les épisodes et profitez des histoires sans interruption.',
+    verifyFailed: 'Échec de la vérification Telegram. Rouvrez ANIKYRA depuis Telegram.',
+    premium: 'ANIKYRA Premium', premiumDescription: 'Débloquez tous les épisodes et profitez des histoires sans interruption.',
     explore: 'Découvrir', adminPanel: 'Panneau administrateur', ownerAccess: 'Accès propriétaire',
     administratorAccess: 'Accès administrateur', open: 'Ouvrir', trending: 'Tendances',
     watchlist: 'Votre liste', search: 'Rechercher une série', loadingSeries: 'Chargement des séries...',
@@ -214,8 +214,8 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     home: 'Inicio', discover: 'Catálogo', favorites: 'Favoritos', profile: 'Perfil',
     language: 'Idioma de la aplicación', guest: 'Usuario invitado', personalSpace: 'Tu espacio personal de dramas',
     verified: 'Cuenta de Telegram verificada', verifying: 'Verificando cuenta de Telegram...',
-    verifyFailed: 'No se pudo verificar Telegram. Vuelve a abrir MiniDrama desde Telegram.',
-    premium: 'MiniDrama Premium', premiumDescription: 'Desbloquea todos los episodios y disfruta de historias sin interrupciones.',
+    verifyFailed: 'No se pudo verificar Telegram. Vuelve a abrir ANIKYRA desde Telegram.',
+    premium: 'ANIKYRA Premium', premiumDescription: 'Desbloquea todos los episodios y disfruta de historias sin interrupciones.',
     explore: 'Explorar', adminPanel: 'Panel de administración', ownerAccess: 'Acceso del propietario',
     administratorAccess: 'Acceso de administrador', open: 'Abrir', trending: 'Tendencias',
     watchlist: 'Tu lista', search: 'Buscar series', loadingSeries: 'Cargando series...',
@@ -411,7 +411,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     adding: 'Кошулууда...', currentAdministrators: 'Учурдагы администраторлор',
     loadingAdministrators: 'Администраторлор жүктөлүүдө...', noAdministrators: 'Администраторлор табылган жок.',
     added: 'Кошулган:', unknown: 'Белгисиз', onlyOwnerAdmins: 'Администраторлорду ээси гана кошо же өчүрө алат. Ээсинин аккаунтун бул жерден өчүрүүгө болбойт.',
-    seriesManagement: 'Сериалдарды башкаруу', addManageContent: 'MiniDrama контентин кошуу жана башкаруу',
+    seriesManagement: 'Сериалдарды башкаруу', addManageContent: 'ANIKYRA контентин кошуу жана башкаруу',
     editSeries: 'Сериалды түзөтүү', addSeries: 'Сериал кошуу', seriesTitle: 'Сериалдын аталышы',
     description: 'Сүрөттөмө', posterLink: 'Постердин шилтемеси', episodeCount: 'Эпизоддордун саны',
     genre: 'Жанр', languageLabel: 'Тил', audioLanguage: 'Үн тили', subtitleLanguage: 'Субтитр тили',
@@ -423,7 +423,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     noSeriesAdmin: 'Сериалдар табылган жок.', episodesWord: 'эпизод', onlyAdminsEdit: 'Администраторлор сериалдарды түзүп жана түзөтө алышат. Сериалдарды ээси гана өчүрө алат.',
     adminRequired: 'Администратор мүмкүнчүлүгү талап кылынат', noAdminRights: 'Telegram аккаунтуңузда администратор укуктары жок.',
     ownerManagement: 'ЭЭСИНИН БАШКАРУУСУ', systemSettingsTitle: 'Системанын жөндөөлөрү',
-    systemOverview: 'MiniDrama платформасынын абалы жана акыркы аракеттер', loadingSystem: 'Система маалыматы жүктөлүүдө...',
+    systemOverview: 'ANIKYRA платформасынын абалы жана акыркы аракеттер', loadingSystem: 'Система маалыматы жүктөлүүдө...',
     systemStatus: 'Системанын абалы', working: 'Иштеп жатат', notWorking: 'Иштебей жатат',
     connected: 'Туташкан', error: 'Ката', videoStorage: 'Видео сактагыч',
     maintenanceMode: 'Техникалык тейлөө режими', maintenanceDescription: 'Көрүүчүлөр тейлөө барагын көрүшөт. Ээлер жана администраторлор панелге жана видео жүктөөгө кире алышат.',
@@ -449,7 +449,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     seriesChart: 'Сериалдар боюнча көрүүчүлөр диаграммасы', viewerShort: 'көрүүчү',
     playTrackingNote: 'Кирген көрүүчү эпизодду көрө баштаганда эсептелет. Бир ачык сессиядагы кайталап баштоо бир жолу эсептелет.',
     backAdmin: 'Администратор панелине кайтуу', contentManagementTitle: 'КОНТЕНТТИ БАШКАРУУ',
-    announcementsManagement: 'MiniDrama жарыяларын түзүү, жарыялоо жана башкаруу',
+    announcementsManagement: 'ANIKYRA жарыяларын түзүү, жарыялоо жана башкаруу',
     editAnnouncement: 'Жарыяны түзөтүү', newAnnouncement: 'Жаңы жарыя', announcementTitle: 'Аталышы',
     announcementExample: 'Мисалы: Жаңы сериал жеткиликтүү', announcementText: 'Жарыянын тексти',
     writeViewerMessage: 'Көрүүчүлөр үчүн билдирүү жазыңыз...', category: 'Категория',
@@ -483,7 +483,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     adding: 'Добавление...', currentAdministrators: 'Текущие администраторы',
     loadingAdministrators: 'Загрузка администраторов...', noAdministrators: 'Администраторы не найдены.',
     added: 'Добавлен:', unknown: 'Неизвестно', onlyOwnerAdmins: 'Только владелец может добавлять и удалять администраторов. Аккаунт владельца нельзя удалить здесь.',
-    seriesManagement: 'Управление сериалами', addManageContent: 'Добавление и управление контентом MiniDrama',
+    seriesManagement: 'Управление сериалами', addManageContent: 'Добавление и управление контентом ANIKYRA',
     editSeries: 'Редактировать сериал', addSeries: 'Добавить сериал', seriesTitle: 'Название сериала',
     description: 'Описание', posterLink: 'Ссылка на постер', episodeCount: 'Количество эпизодов',
     genre: 'Жанр', languageLabel: 'Язык', audioLanguage: 'Язык озвучки', subtitleLanguage: 'Язык субтитров',
@@ -495,7 +495,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     noSeriesAdmin: 'Сериалы не найдены.', episodesWord: 'эпизодов', onlyAdminsEdit: 'Администраторы могут создавать и редактировать сериалы. Удалять сериалы может только владелец.',
     adminRequired: 'Требуется доступ администратора', noAdminRights: 'У вашей учётной записи Telegram нет прав администратора.',
     ownerManagement: 'Управление владельца', systemSettingsTitle: 'Настройки системы',
-    systemOverview: 'Обзор платформы MiniDrama и последние действия', loadingSystem: 'Загрузка системы...',
+    systemOverview: 'Обзор платформы ANIKYRA и последние действия', loadingSystem: 'Загрузка системы...',
     systemStatus: 'Состояние системы', working: 'Работает', notWorking: 'Не работает',
     connected: 'Подключено', error: 'Ошибка', videoStorage: 'Видеохранилище',
     maintenanceMode: 'Режим технического обслуживания', maintenanceDescription: 'Временно ограничить доступ к приложению для технических работ',
@@ -541,7 +541,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     adding: 'Adding...', currentAdministrators: 'Current administrators',
     loadingAdministrators: 'Loading administrators...', noAdministrators: 'No administrators found.',
     added: 'Added:', unknown: 'Unknown', onlyOwnerAdmins: 'Only the owner can add or remove administrators. The owner account cannot be removed here.',
-    seriesManagement: 'Series management', addManageContent: 'Add and manage MiniDrama content',
+    seriesManagement: 'Series management', addManageContent: 'Add and manage ANIKYRA content',
     editSeries: 'Edit series', addSeries: 'Add series', seriesTitle: 'Series title',
     description: 'Description', posterLink: 'Poster URL', episodeCount: 'Number of episodes',
     genre: 'Genre', languageLabel: 'Language', audioLanguage: 'Audio language', subtitleLanguage: 'Subtitle language',
@@ -553,7 +553,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     noSeriesAdmin: 'No series found.', episodesWord: 'episodes', onlyAdminsEdit: 'Administrators can create and edit series. Only the owner can delete series.',
     adminRequired: 'Administrator access required', noAdminRights: 'Your Telegram account does not have administrator permissions.',
     ownerManagement: 'OWNER MANAGEMENT', systemSettingsTitle: 'System settings',
-    systemOverview: 'MiniDrama platform overview and recent activity', loadingSystem: 'Loading system information...',
+    systemOverview: 'ANIKYRA platform overview and recent activity', loadingSystem: 'Loading system information...',
     systemStatus: 'System status', working: 'Online', notWorking: 'Offline',
     connected: 'Connected', error: 'Error', videoStorage: 'Video storage',
     maintenanceMode: 'Maintenance mode', maintenanceDescription: 'Viewers will see the maintenance page. Owners and administrators will retain access to the panel and video uploads.',
@@ -579,7 +579,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     seriesChart: 'Viewers by series bar chart', viewerShort: 'viewers',
     playTrackingNote: 'A play is counted when an authenticated viewer starts an episode. Repeated starts within one open session count once.',
     backAdmin: 'Admin Panel', contentManagementTitle: 'CONTENT MANAGEMENT',
-    announcementsManagement: 'Create, publish, and manage MiniDrama announcements',
+    announcementsManagement: 'Create, publish, and manage ANIKYRA announcements',
     editAnnouncement: 'Edit announcement', newAnnouncement: 'New announcement', announcementTitle: 'Title',
     announcementExample: 'For example: A new series is now available', announcementText: 'Announcement text',
     writeViewerMessage: 'Write a message for viewers...', category: 'Category',
@@ -599,7 +599,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     adding: 'Ajout...', currentAdministrators: 'Administrateurs actuels',
     loadingAdministrators: 'Chargement des administrateurs...', noAdministrators: 'Aucun administrateur trouvé.',
     added: 'Ajouté :', unknown: 'Inconnu', onlyOwnerAdmins: 'Seul le propriétaire peut ajouter ou supprimer des administrateurs. Le compte propriétaire ne peut pas être supprimé ici.',
-    seriesManagement: 'Gestion des séries', addManageContent: 'Ajouter et gérer le contenu MiniDrama',
+    seriesManagement: 'Gestion des séries', addManageContent: 'Ajouter et gérer le contenu ANIKYRA',
     editSeries: 'Modifier la série', addSeries: 'Ajouter une série', seriesTitle: 'Titre de la série',
     description: 'Description', posterLink: 'URL de l’affiche', episodeCount: 'Nombre d’épisodes',
     genre: 'Genre', languageLabel: 'Langue', audioLanguage: 'Langue audio', subtitleLanguage: 'Langue des sous-titres',
@@ -611,7 +611,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     noSeriesAdmin: 'Aucune série trouvée.', episodesWord: 'épisodes', onlyAdminsEdit: 'Les administrateurs peuvent créer et modifier les séries. Seul le propriétaire peut les supprimer.',
     adminRequired: 'Accès administrateur requis', noAdminRights: 'Votre compte Telegram ne dispose pas des droits administrateur.',
     ownerManagement: 'GESTION DU PROPRIÉTAIRE', systemSettingsTitle: 'Paramètres système',
-    systemOverview: 'Vue d’ensemble de MiniDrama et activité récente', loadingSystem: 'Chargement des informations système...',
+    systemOverview: 'Vue d’ensemble de ANIKYRA et activité récente', loadingSystem: 'Chargement des informations système...',
     systemStatus: 'État du système', working: 'En ligne', notWorking: 'Hors ligne',
     connected: 'Connecté', error: 'Erreur', videoStorage: 'Stockage vidéo',
     maintenanceMode: 'Mode maintenance', maintenanceDescription: 'Les spectateurs verront la page de maintenance. Les propriétaires et administrateurs conserveront l’accès au panneau et aux vidéos.',
@@ -637,7 +637,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     seriesChart: 'Graphique des spectateurs par série', viewerShort: 'spect.',
     playTrackingNote: 'Un démarrage est compté lorsqu’un spectateur connecté lance un épisode. Les redémarrages dans une même session sont comptés une seule fois.',
     backAdmin: 'Retour au panneau administrateur', contentManagementTitle: 'GESTION DU CONTENU',
-    announcementsManagement: 'Créer, publier et gérer les annonces MiniDrama',
+    announcementsManagement: 'Créer, publier et gérer les annonces ANIKYRA',
     editAnnouncement: 'Modifier l’annonce', newAnnouncement: 'Nouvelle annonce', announcementTitle: 'Titre',
     announcementExample: 'Exemple : Une nouvelle série est disponible', announcementText: 'Texte de l’annonce',
     writeViewerMessage: 'Écrivez un message pour les spectateurs...', category: 'Catégorie',
@@ -657,7 +657,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     adding: 'Añadiendo...', currentAdministrators: 'Administradores actuales',
     loadingAdministrators: 'Cargando administradores...', noAdministrators: 'No se encontraron administradores.',
     added: 'Añadido:', unknown: 'Desconocido', onlyOwnerAdmins: 'Solo el propietario puede añadir o eliminar administradores. La cuenta del propietario no se puede eliminar aquí.',
-    seriesManagement: 'Gestión de series', addManageContent: 'Añadir y administrar contenido de MiniDrama',
+    seriesManagement: 'Gestión de series', addManageContent: 'Añadir y administrar contenido de ANIKYRA',
     editSeries: 'Editar serie', addSeries: 'Añadir serie', seriesTitle: 'Título de la serie',
     description: 'Descripción', posterLink: 'URL del póster', episodeCount: 'Número de episodios',
     genre: 'Género', languageLabel: 'Idioma', audioLanguage: 'Idioma del audio', subtitleLanguage: 'Idioma de los subtítulos',
@@ -669,7 +669,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     noSeriesAdmin: 'No se encontraron series.', episodesWord: 'episodios', onlyAdminsEdit: 'Los administradores pueden crear y editar series. Solo el propietario puede eliminar series.',
     adminRequired: 'Se requiere acceso de administrador', noAdminRights: 'Tu cuenta de Telegram no tiene permisos de administrador.',
     ownerManagement: 'GESTIÓN DEL PROPIETARIO', systemSettingsTitle: 'Configuración del sistema',
-    systemOverview: 'Resumen de MiniDrama y actividad reciente', loadingSystem: 'Cargando información del sistema...',
+    systemOverview: 'Resumen de ANIKYRA y actividad reciente', loadingSystem: 'Cargando información del sistema...',
     systemStatus: 'Estado del sistema', working: 'En línea', notWorking: 'Sin conexión',
     connected: 'Conectado', error: 'Error', videoStorage: 'Almacenamiento de vídeo',
     maintenanceMode: 'Modo de mantenimiento', maintenanceDescription: 'Los espectadores verán la página de mantenimiento. Los propietarios y administradores conservarán el acceso al panel y a la carga de vídeos.',
@@ -695,7 +695,7 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     seriesChart: 'Gráfico de espectadores por serie', viewerShort: 'espect.',
     playTrackingNote: 'Se cuenta un inicio cuando un espectador autenticado comienza un episodio. Los inicios repetidos en una sesión abierta cuentan una sola vez.',
     backAdmin: 'Volver al panel de administración', contentManagementTitle: 'GESTIÓN DE CONTENIDO',
-    announcementsManagement: 'Crear, publicar y administrar anuncios de MiniDrama',
+    announcementsManagement: 'Crear, publicar y administrar anuncios de ANIKYRA',
     editAnnouncement: 'Editar anuncio', newAnnouncement: 'Nuevo anuncio', announcementTitle: 'Título',
     announcementExample: 'Por ejemplo: Ya está disponible una nueva serie', announcementText: 'Texto del anuncio',
     writeViewerMessage: 'Escribe un mensaje para los espectadores...', category: 'Categoría',
@@ -717,7 +717,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     ownerRole: 'ЭЭСИ', adminRole: 'АДМИНИСТРАТОР', statusLabel: 'Статус', openSection: 'Бөлүмдү ачуу',
     premiumManagement: 'Premium башкаруу', premiumSubtitle: 'Жазылуулар жана Stars төлөмдөрү',
     adManagement: 'Жарнама', adSubtitle: 'Жарнамалык видеолор жана көрүү статистикасы',
-    announcementIntro: 'MiniDrama жарыяларын түзүү, жарыялоо жана башкаруу',
+    announcementIntro: 'ANIKYRA жарыяларын түзүү, жарыялоо жана башкаруу',
     categoryNews: 'Жаңылыктар', categoryNewEpisodes: 'Жаңы эпизоддор', categoryMaintenance: 'Техникалык тейлөө',
     draftOption: 'Долбоор', publishedOption: 'Жарыяланды', saving: 'Сакталууда...',
     saveChanges: 'Өзгөртүүлөрдү сактоо', createAnnouncement: 'Жарыя түзүү', cancelEditing: 'Түзөтүүнү жокко чыгаруу',
@@ -729,7 +729,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     grantPremium: 'Premium берүү же мөөнөтүн узартуу', activeSubscribers: 'Активдүү жазылуучулар',
     subscriptionRecords: 'Жазылуу жазуулары', paymentHistory: 'Төлөмдөр тарыхы', subscriptions: 'Жазылуулар',
     recentPayments: 'Акыркы төлөмдөр', noSubscriptions: 'Азырынча жазылуулар жок.', noPayments: 'Азырынча төлөмдөр жок.',
-    revokePremium: 'Premium укугун алуу', adsPage: 'MiniDrama жарнамасы', loadingAds: 'Жарнама маалыматы жүктөлүүдө...',
+    revokePremium: 'Premium укугун алуу', adsPage: 'ANIKYRA жарнамасы', loadingAds: 'Жарнама маалыматы жүктөлүүдө...',
     adSettings: 'Жарнама көрсөтүү жөндөөлөрү', adEnabled: 'Жарнама күйгүзүлгөн', saveSettings: 'Жөндөөлөрдү сактоо',
     addAdVideo: 'Жарнамалык видео кошуу', campaignName: 'Кампаниянын аталышы', videoUrl: 'Видео шилтемеси',
     clickUrl: 'Баскандагы шилтеме (милдеттүү эмес)', priority: 'Артыкчылык', addDraft: 'Долбоор кошуу',
@@ -743,7 +743,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     ownerRole: 'ВЛАДЕЛЕЦ', adminRole: 'АДМИНИСТРАТОР', statusLabel: 'Статус', openSection: 'Открыть раздел',
     premiumManagement: 'Управление Premium', premiumSubtitle: 'Подписки и платежи Stars',
     adManagement: 'Реклама', adSubtitle: 'Ролики и статистика показов',
-    announcementIntro: 'Создание, публикация и управление объявлениями MiniDrama',
+    announcementIntro: 'Создание, публикация и управление объявлениями ANIKYRA',
     categoryNews: 'Новости', categoryNewEpisodes: 'Новые эпизоды', categoryMaintenance: 'Техобслуживание',
     draftOption: 'Черновик', publishedOption: 'Опубликовано', saving: 'Сохранение...',
     saveChanges: 'Сохранить изменения', createAnnouncement: 'Создать объявление', cancelEditing: 'Отменить редактирование',
@@ -755,7 +755,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     grantPremium: 'Выдать или продлить Premium', activeSubscribers: 'Активных подписчиков',
     subscriptionRecords: 'Записей о подписках', paymentHistory: 'Платежей в истории', subscriptions: 'Подписки',
     recentPayments: 'Последние платежи', noSubscriptions: 'Подписок пока нет.', noPayments: 'Платежей пока нет.',
-    revokePremium: 'Отозвать Premium', adsPage: 'Реклама MiniDrama', loadingAds: 'Загрузка рекламных данных...',
+    revokePremium: 'Отозвать Premium', adsPage: 'Реклама ANIKYRA', loadingAds: 'Загрузка рекламных данных...',
     adSettings: 'Настройки рекламных показов', adEnabled: 'Реклама включена', saveSettings: 'Сохранить настройки',
     addAdVideo: 'Добавить рекламный ролик', campaignName: 'Название кампании', videoUrl: 'Ссылка на видео',
     clickUrl: 'Ссылка при нажатии (необязательно)', priority: 'Приоритет', addDraft: 'Добавить черновик',
@@ -769,7 +769,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     ownerRole: 'OWNER', adminRole: 'ADMINISTRATOR', statusLabel: 'Status', openSection: 'Open section',
     premiumManagement: 'Premium management', premiumSubtitle: 'Subscriptions and Stars payments',
     adManagement: 'Advertising', adSubtitle: 'Ad videos and impression analytics',
-    announcementIntro: 'Create, publish, and manage MiniDrama announcements',
+    announcementIntro: 'Create, publish, and manage ANIKYRA announcements',
     categoryNews: 'News', categoryNewEpisodes: 'New episodes', categoryMaintenance: 'Maintenance',
     draftOption: 'Draft', publishedOption: 'Published', saving: 'Saving...',
     saveChanges: 'Save changes', createAnnouncement: 'Create announcement', cancelEditing: 'Cancel editing',
@@ -781,7 +781,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     grantPremium: 'Grant or extend Premium', activeSubscribers: 'Active subscribers',
     subscriptionRecords: 'Subscription records', paymentHistory: 'Payments in history', subscriptions: 'Subscriptions',
     recentPayments: 'Recent payments', noSubscriptions: 'No subscriptions yet.', noPayments: 'No payments yet.',
-    revokePremium: 'Revoke Premium', adsPage: 'MiniDrama advertising', loadingAds: 'Loading advertising data...',
+    revokePremium: 'Revoke Premium', adsPage: 'ANIKYRA advertising', loadingAds: 'Loading advertising data...',
     adSettings: 'Ad display settings', adEnabled: 'Advertising enabled', saveSettings: 'Save settings',
     addAdVideo: 'Add an ad video', campaignName: 'Campaign name', videoUrl: 'Video URL',
     clickUrl: 'Click-through URL (optional)', priority: 'Priority', addDraft: 'Add draft',
@@ -795,7 +795,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     ownerRole: 'PROPRIÉTAIRE', adminRole: 'ADMINISTRATEUR', statusLabel: 'Statut', openSection: 'Ouvrir la section',
     premiumManagement: 'Gestion Premium', premiumSubtitle: 'Abonnements et paiements Stars',
     adManagement: 'Publicité', adSubtitle: 'Vidéos publicitaires et statistiques',
-    announcementIntro: 'Créer, publier et gérer les annonces MiniDrama',
+    announcementIntro: 'Créer, publier et gérer les annonces ANIKYRA',
     categoryNews: 'Actualités', categoryNewEpisodes: 'Nouveaux épisodes', categoryMaintenance: 'Maintenance',
     draftOption: 'Brouillon', publishedOption: 'Publié', saving: 'Enregistrement...',
     saveChanges: 'Enregistrer les modifications', createAnnouncement: 'Créer une annonce', cancelEditing: 'Annuler la modification',
@@ -807,7 +807,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     grantPremium: 'Accorder ou prolonger Premium', activeSubscribers: 'Abonnés actifs',
     subscriptionRecords: 'Enregistrements d’abonnement', paymentHistory: 'Paiements enregistrés', subscriptions: 'Abonnements',
     recentPayments: 'Derniers paiements', noSubscriptions: 'Aucun abonnement pour le moment.', noPayments: 'Aucun paiement pour le moment.',
-    revokePremium: 'Révoquer Premium', adsPage: 'Publicité MiniDrama', loadingAds: 'Chargement des données publicitaires...',
+    revokePremium: 'Révoquer Premium', adsPage: 'Publicité ANIKYRA', loadingAds: 'Chargement des données publicitaires...',
     adSettings: 'Paramètres publicitaires', adEnabled: 'Publicité activée', saveSettings: 'Enregistrer les paramètres',
     addAdVideo: 'Ajouter une vidéo publicitaire', campaignName: 'Nom de la campagne', videoUrl: 'Lien vidéo',
     clickUrl: 'Lien au clic (facultatif)', priority: 'Priorité', addDraft: 'Ajouter un brouillon',
@@ -821,7 +821,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     ownerRole: 'PROPIETARIO', adminRole: 'ADMINISTRADOR', statusLabel: 'Estado', openSection: 'Abrir sección',
     premiumManagement: 'Gestión de Premium', premiumSubtitle: 'Suscripciones y pagos Stars',
     adManagement: 'Publicidad', adSubtitle: 'Vídeos publicitarios y estadísticas',
-    announcementIntro: 'Crear, publicar y administrar anuncios de MiniDrama',
+    announcementIntro: 'Crear, publicar y administrar anuncios de ANIKYRA',
     categoryNews: 'Noticias', categoryNewEpisodes: 'Nuevos episodios', categoryMaintenance: 'Mantenimiento',
     draftOption: 'Borrador', publishedOption: 'Publicado', saving: 'Guardando...',
     saveChanges: 'Guardar cambios', createAnnouncement: 'Crear anuncio', cancelEditing: 'Cancelar edición',
@@ -833,7 +833,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     grantPremium: 'Conceder o ampliar Premium', activeSubscribers: 'Suscriptores activos',
     subscriptionRecords: 'Registros de suscripción', paymentHistory: 'Pagos registrados', subscriptions: 'Suscripciones',
     recentPayments: 'Pagos recientes', noSubscriptions: 'Todavía no hay suscripciones.', noPayments: 'Todavía no hay pagos.',
-    revokePremium: 'Revocar Premium', adsPage: 'Publicidad de MiniDrama', loadingAds: 'Cargando datos publicitarios...',
+    revokePremium: 'Revocar Premium', adsPage: 'Publicidad de ANIKYRA', loadingAds: 'Cargando datos publicitarios...',
     adSettings: 'Configuración de anuncios', adEnabled: 'Publicidad activada', saveSettings: 'Guardar configuración',
     addAdVideo: 'Añadir vídeo publicitario', campaignName: 'Nombre de la campaña', videoUrl: 'Enlace del vídeo',
     clickUrl: 'Enlace al hacer clic (opcional)', priority: 'Prioridad', addDraft: 'Añadir borrador',
@@ -1522,7 +1522,7 @@ export default function App() {
   const [systemOverviewLoading, setSystemOverviewLoading] = useState(false);
   const [systemOverviewError, setSystemOverviewError] = useState('');
   const [maintenanceEnabled, setMaintenanceEnabled] = useState(false);
-  const [maintenanceMessage, setMaintenanceMessage] = useState('MiniDrama временно на техобслуживании.');
+  const [maintenanceMessage, setMaintenanceMessage] = useState('ANIKYRA временно на техобслуживании.');
   const [maintenanceStartsAt, setMaintenanceStartsAt] = useState('');
   const [maintenanceEndsAt, setMaintenanceEndsAt] = useState('');
   const [maintenanceSaving, setMaintenanceSaving] = useState(false);
@@ -1566,7 +1566,7 @@ export default function App() {
     const initData = window.Telegram?.WebApp?.initData;
 
     if (!initData) {
-      throw new Error('Telegram session missing. Reopen MiniDrama.');
+      throw new Error('Telegram session missing. Reopen ANIKYRA.');
     }
 
     return {
@@ -1991,7 +1991,7 @@ export default function App() {
       await apiRequest(`/partner/${encodeURIComponent(partnerId)}/members`, { method: 'POST', body: JSON.stringify({ telegram_user_id, member_role: draft.role }) });
       setPartnerTeamDrafts(current => ({ ...current, [partnerId]: { telegram_user_id: '', role: 'editor' } }));
       await loadPartnerTeam(partnerId);
-      setPartnerTeamMessage('Приглашение отправлено. Пользователь увидит его в своём профиле MiniDrama.');
+      setPartnerTeamMessage('Приглашение отправлено. Пользователь увидит его в своём профиле ANIKYRA.');
     } catch (error: any) { setPartnerTeamError(error.message || 'Не удалось пригласить участника.'); }
     finally { setPartnerTeamBusyId(''); }
   };
@@ -2633,7 +2633,7 @@ export default function App() {
       const result = await apiRequest('/admin/system/maintenance');
       const value = result.maintenance;
       setMaintenanceEnabled(Boolean(value.enabled));
-      setMaintenanceMessage(value.message || 'MiniDrama временно на техобслуживании.');
+      setMaintenanceMessage(value.message || 'ANIKYRA временно на техобслуживании.');
       setMaintenanceStartsAt(toLocalDateTimeInput(value.starts_at));
       setMaintenanceEndsAt(toLocalDateTimeInput(value.ends_at));
       setMaintenancePublic(value);
@@ -2941,7 +2941,7 @@ export default function App() {
 
   const configureTelegramWebhook = async () => {
     if (adminInfo?.role !== 'owner' || webhookBusy) return;
-    const confirmed = window.confirm('Настроить Telegram webhook для MiniDrama? Это включит получение подтверждений оплаты Stars.');
+    const confirmed = window.confirm('Настроить Telegram webhook для ANIKYRA? Это включит получение подтверждений оплаты Stars.');
     if (!confirmed) return;
     setWebhookBusy(true);
     setWebhookError('');
@@ -3369,7 +3369,7 @@ export default function App() {
   const toggleFav = async (id: string) => {
     if (authStatus !== 'verified') {
       setFavoriteError(
-        'Please open MiniDrama through Telegram to save favorites.'
+        'Please open ANIKYRA through Telegram to save favorites.'
       );
       return;
     }
@@ -3852,7 +3852,7 @@ export default function App() {
 
         <span className="eyebrow">A.N. ENTERTAINMENT</span>
         <h2>{t('administrators')}</h2>
-        <p>{t('accessManagement')} · MiniDrama</p>
+        <p>{t('accessManagement')} · ANIKYRA</p>
       </div>
 
       <div className="admin-card">
@@ -4251,7 +4251,7 @@ export default function App() {
           <div className="admin-heading">
             <div className="admin-avatar"><Users size={30} /></div>
             <span className="eyebrow">ПАРТНЁРСКАЯ СИСТЕМА</span>
-            <h2>Партнёры MiniDrama</h2>
+            <h2>Партнёры ANIKYRA</h2>
             <p>Заявки, статусы партнёров и участники команд.</p>
           </div>
           <div className="admin-card" style={{marginBottom:20}}>
@@ -4259,7 +4259,7 @@ export default function App() {
             <p className="muted">Доля от фактически полученного Premium-дохода, направляемая в общий фонд партнёров. Фонд распределяется по квалифицированным просмотрам от 60 секунд.</p>
             <label>Доля партнёров, %<input type="number" min="0" max="100" step="1" value={platformPremiumShareDraft} onChange={event=>setPlatformPremiumShareDraft(event.target.value)} /></label>
             <div className="admin-detail"><span>Партнёрам</span><b>{Number(platformPremiumShareDraft)||0}%</b></div>
-            <div className="admin-detail"><span>MiniDrama</span><b>{Math.max(0,100-(Number(platformPremiumShareDraft)||0))}%</b></div>
+            <div className="admin-detail"><span>ANIKYRA</span><b>{Math.max(0,100-(Number(platformPremiumShareDraft)||0))}%</b></div>
             <button type="button" className="secondary wide" onClick={()=>void savePlatformPremiumShare()} disabled={platformPremiumShareBusy}>{platformPremiumShareBusy?'Сохраняем...':'Сохранить распределение'}</button>
             {platformPremiumShareMessage && <p className="admin-message">{platformPremiumShareMessage}</p>}
           </div>
@@ -4391,7 +4391,7 @@ export default function App() {
         {isOwner && (
           <div className="admin-card" style={{ marginBottom: 22 }}>
             <div className="admin-card-head"><ShieldCheck size={20} /><b>Telegram и оплата Stars</b></div>
-            <p className="muted">Проверка соединения бота с MiniDrama и получение подтверждений платежей.</p>
+            <p className="muted">Проверка соединения бота с ANIKYRA и получение подтверждений платежей.</p>
             <div className="admin-actions">
               <button type="button" className="secondary" onClick={() => void checkTelegramWebhook()} disabled={webhookBusy}>
                 <RefreshCw size={16} /> {webhookBusy ? 'Проверяем...' : 'Проверить webhook'}
@@ -4831,7 +4831,7 @@ export default function App() {
       return (
         <section className="profile admin-panel">
           <button className="icon-btn admin-back-button" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
-          <div className="admin-heading premium-admin-heading"><div className="admin-avatar premium-avatar"><Crown size={32} /></div><span className="eyebrow">УПРАВЛЕНИЕ ПОДПИСКАМИ</span><h2>MiniDrama Premium</h2><p>Подписчики, сроки действия и история платежей Telegram Stars</p></div>
+          <div className="admin-heading premium-admin-heading"><div className="admin-avatar premium-avatar"><Crown size={32} /></div><span className="eyebrow">УПРАВЛЕНИЕ ПОДПИСКАМИ</span><h2>ANIKYRA Premium</h2><p>Подписчики, сроки действия и история платежей Telegram Stars</p></div>
           {premiumAdminLoading && <div className="empty">{t('loadingPremium')}</div>}
           {premiumAdminError && <div className="admin-message error">{premiumAdminError}</div>}
           <div className="admin-card premium-pricing-card">
@@ -4874,7 +4874,7 @@ export default function App() {
             <div className="admin-list-heading"><h3>{t('recentPayments')}</h3></div>
             {(premiumAdminData.payments || []).length === 0 ? <div className="empty">{t('noPayments')}</div> : premiumAdminData.payments.slice(0, 30).map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><ShieldCheck size={18} /><b>{item.amount} ⭐</b><span className="admin-role">{item.status}</span></div><small className="muted">Telegram ID: {item.telegram_user_id} · {item.plan_code} · {item.paid_at ? new Date(item.paid_at).toLocaleString() : ''}</small></div>)}
           </>}
-          <div className="admin-note"><ShieldCheck size={18} />Ручная выдача и продление доступны только владельцу MiniDrama. Платные подписки продолжают обрабатываться через Telegram Stars.</div>
+          <div className="admin-note"><ShieldCheck size={18} />Ручная выдача и продление доступны только владельцу ANIKYRA. Платные подписки продолжают обрабатываться через Telegram Stars.</div>
         </section>
       );
     }
@@ -5048,7 +5048,7 @@ export default function App() {
           </div>
 
           <span className="eyebrow">A.N. ENTERTAINMENT</span>
-          <h2>MiniDrama Admin</h2>
+          <h2>ANIKYRA Admin</h2>
           <p>{isOwner ? t('ownerPanel') : t('adminWorkPanel')}</p>
         </div>
 
@@ -5192,7 +5192,7 @@ export default function App() {
   };
 
   if (maintenanceLoading && authStatus === 'checking') {
-    return <div className="app"><section className="profile"><h1>MiniDrama</h1><p>{t('checkingPlatform')}</p></section></div>;
+    return <div className="app"><section className="profile"><h1>ANIKYRA</h1><p>{t('checkingPlatform')}</p></section></div>;
   }
 
   if (maintenancePublic?.enabled && !adminInfo && !adminChecking) {
@@ -5203,7 +5203,7 @@ export default function App() {
       <div className="app" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
         <section className="profile" style={{ width: '100%', maxWidth: 560 }}>
           <div className="admin-avatar" style={{ margin: '0 auto 24px' }}><Settings size={38} /></div>
-          <span className="eyebrow">MINIDRAMA</span>
+          <span className="eyebrow">ANIKYRA</span>
           <h1 style={{ fontSize: 'clamp(34px, 9vw, 54px)', margin: '18px 0' }}>{t('maintenance').toUpperCase()}</h1>
           <p style={{ fontSize: 18 }}>{maintenancePublic.message}</p>
           <div className="admin-card" style={{ padding: 20, marginTop: 24, textAlign: 'left' }}>
@@ -5220,9 +5220,9 @@ export default function App() {
     <div className="app">
       <header>
         <div className="brand">
-          <div className="brand-mark"><img src="/minidrama-logo.svg" alt="MiniDrama" /></div>
+          <div className="brand-mark"><img src="/minidrama-logo.svg" alt="ANIKYRA" /></div>
           <div>
-            <b>MINIDRAMA</b>
+            <b>ANIKYRA</b>
             <small>SHORT STORIES. BIG EMOTIONS.</small>
           </div>
         </div>
@@ -5252,9 +5252,9 @@ export default function App() {
         <section className="profile partner-portal">
           <div className="admin-card">
             <div className="admin-card-head"><Users size={20} /><b>Кабинет партнёра</b></div>
-            <p className="muted">Рабочее пространство для управления вашим партнёрством в MiniDrama.</p>
+            <p className="muted">Рабочее пространство для управления вашим партнёрством в ANIKYRA.</p>
             {authStatus !== 'verified' ? (
-              <p className="admin-message error">Для доступа откройте MiniDrama через Telegram и подтвердите аккаунт.</p>
+              <p className="admin-message error">Для доступа откройте ANIKYRA через Telegram и подтвердите аккаунт.</p>
             ) : partnerInvitationsLoading ? (
               <p className="muted">Проверяем права доступа...</p>
             ) : activePartners.length === 0 ? (
@@ -5264,7 +5264,7 @@ export default function App() {
                 {activePartners.map(item => (
                   <article className="admin-person" key={item.partner.id}>
                     <div className="admin-person-main">
-                      <b>{item.partner.display_name || 'Партнёр MiniDrama'}</b>
+                      <b>{item.partner.display_name || 'Партнёр ANIKYRA'}</b>
                       <span>
                         {item.partner.partner_type === 'studio' ? 'Студия' : item.partner.partner_type === 'official_partner' ? 'Официальный партнёр' : 'Создатель'}
                         {' · '}
@@ -5450,7 +5450,7 @@ export default function App() {
                           <label>Имя получателя<input value={draft.recipient} onChange={e=>setPartnerPayoutDrafts(v=>({...v,[item.partner.id]:{...draft,recipient:e.target.value}}))} placeholder="Имя и фамилия" /></label>
                           <label>Платёжный аккаунт или реквизиты<input value={draft.account} onChange={e=>setPartnerPayoutDrafts(v=>({...v,[item.partner.id]:{...draft,account:e.target.value}}))} placeholder="Email, IBAN или аккаунт" /></label>
                           <button type="button" className="primary" disabled={partnerPayoutBusyId===item.partner.id} onClick={()=>void requestPartnerPayout(item.partner.id)}>{partnerPayoutBusyId===item.partner.id?'Отправляем...':'Отправить заявку'}</button>
-                          <p className="muted">Заявка будет проверена владельцем MiniDrama. Автоматического перевода денег пока нет.</p>
+                          <p className="muted">Заявка будет проверена владельцем ANIKYRA. Автоматического перевода денег пока нет.</p>
                         </div>
                       )}
                       <h4>История выплат</h4>
@@ -5488,7 +5488,7 @@ export default function App() {
                         {(report.earnings || []).map((earning:any) => <article className="admin-person" key={earning.id}>
                           <div className="admin-person-main"><b>{earning.revenue_type === 'advertising' ? 'Реклама' : earning.revenue_type === 'premium' ? 'Premium' : earning.revenue_type}</b><span>{earning.partner_amount} {earning.currency} · {earning.status}</span></div>
                         </article>)}
-                      </div> : <p className="muted">Доходы появятся после настройки долей партнёра владельцем MiniDrama. Сейчас суммы не рассчитываются.</p>}
+                      </div> : <p className="muted">Доходы появятся после настройки долей партнёра владельцем ANIKYRA. Сейчас суммы не рассчитываются.</p>}
                     </> : <p className="muted">Статистика пока недоступна.</p>}
                   </div>;
                 })}
@@ -5603,7 +5603,7 @@ export default function App() {
           {authStatus === 'verified' && (
             <section className="admin-card profile-partner-invitations">
               <div className="admin-card-head"><Users size={20} /><b>Приглашения в партнёрства</b></div>
-              <p className="muted">Здесь отображаются приглашения от студий и создателей MiniDrama.</p>
+              <p className="muted">Здесь отображаются приглашения от студий и создателей ANIKYRA.</p>
               {partnerInvitationsLoading ? (
                 <p className="muted">Проверяем приглашения...</p>
               ) : partnerInvitations.length === 0 ? (
@@ -5613,7 +5613,7 @@ export default function App() {
                   {partnerInvitations.map(invitation => (
                     <div className="admin-person" key={invitation.partner.id}>
                       <div className="admin-person-main">
-                        <b>{invitation.partner.display_name || 'Партнёр MiniDrama'}</b>
+                        <b>{invitation.partner.display_name || 'Партнёр ANIKYRA'}</b>
                         <span>
                           {invitation.partner.partner_type === 'studio' ? 'Студия' : invitation.partner.partner_type === 'official_partner' ? 'Официальный партнёр' : 'Создатель'}
                           {' · '}
@@ -5748,7 +5748,7 @@ export default function App() {
             <section className="content" style={{ paddingBottom: 0 }}>
               <div className="section-head">
                 <div>
-                  <span className="eyebrow">MINIDRAMA UPDATE</span>
+                  <span className="eyebrow">ANIKYRA UPDATE</span>
                   <h2>{t('announcementsTitle')}</h2>
                 </div>
                 <span className="count">{publicAnnouncements.length}</span>
@@ -5961,7 +5961,7 @@ export default function App() {
                       ) : (
                         <div className="empty-poster">
                           <Play size={28} />
-                          <span>MINIDRAMA</span>
+                          <span>ANIKYRA</span>
                         </div>
                       )}
 
@@ -6051,7 +6051,7 @@ export default function App() {
             ) : (
               <div className="detail-poster empty-poster">
                 <Play size={32} />
-                <span>MINIDRAMA</span>
+                <span>ANIKYRA</span>
               </div>
             )}
 
@@ -6354,7 +6354,7 @@ export default function App() {
                     </button>
                   </div>
                 ) : (
-                  <p className="comments-login-hint">{appLanguage === 'ru' ? 'Откройте MiniDrama через Telegram, чтобы оставлять комментарии.' : 'Open MiniDrama through Telegram to post comments.'}</p>
+                  <p className="comments-login-hint">{appLanguage === 'ru' ? 'Откройте ANIKYRA через Telegram, чтобы оставлять комментарии.' : 'Open ANIKYRA through Telegram to post comments.'}</p>
                 )}
               </section>
             </div>
