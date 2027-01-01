@@ -1278,18 +1278,55 @@ const animeGenreLabels: Record<string, Record<AppLanguage, string>> = {
   'Slice of Life': { en: 'Slice of Life', ru: 'Повседневность', ky: 'Күнүмдүк жашоо', fr: 'Tranche de vie', es: 'Vida cotidiana' },
   Sports: { en: 'Sports', ru: 'Спорт', ky: 'Спорт', fr: 'Sports', es: 'Deportes' },
   Supernatural: { en: 'Supernatural', ru: 'Сверхъестественное', ky: 'Табияттан тыш', fr: 'Surnaturel', es: 'Sobrenatural' },
-  Thriller: { en: 'Thriller', ru: 'Триллер', ky: 'Триллер', fr: 'Thriller', es: 'Suspense' }
+  Thriller: { en: 'Thriller', ru: 'Триллер', ky: 'Триллер', fr: 'Thriller', es: 'Suspense' },
+  "Mecha": {"en":"Mecha","ru":"Меха","ky":"Меха","fr":"Mecha","es":"Mecha"},
+  "Magical Girl": {"en":"Magical Girl","ru":"Махо-сёдзё","ky":"Сыйкырдуу кыздар","fr":"Magical girl","es":"Chicas mágicas"},
+  "School": {"en":"School","ru":"Школьная жизнь","ky":"Мектеп жашоосу","fr":"Vie scolaire","es":"Vida escolar"},
+  "Martial Arts": {"en":"Martial Arts","ru":"Боевые искусства","ky":"Мушташ өнөрү","fr":"Arts martiaux","es":"Artes marciales"},
+  "Psychological": {"en":"Psychological","ru":"Психологическое","ky":"Психологиялык","fr":"Psychologique","es":"Psicológico"},
+  "Historical": {"en":"Historical","ru":"Историческое","ky":"Тарыхый","fr":"Historique","es":"Histórico"},
+  "Music": {"en":"Music","ru":"Музыкальное","ky":"Музыкалык","fr":"Musique","es":"Música"},
+  "Military": {"en":"Military","ru":"Военное","ky":"Аскердик","fr":"Militaire","es":"Militar"},
+  "Magic": {"en":"Magic","ru":"Магия","ky":"Сыйкыр","fr":"Magie","es":"Magia"},
+  "Super Power": {"en":"Super Power","ru":"Сверхспособности","ky":"Өзгөчө күчтөр","fr":"Super-pouvoirs","es":"Superpoderes"},
+  "Survival": {"en":"Survival","ru":"Выживание","ky":"Аман калуу","fr":"Survie","es":"Supervivencia"},
+  "Gourmet": {"en":"Gourmet","ru":"Кулинария","ky":"Ашпозчулук","fr":"Cuisine","es":"Gastronomía"},
+  "Time Travel": {"en":"Time Travel","ru":"Путешествия во времени","ky":"Убакыт саякаты","fr":"Voyage temporel","es":"Viajes en el tiempo"},
+  "Idol": {"en":"Idol","ru":"Айдолы","ky":"Айдолдор","fr":"Idoles","es":"Ídolos"},
+  "Harem": {"en":"Harem","ru":"Гарем","ky":"Гарем","fr":"Harem","es":"Harén"},
+  "Reverse Harem": {"en":"Reverse Harem","ru":"Обратный гарем","ky":"Тескери гарем","fr":"Harem inversé","es":"Harén inverso"}
+};
+const animeAudienceLabels: Record<string, Record<AppLanguage, string>> = {
+  "Shonen": {"en":"Shonen","ru":"Сёнэн","ky":"Сёнэн","fr":"Shōnen","es":"Shōnen"},
+  "Shojo": {"en":"Shojo","ru":"Сёдзё","ky":"Сёдзё","fr":"Shōjo","es":"Shōjo"},
+  "Seinen": {"en":"Seinen","ru":"Сэйнэн","ky":"Сэйнэн","fr":"Seinen","es":"Seinen"},
+  "Josei": {"en":"Josei","ru":"Дзёсэй","ky":"Дзёсэй","fr":"Josei","es":"Josei"},
+  "Kodomo": {"en":"Kids / Kodomo","ru":"Кодомо (детское)","ky":"Кодомо (балдар үчүн)","fr":"Kodomo (enfants)","es":"Kodomo (infantil)"}
 };
 const animeGenreOptions = Object.keys(animeGenreLabels);
+const animeAudienceOptions = Object.keys(animeAudienceLabels);
+const animeTagLabels = { ...animeGenreLabels, ...animeAudienceLabels };
+const animeTagOptions = [...animeGenreOptions, ...animeAudienceOptions];
+const isAnimeAudience = (tag: string) => animeAudienceOptions.includes(tag);
+const normalizeAnimeTag = (value: string) => value.trim().toLowerCase().replace(/ō/g, 'o').replace(/ū/g, 'u');
+const animeTagAliases: Record<string, string> = {
+  shounen: 'Shonen', shoujo: 'Shojo', 'сенен': 'Shonen', 'сёнен': 'Shonen',
+  'седзе': 'Shojo', 'сейнен': 'Seinen', 'сэйнен': 'Seinen', 'дзесей': 'Josei',
+  kids: 'Kodomo', 'детское': 'Kodomo', 'кодомо': 'Kodomo',
+  'mahou shoujo': 'Magical Girl', 'mahou shojo': 'Magical Girl', 'махо-седзе': 'Magical Girl',
+  'magical girls': 'Magical Girl', 'school life': 'School', 'super powers': 'Super Power', superpower: 'Super Power',
+  'music anime': 'Music', food: 'Gourmet', 'science fiction': 'Sci-Fi', 'sci fi': 'Sci-Fi'
+};
 
 function splitAnimeGenres(value: string | null | undefined): string[] {
   const unique = new Map<string, string>();
   for (const raw of String(value || '').split(/[,;|]+/)) {
     const trimmed = raw.trim();
     if (!trimmed) continue;
-    const key = trimmed.toLowerCase();
-    const canonical = animeGenreOptions.find(option => option.toLowerCase() === key ||
-      Object.values(animeGenreLabels[option]).some(label => label.toLowerCase() === key)) || trimmed;
+    const key = normalizeAnimeTag(trimmed);
+    const alias = Object.prototype.hasOwnProperty.call(animeTagAliases, key) ? animeTagAliases[key] : undefined;
+    const canonical = alias || animeTagOptions.find(option => normalizeAnimeTag(option) === key ||
+      Object.values(animeTagLabels[option]).some(label => normalizeAnimeTag(label) === key)) || trimmed;
     const normalized = canonical.toLowerCase();
     if (normalized !== 'all' && !unique.has(normalized)) unique.set(normalized, canonical);
   }
@@ -1327,7 +1364,7 @@ export default function App() {
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
   const displayGenre = (value: string) => {
     if (value.trim().toLowerCase() === 'all') return t('allGenres');
-    return splitAnimeGenres(value).map(tag => animeGenreLabels[tag]?.[appLanguage] || tag).join(' · ');
+    return splitAnimeGenres(value).map(tag => animeTagLabels[tag]?.[appLanguage] || tag).join(' · ');
   };
   const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || adminUiTranslations[appLanguage][key] || adminDetailTranslations[appLanguage][key] || adminAdsExtraTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || adminUiTranslations.en[key] || adminDetailTranslations.en[key] || adminAdsExtraTranslations.en[key] || episodeTranslations.en[key] || key;
   const changeAppLanguage = (language: AppLanguage) => {
@@ -1337,6 +1374,7 @@ export default function App() {
   };
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
+  const [audienceFilter, setAudienceFilter] = useState('All');
   const [countryFilter, setCountryFilter] = useState('All');
   const [yearFilter, setYearFilter] = useState('All');
   const [audioFilter, setAudioFilter] = useState('All');
@@ -3393,8 +3431,18 @@ export default function App() {
   }, [resumeReady, resumePosition, videoUrl, episode]);
 
   // FILTER CATALOG
-  const genres = useMemo(() => ['All', ...splitAnimeGenres(series.map(item => item.genre).join(',')).sort((a, b) => a.localeCompare(b))], [series]);
+  const catalogTags = useMemo(() => splitAnimeGenres(series.map(item => item.genre).join(',')), [series]);
+  const genres = useMemo(() => ['All', ...catalogTags.filter(tag => !isAnimeAudience(tag)).sort((a, b) => a.localeCompare(b))], [catalogTags]);
+  const catalogAudiences = useMemo(() => animeAudienceOptions.filter(tag => catalogTags.includes(tag)), [catalogTags]);
   const catalogGenre = useMemo(() => genre === 'All' || genres.includes(genre) ? genre : 'All', [genre, genres]);
+  const catalogAudience = audienceFilter === 'All' || catalogAudiences.includes(audienceFilter) ? audienceFilter : 'All';
+  const audienceCopy = {
+    ru: { label: 'Целевая аудитория', all: 'Все категории', genres: 'Жанры и темы' },
+    ky: { label: 'Максаттуу аудитория', all: 'Бардык категориялар', genres: 'Жанрлар жана темалар' },
+    en: { label: 'Target audience', all: 'All audiences', genres: 'Genres and themes' },
+    fr: { label: 'Public cible', all: 'Tous les publics', genres: 'Genres et thèmes' },
+    es: { label: 'Público objetivo', all: 'Todos los públicos', genres: 'Géneros y temas' }
+  }[appLanguage];
   const catalogCopy = {
     ru: { popular: 'Популярное', added: 'Новинки', rated: 'Топ рейтинга', alphabetical: 'А–Я', genreHint: 'Выбери один или несколько жанров', genrePlaceholder: 'Экшен, Фэнтези', country: 'Япония', publication: 'Статус публикации' },
     ky: { popular: 'Популярдуу', added: 'Жаңылар', rated: 'Жогорку рейтинг', alphabetical: 'А–Я', genreHint: 'Бир же бир нече жанр танда', genrePlaceholder: 'Экшен, Фэнтези', country: 'Жапония', publication: 'Жарыялоо абалы' },
@@ -3446,6 +3494,7 @@ export default function App() {
     const filtered = series.filter(s =>
       (tab !== 'Favorites' || favorites.includes(s.id)) &&
       (catalogGenre === 'All' || splitAnimeGenres(s.genre).some(tag => tag.toLowerCase() === catalogGenre.toLowerCase())) &&
+      (tab !== 'Catalog' || catalogAudience === 'All' || splitAnimeGenres(s.genre).includes(catalogAudience)) &&
       [s.title, s.genre, displayGenre(s.genre), s.description].some(value => value.toLowerCase().includes(query.trim().toLowerCase())) &&
       (countryFilter === 'All' || s.country === countryFilter) &&
       (yearFilter === 'All' || String(s.releaseYear || '') === yearFilter) &&
@@ -3460,7 +3509,7 @@ export default function App() {
       if (catalogSort === 'title') return a.title.localeCompare(b.title);
       return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0) || (b.releaseYear || 0) - (a.releaseYear || 0) || a.title.localeCompare(b.title);
     });
-  }, [series, tab, catalogGenre, query, favorites, countryFilter, yearFilter, audioFilter, subtitleFilter, catalogSort, popularSeriesCounts, appLanguage]);
+  }, [series, tab, catalogGenre, catalogAudience, query, favorites, countryFilter, yearFilter, audioFilter, subtitleFilter, catalogSort, popularSeriesCounts, appLanguage]);
 
   // LOAD EPISODE
 
@@ -3793,7 +3842,7 @@ export default function App() {
             required
           />
 
-          <label>{t('genre')}</label>
+          <label>{audienceCopy.genres}</label>
           <input
             value={seriesForm.genre}
             onChange={event => updateSeriesField('genre', event.target.value)}
@@ -3802,6 +3851,16 @@ export default function App() {
           <small className="muted">{catalogCopy.genreHint}</small>
           <div className="genres ak-admin-genres">
             {animeGenreOptions.map(choice => <button type="button" key={choice}
+              className={splitAnimeGenres(seriesForm.genre).includes(choice) ? 'active' : ''}
+              aria-pressed={splitAnimeGenres(seriesForm.genre).includes(choice)}
+              onClick={() => setSeriesForm(current => ({...current, genre: toggleAnimeGenre(current.genre, choice)}))}>
+              {displayGenre(choice)}
+            </button>)}
+          </div>
+
+          <label>{audienceCopy.label}</label>
+          <div className="genres ak-admin-genres">
+            {animeAudienceOptions.map(choice => <button type="button" key={choice}
               className={splitAnimeGenres(seriesForm.genre).includes(choice) ? 'active' : ''}
               aria-pressed={splitAnimeGenres(seriesForm.genre).includes(choice)}
               onClick={() => setSeriesForm(current => ({...current, genre: toggleAnimeGenre(current.genre, choice)}))}>
@@ -4924,6 +4983,7 @@ export default function App() {
   const goToCatalog = (nextGenre = 'All', nextSort = 'newest') => {
     setTab('Catalog');
     setGenre(nextGenre);
+    setAudienceFilter('All');
     setQuery('');
     setCountryFilter('All');
     setYearFilter('All');
@@ -5128,8 +5188,13 @@ export default function App() {
                         <label>Название<input value={partnerSeriesDraft.title} onChange={event => setPartnerSeriesDraft(v => ({ ...v, title: event.target.value }))} maxLength={200} /></label>
                         <label>Описание<textarea value={partnerSeriesDraft.description} onChange={event => setPartnerSeriesDraft(v => ({ ...v, description: event.target.value }))} rows={3} /></label>
                         <label>Ссылка на постер<input value={partnerSeriesDraft.poster_url} onChange={event => setPartnerSeriesDraft(v => ({ ...v, poster_url: event.target.value }))} placeholder="https://..." /></label>
-                        <label>{t('genre')}<input value={partnerSeriesDraft.genre} placeholder={catalogCopy.genrePlaceholder} onChange={event => setPartnerSeriesDraft(v => ({ ...v, genre: event.target.value }))} /></label>
+                        <label>{audienceCopy.genres}<input value={partnerSeriesDraft.genre} placeholder={catalogCopy.genrePlaceholder} onChange={event => setPartnerSeriesDraft(v => ({ ...v, genre: event.target.value }))} /></label>
                         <div className="genres ak-admin-genres">{animeGenreOptions.map(choice => <button type="button" key={choice}
+                          className={splitAnimeGenres(partnerSeriesDraft.genre).includes(choice) ? 'active' : ''}
+                          aria-pressed={splitAnimeGenres(partnerSeriesDraft.genre).includes(choice)}
+                          onClick={() => setPartnerSeriesDraft(current => ({...current, genre:toggleAnimeGenre(current.genre, choice)}))}>{displayGenre(choice)}</button>)}</div>
+                        <label>{audienceCopy.label}</label>
+                        <div className="genres ak-admin-genres">{animeAudienceOptions.map(choice => <button type="button" key={choice}
                           className={splitAnimeGenres(partnerSeriesDraft.genre).includes(choice) ? 'active' : ''}
                           aria-pressed={splitAnimeGenres(partnerSeriesDraft.genre).includes(choice)}
                           onClick={() => setPartnerSeriesDraft(current => ({...current, genre:toggleAnimeGenre(current.genre, choice)}))}>{displayGenre(choice)}</button>)}</div>
@@ -5604,6 +5669,13 @@ export default function App() {
             {tab === 'Catalog' && (
               <div className="catalog-filters">
                 <label>
+                  <span>{audienceCopy.label}</span>
+                  <select value={catalogAudience} onChange={event => setAudienceFilter(event.target.value)}>
+                    <option value="All">{audienceCopy.all}</option>
+                    {catalogAudiences.map(value => <option key={value} value={value}>{displayGenre(value)}</option>)}
+                  </select>
+                </label>
+                <label>
                   <span>{t('filterCountry')}</span>
                   <select value={countryFilter} onChange={event => setCountryFilter(event.target.value)}>
                     <option value="All">{t('allCountries')}</option>
@@ -5650,6 +5722,7 @@ export default function App() {
                     setSubtitleFilter('All');
                     setCatalogSort('newest');
                     setGenre('All');
+                    setAudienceFilter('All');
                     setQuery('');
                   }}
                 >
@@ -5753,6 +5826,7 @@ export default function App() {
               setTab(name);
               setAdminSection('main');
               setGenre('All');
+              setAudienceFilter('All');
               setQuery('');
               setFavoriteError('');
               setCountryFilter('All'); setYearFilter('All'); setAudioFilter('All'); setSubtitleFilter('All');
