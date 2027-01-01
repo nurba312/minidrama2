@@ -159,7 +159,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Stories that keep you watching.', heroDescription: 'Discover bite-sized dramas from around the world.',
     startWatching: 'Start watching', removeFavorite: 'Remove from favorites',
     saveFavorite: 'Save to favorites', audio: 'Audio', subtitles: 'Subtitles',
-    episode: 'Episode', freePreview: 'Free preview', premiumSeries: 'Premium series',
+    episode: 'Episode', freePreview: 'Free viewing', premiumSeries: 'Premium series',
     loadingEpisode: 'Loading episode...', unlockEpisode: 'Unlock episode',
     continueWatching: 'Continue watching', playEpisode: 'Play episode',
     maintenance: 'Under maintenance', backLater: 'Please come back later. Thank you for understanding.'
@@ -192,7 +192,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Des histoires captivantes.', heroDescription: 'Découvrez des mini-dramas du monde entier.',
     startWatching: 'Regarder', removeFavorite: 'Retirer des favoris',
     saveFavorite: 'Ajouter aux favoris', audio: 'Audio', subtitles: 'Sous-titres',
-    episode: 'Épisode', freePreview: 'Aperçu gratuit', premiumSeries: 'Série Premium',
+    episode: 'Épisode', freePreview: 'Visionnage gratuit', premiumSeries: 'Série Premium',
     loadingEpisode: 'Chargement de l’épisode...', unlockEpisode: 'Débloquer l’épisode',
     continueWatching: 'Continuer', playEpisode: 'Lire l’épisode',
     maintenance: 'Maintenance', backLater: 'Veuillez revenir plus tard. Merci de votre compréhension.'
@@ -225,7 +225,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     heroTitle: 'Historias que te atrapan.', heroDescription: 'Descubre minidramas de todo el mundo.',
     startWatching: 'Ver ahora', removeFavorite: 'Quitar de favoritos',
     saveFavorite: 'Guardar en favoritos', audio: 'Audio', subtitles: 'Subtítulos',
-    episode: 'Episodio', freePreview: 'Vista previa gratis', premiumSeries: 'Serie Premium',
+    episode: 'Episodio', freePreview: 'Visualización gratuita', premiumSeries: 'Serie Premium',
     loadingEpisode: 'Cargando episodio...', unlockEpisode: 'Desbloquear episodio',
     continueWatching: 'Seguir viendo', playEpisode: 'Reproducir episodio',
     maintenance: 'Mantenimiento', backLater: 'Vuelve más tarde. Gracias por tu comprensión.'
@@ -735,7 +735,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     clickUrl: 'Баскандагы шилтеме (милдеттүү эмес)', priority: 'Артыкчылык', addDraft: 'Долбоор кошуу',
     adAnalytics: 'Жарнама аналитикасы', adVideos: 'Жарнамалык видеолор', refresh: 'Жаңылоо',
     noAdVideos: 'Жарнамалык видеолор азырынча кошула элек.', activate: 'Күйгүзүү', pause: 'Токтотуу',
-    delete: 'Өчүрүү', campaignsOwnerOnly: 'Кампанияларды ээси гана башкарат. Premium жазылуучуларына жарнама көрсөтүлбөйт.',
+    delete: 'Өчүрүү', campaignsOwnerOnly: 'Кампанияларды ээси гана башкарат.',
     announcementCategory: 'Категория', announcementStatus: 'Статус'
   },
   ru: {
@@ -761,7 +761,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     clickUrl: 'Ссылка при нажатии (необязательно)', priority: 'Приоритет', addDraft: 'Добавить черновик',
     adAnalytics: 'Аналитика рекламы', adVideos: 'Рекламные ролики', refresh: 'Обновить',
     noAdVideos: 'Рекламные ролики пока не добавлены.', activate: 'Активировать', pause: 'Приостановить',
-    delete: 'Удалить', campaignsOwnerOnly: 'Управление кампаниями доступно владельцу. Premium-подписчики не видят рекламу.',
+    delete: 'Удалить', campaignsOwnerOnly: 'Управление кампаниями доступно владельцу.',
     announcementCategory: 'Категория', announcementStatus: 'Статус'
   },
   en: {
@@ -787,7 +787,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     clickUrl: 'Click-through URL (optional)', priority: 'Priority', addDraft: 'Add draft',
     adAnalytics: 'Advertising analytics', adVideos: 'Ad videos', refresh: 'Refresh',
     noAdVideos: 'No ad videos have been added yet.', activate: 'Activate', pause: 'Pause',
-    delete: 'Delete', campaignsOwnerOnly: 'Only the owner can manage campaigns. Premium subscribers do not see ads.',
+    delete: 'Delete', campaignsOwnerOnly: 'Only the owner can manage campaigns.',
     announcementCategory: 'Category', announcementStatus: 'Status'
   },
   fr: {
@@ -813,7 +813,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     clickUrl: 'Lien au clic (facultatif)', priority: 'Priorité', addDraft: 'Ajouter un brouillon',
     adAnalytics: 'Statistiques publicitaires', adVideos: 'Vidéos publicitaires', refresh: 'Actualiser',
     noAdVideos: 'Aucune vidéo publicitaire ajoutée.', activate: 'Activer', pause: 'Mettre en pause',
-    delete: 'Supprimer', campaignsOwnerOnly: 'Seul le propriétaire peut gérer les campagnes. Les abonnés Premium ne voient pas de publicités.',
+    delete: 'Supprimer', campaignsOwnerOnly: 'Seul le propriétaire peut gérer les campagnes.',
     announcementCategory: 'Catégorie', announcementStatus: 'Statut'
   },
   es: {
@@ -839,7 +839,7 @@ const adminUiTranslations: Record<AppLanguage, Record<string, string>> = {
     clickUrl: 'Enlace al hacer clic (opcional)', priority: 'Prioridad', addDraft: 'Añadir borrador',
     adAnalytics: 'Analítica publicitaria', adVideos: 'Vídeos publicitarios', refresh: 'Actualizar',
     noAdVideos: 'Todavía no se han añadido vídeos publicitarios.', activate: 'Activar', pause: 'Pausar',
-    delete: 'Eliminar', campaignsOwnerOnly: 'Solo el propietario puede administrar campañas. Los suscriptores Premium no ven anuncios.',
+    delete: 'Eliminar', campaignsOwnerOnly: 'Solo el propietario puede administrar campañas.',
     announcementCategory: 'Categoría', announcementStatus: 'Estado'
   }
 };
@@ -1274,7 +1274,7 @@ function mapSeries(item: any): Series {
     rating: item.rating != null ? String(item.rating) : 'New',
     description: item.description || '',
     poster: item.poster_url || '',
-    premium: item.is_premium ?? false,
+    premium: false,
     audioLanguage: item.audio_language || 'Russian',
     subtitleLanguage: item.subtitle_language || 'English',
     releaseYear: item.release_year ?? null,
@@ -1351,14 +1351,9 @@ export default function App() {
   const lastSavedProgress = useRef(0);
   const savingProgress = useRef(false);
   const countedPlaySession = useRef('');
-  const partnerWatchSession = useRef<{ key: string; id: string } | null>(null);
-  const partnerWatchSessionStarting = useRef(false);
   const completedEpisodeForAd = useRef(false);
   const episodeAdTransitionBusy = useRef(false);
   const adsgramController = useRef<ReturnType<NonNullable<Window['Adsgram']>['init']> | null>(null);
-  const partnerHeartbeatBusy = useRef(false);
-  const lastPartnerHeartbeatPosition = useRef(0);
-  const pendingPartnerHeartbeat = useRef<{ position: number; playing: boolean } | null>(null);
 
   // TELEGRAM AUTH
 
@@ -1383,7 +1378,7 @@ export default function App() {
   // ADMINISTRATOR MANAGEMENT
 
   const [adminSection, setAdminSection] = useState<
-    'main' | 'administrators' | 'series' | 'episodes' | 'announcements' | 'premium' | 'ads' | 'partners'
+    'main' | 'administrators' | 'series' | 'episodes' | 'announcements' | 'ads' | 'partners'
   >('main');
 
   const [partnerAdminItems, setPartnerAdminItems] = useState<PartnerAdmin[]>([]);
@@ -1397,12 +1392,9 @@ export default function App() {
   const [adminPartnerPayoutsLoading, setAdminPartnerPayoutsLoading] = useState(false);
   const [adminPartnerPayoutError, setAdminPartnerPayoutError] = useState('');
   const [adminPartnerPayoutBusyId, setAdminPartnerPayoutBusyId] = useState<number | null>(null);
-  const [partnerRevenueDrafts, setPartnerRevenueDrafts] = useState<Record<string,{advertising:string;premium:string}>>({});
+  const [partnerRevenueDrafts, setPartnerRevenueDrafts] = useState<Record<string,{advertising:string}>>({});
   const [partnerRevenueBusyId, setPartnerRevenueBusyId] = useState('');
   const [partnerRevenueMessage, setPartnerRevenueMessage] = useState('');
-  const [platformPremiumShareDraft, setPlatformPremiumShareDraft] = useState('40');
-  const [platformPremiumShareBusy, setPlatformPremiumShareBusy] = useState(false);
-  const [platformPremiumShareMessage, setPlatformPremiumShareMessage] = useState('');
   const [partnerInvitations, setPartnerInvitations] = useState<PartnerInvitation[]>([]);
   const [activePartners, setActivePartners] = useState<ActivePartner[]>([]);
   const [partnerInvitationsLoading, setPartnerInvitationsLoading] = useState(false);
@@ -1476,35 +1468,19 @@ export default function App() {
 
   const [adminFormMessage, setAdminFormMessage] = useState('');
 
-  const [premiumStatus, setPremiumStatus] = useState<any>(null);
-  const [premiumLoading, setPremiumLoading] = useState(false);
-  const [premiumPurchaseError, setPremiumPurchaseError] = useState('');
   const [userRegion, setUserRegion] = useState<any>(null);
   const [countrySelection, setCountrySelection] = useState('');
   const [countrySaving, setCountrySaving] = useState(false);
   const [countryMessage, setCountryMessage] = useState('');
   const [regionalAdminData, setRegionalAdminData] = useState<any>(null);
   const [regionalSelectedCode, setRegionalSelectedCode] = useState('cis_ex_ru');
-  const [regionalPriceForm, setRegionalPriceForm] = useState({ month_1: '0', month_3: '0', year_1: '0' });
-  const [regionalPricesSaving, setRegionalPricesSaving] = useState(false);
-  const [regionalPricesMessage, setRegionalPricesMessage] = useState('');
   const [regionalAdForm, setRegionalAdForm] = useState({ pricing_model: 'cpm', rate_per_1000_impressions: '0', fixed_campaign_rate: '0', currency: 'USD' });
   const [regionalAdSaving, setRegionalAdSaving] = useState(false);
   const [regionalAdMessage, setRegionalAdMessage] = useState('');
   const [countryAdSelectedCode, setCountryAdSelectedCode] = useState('KG');
 
 
-  // PREMIUM AND AD MANAGEMENT (OWNER ONLY)
-  const [premiumAdminData, setPremiumAdminData] = useState<any>(null);
-  const [premiumAdminLoading, setPremiumAdminLoading] = useState(false);
-  const [premiumAdminError, setPremiumAdminError] = useState('');
-  const [premiumPrices, setPremiumPrices] = useState({ month_1: '0', month_3: '0', year_1: '0' });
-  const [premiumPricesSaving, setPremiumPricesSaving] = useState(false);
-  const [premiumPricesMessage, setPremiumPricesMessage] = useState('');
-  const [premiumGrantUserId, setPremiumGrantUserId] = useState('');
-  const [premiumGrantPlan, setPremiumGrantPlan] = useState<'month_1' | 'month_3' | 'year_1'>('month_1');
-  const [premiumGrantSaving, setPremiumGrantSaving] = useState(false);
-  const [premiumGrantMessage, setPremiumGrantMessage] = useState('');
+  // AD MANAGEMENT (OWNER ONLY)
   const [adAdminData, setAdAdminData] = useState<any>(null);
   const [adAdminLoading, setAdAdminLoading] = useState(false);
   const [adAdminError, setAdAdminError] = useState('');
@@ -2065,39 +2041,6 @@ export default function App() {
     finally {setAdminPartnerPayoutBusyId(null);}
   };
 
-  const loadPlatformPremiumShare = async () => {
-    try {
-      const result = await apiRequest('/admin/platform-revenue-rules');
-      const active = (Array.isArray(result.rules) ? result.rules : [])
-        .find((rule:any) => rule.revenue_type === 'premium' && rule.is_active);
-      setPlatformPremiumShareDraft(active ? String(active.share_percent) : '40');
-    } catch (error:any) {
-      setPlatformPremiumShareMessage(error.message || 'Не удалось загрузить долю Premium-фонда.');
-    }
-  };
-
-  const savePlatformPremiumShare = async () => {
-    const share = Number(platformPremiumShareDraft);
-    if (!Number.isFinite(share) || share < 0 || share > 100) {
-      setPlatformPremiumShareMessage('Укажите долю партнёров от 0 до 100%.');
-      return;
-    }
-    setPlatformPremiumShareBusy(true);
-    setPlatformPremiumShareMessage('');
-    try {
-      const result = await apiRequest('/admin/platform-revenue-rules', {
-        method: 'PUT',
-        body: JSON.stringify({ premium_share_percent: share })
-      });
-      setPlatformPremiumShareMessage(
-        `Сохранено: партнёрам ${share}%, платформе ${100 - share}%.`
-      );
-    } catch (error:any) {
-      setPlatformPremiumShareMessage(error.message || 'Не удалось сохранить распределение Premium.');
-    } finally {
-      setPlatformPremiumShareBusy(false);
-    }
-  };
 
   const loadPartnerRevenueRules = async (partnerId:string) => {
     try {
@@ -2105,12 +2048,10 @@ export default function App() {
       const rules=Array.isArray(result.rules)?result.rules:[];
       const active=rules.filter((rule:any)=>rule.is_active);
       const advertising=active.find((rule:any)=>rule.revenue_type==='advertising');
-      const premium=active.find((rule:any)=>rule.revenue_type==='premium');
       setPartnerRevenueDrafts(current=>({
         ...current,
         [partnerId]:{
-          advertising:advertising ? String(advertising.share_percent) : '',
-          premium:premium ? String(premium.share_percent) : ''
+          advertising:advertising ? String(advertising.share_percent) : ''
         }
       }));
     } catch(error:any) {
@@ -2119,7 +2060,7 @@ export default function App() {
   };
 
   const savePartnerRevenueRules = async (partnerId:string) => {
-    const draft=partnerRevenueDrafts[partnerId] || {advertising:'',premium:''};
+    const draft=partnerRevenueDrafts[partnerId] || {advertising:''};
     const payload:any={};
     if(draft.advertising.trim()!=='') payload.advertising_share_percent=Number(draft.advertising);
     if(!Object.keys(payload).length || Object.values(payload).some((value:any)=>!Number.isFinite(value)||value<0||value>100)) {
@@ -2154,7 +2095,6 @@ export default function App() {
     setAdminSection('partners');
     setPartnerAdminMessage('');
     void loadPartnerAdmin();
-    void loadPlatformPremiumShare();
     void loadAdminPartnerPayouts();
   };
 
@@ -2281,12 +2221,11 @@ export default function App() {
     }
   };
 
-  const refreshPremiumStatus = async () => {
+  const refreshUserRegion = async () => {
     try {
-      const result = await apiRequest('/premium/me');
-      setPremiumStatus(result);
-      if (result.region) setUserRegion(result.region);
-    } catch (error) { console.error('Premium status check failed', error); }
+      const result = await apiRequest('/region/me');
+      setUserRegion(result);
+    } catch (error) { console.error('Region check failed', error); }
   };
 
   const saveUserCountry = async () => {
@@ -2294,14 +2233,13 @@ export default function App() {
     setCountrySaving(true); setCountryMessage('');
     try {
       const result = await apiRequest('/region/me', { method: 'PUT', body: JSON.stringify({ country_code: countrySelection }) });
-      setUserRegion(result); setCountryMessage('Страна сохранена. Региональные цены обновлены.');
-      await refreshPremiumStatus();
+      setUserRegion(result); setCountryMessage('Страна сохранена.');
+      await refreshUserRegion();
     } catch (error: any) { setCountryMessage(error.message || 'Не удалось сохранить страну.'); }
     finally { setCountrySaving(false); }
   };
 
   const openRegionalPricing = async () => {
-    setRegionalPricesMessage('');
     const result = await apiRequest('/admin/regional-pricing');
     setRegionalAdminData(result);
     const countryCode = result.countries?.some((item: any) => item.country_code === countryAdSelectedCode) ? countryAdSelectedCode : (result.countries?.[0]?.country_code || 'KG');
@@ -2310,12 +2248,6 @@ export default function App() {
     setRegionalAdForm({ pricing_model: countryRate?.pricing_model || 'cpm', rate_per_1000_impressions: String(countryRate?.rate_per_1000_impressions ?? 0), fixed_campaign_rate: String(countryRate?.fixed_campaign_rate ?? 0), currency: countryRate?.currency || 'USD' });
     const code = result.regions?.some((r: any) => r.region_code === regionalSelectedCode) ? regionalSelectedCode : (result.regions?.[0]?.region_code || 'default');
     setRegionalSelectedCode(code);
-    const rows = (result.premium_prices || []).filter((p: any) => p.region_code === code);
-    setRegionalPriceForm({
-      month_1: String(rows.find((p: any) => p.plan_code === 'month_1')?.amount_stars ?? 0),
-      month_3: String(rows.find((p: any) => p.plan_code === 'month_3')?.amount_stars ?? 0),
-      year_1: String(rows.find((p: any) => p.plan_code === 'year_1')?.amount_stars ?? 0)
-    });
   };
 
   const selectRegionalAdGroup = (code: string) => {
@@ -2390,117 +2322,6 @@ export default function App() {
     finally { setRegionalAdSaving(false); }
   };
 
-  const selectRegionalPricingGroup = (code: string) => {
-    setRegionalSelectedCode(code);
-    const rows = (regionalAdminData?.premium_prices || []).filter((p: any) => p.region_code === code);
-    setRegionalPriceForm({
-      month_1: String(rows.find((p: any) => p.plan_code === 'month_1')?.amount_stars ?? 0),
-      month_3: String(rows.find((p: any) => p.plan_code === 'month_3')?.amount_stars ?? 0),
-      year_1: String(rows.find((p: any) => p.plan_code === 'year_1')?.amount_stars ?? 0)
-    });
-  };
-
-  const saveRegionalPremiumPrices = async () => {
-    const values = { month_1: Number(regionalPriceForm.month_1), month_3: Number(regionalPriceForm.month_3), year_1: Number(regionalPriceForm.year_1) };
-    if (Object.values(values).some(value => !Number.isInteger(value) || value < 0 || value > 100000000)) { setRegionalPricesMessage('Укажи целые неотрицательные суммы в Telegram Stars.'); return; }
-    setRegionalPricesSaving(true); setRegionalPricesMessage('');
-    try {
-      await apiRequest('/admin/regional-pricing/premium', { method: 'PUT', body: JSON.stringify({ region_code: regionalSelectedCode, ...values }) });
-      setRegionalPricesMessage('Региональные цены сохранены.');
-      await openRegionalPricing();
-    } catch (error: any) { setRegionalPricesMessage(error.message || 'Не удалось сохранить цены.'); }
-    finally { setRegionalPricesSaving(false); }
-  };
-
-  const startPremiumPurchase = async (planCode: 'month_1' | 'month_3' | 'year_1') => {
-    setPremiumLoading(true); setPremiumPurchaseError('');
-    try {
-      const result = await apiRequest('/premium/invoice', { method: 'POST', body: JSON.stringify({ plan_code: planCode }) });
-      const webApp = window.Telegram?.WebApp;
-      if (webApp?.openInvoice) {
-        webApp.openInvoice(result.invoice_url, (status: string) => {
-          if (status === 'paid') void refreshPremiumStatus();
-        });
-      } else if (result.invoice_url) {
-        window.open(result.invoice_url, '_blank', 'noopener,noreferrer');
-      }
-    } catch (error: any) { setPremiumPurchaseError(error.message || 'Не удалось создать счёт'); }
-    finally { setPremiumLoading(false); }
-  };
-  const openPremiumManagement = async () => {
-    setAdminSection('premium'); setPremiumAdminLoading(true); setPremiumAdminError(''); setPremiumPricesMessage('');
-    try {
-      const [overview, pricing] = await Promise.all([
-        apiRequest('/admin/premium'),
-        apiRequest('/admin/premium/prices'),
-        openRegionalPricing()
-      ]);
-      setPremiumAdminData(overview);
-      setPremiumPrices({
-        month_1: String(pricing.prices?.month_1 ?? 0),
-        month_3: String(pricing.prices?.month_3 ?? 0),
-        year_1: String(pricing.prices?.year_1 ?? 0)
-      });
-    } catch (error: any) { setPremiumAdminError(error.message || 'Не удалось загрузить Premium'); }
-    finally { setPremiumAdminLoading(false); }
-  };
-
-  const revokePremiumSubscription = async (subscriptionId: number, telegramUserId: string) => {
-    if (!window.confirm(`Отозвать Premium у пользователя Telegram ID ${telegramUserId}? Действие сразу отключит доступ.`)) return;
-    setPremiumGrantMessage('');
-    try {
-      await apiRequest('/admin/premium/revoke', {
-        method: 'POST',
-        body: JSON.stringify({ subscription_id: subscriptionId })
-      });
-      setPremiumGrantMessage(`Premium отозван у пользователя ${telegramUserId}.`);
-      await openPremiumManagement();
-    } catch (error: any) {
-      setPremiumGrantMessage(error.message || 'Не удалось отозвать Premium.');
-    }
-  };
-
-  const grantPremiumToUser = async () => {
-    const telegramId = premiumGrantUserId.trim();
-    if (!/^\\d+$/.test(telegramId)) {
-      setPremiumGrantMessage('Введи корректный Telegram ID пользователя.');
-      return;
-    }
-    setPremiumGrantSaving(true);
-    setPremiumGrantMessage('');
-    try {
-      const result = await apiRequest('/admin/premium/grant', {
-        method: 'POST',
-        body: JSON.stringify({ telegram_user_id: telegramId, plan_code: premiumGrantPlan })
-      });
-      setPremiumGrantMessage(`Premium ${result.action === 'extended' ? 'продлён' : 'выдан'}. Действует до ${new Date(result.expires_at).toLocaleString()}.`);
-      setPremiumGrantUserId('');
-      await openPremiumManagement();
-    } catch (error: any) {
-      setPremiumGrantMessage(error.message || 'Не удалось выдать Premium.');
-    } finally {
-      setPremiumGrantSaving(false);
-    }
-  };
-
-  const savePremiumPrices = async () => {
-    const values = {
-      month_1: Number(premiumPrices.month_1),
-      month_3: Number(premiumPrices.month_3),
-      year_1: Number(premiumPrices.year_1)
-    };
-    if (Object.values(values).some(value => !Number.isInteger(value) || value < 0 || value > 100000000)) {
-      setPremiumPricesMessage('Укажи целые неотрицательные суммы в Telegram Stars.');
-      return;
-    }
-    setPremiumPricesSaving(true); setPremiumPricesMessage('');
-    try {
-      await apiRequest('/admin/premium/prices', { method: 'PUT', body: JSON.stringify(values) });
-      setPremiumPricesMessage('Цены Premium успешно сохранены.');
-    } catch (error: any) {
-      setPremiumPricesMessage(error.message || 'Не удалось сохранить цены.');
-    } finally { setPremiumPricesSaving(false); }
-  };
 
   const openAdManagement = async () => {
     setAdminSection('ads'); setAdAdminLoading(true); setAdAdminError('');
@@ -2583,7 +2404,7 @@ export default function App() {
     } catch (error: any) { setAdCreativeMessage(error.message || 'Не удалось удалить ролик.'); }
   };
   useEffect(() => {
-    if (authStatus === 'verified') void refreshPremiumStatus();
+    if (authStatus === 'verified') void refreshUserRegion();
   }, [authStatus]);
   // PUBLIC ANNOUNCEMENTS: load published announcements and refresh scheduled visibility.
   useEffect(() => {
@@ -2941,7 +2762,7 @@ export default function App() {
 
   const configureTelegramWebhook = async () => {
     if (adminInfo?.role !== 'owner' || webhookBusy) return;
-    const confirmed = window.confirm('Настроить Telegram webhook для ANIKYRA? Это включит получение подтверждений оплаты Stars.');
+    const confirmed = window.confirm('Настроить Telegram webhook для ANIKYRA? Это обновит подключение и команды бота.');
     if (!confirmed) return;
     setWebhookBusy(true);
     setWebhookError('');
@@ -3178,7 +2999,7 @@ export default function App() {
       status: item.status || 'published',
       country: item.country || '',
       age_rating: item.age_rating || '',
-      is_premium: item.is_premium ?? false
+      is_premium: false
     });
 
     setSeriesMessage('');
@@ -3506,98 +3327,6 @@ export default function App() {
     }
   };
 
-  const sendPartnerWatchHeartbeat = async (
-    playbackPosition: number,
-    isPlaying: boolean
-  ) => {
-    const activeSession = partnerWatchSession.current;
-    if (!activeSession) return;
-    if (partnerHeartbeatBusy.current) {
-      pendingPartnerHeartbeat.current = { position: playbackPosition, playing: isPlaying };
-      return;
-    }
-    partnerHeartbeatBusy.current = true;
-    try {
-      await apiRequest('/partner-watch-sessions/heartbeat', {
-        method: 'POST',
-        body: JSON.stringify({
-          session_id: activeSession.id,
-          playback_position: Math.max(0, playbackPosition),
-          is_playing: isPlaying
-        })
-      });
-      lastPartnerHeartbeatPosition.current = playbackPosition;
-    } catch (error) {
-      console.error('Partner watch heartbeat failed:', error);
-    } finally {
-      partnerHeartbeatBusy.current = false;
-      const pending = pendingPartnerHeartbeat.current;
-      pendingPartnerHeartbeat.current = null;
-      if (pending && partnerWatchSession.current?.id === activeSession.id) {
-        void sendPartnerWatchHeartbeat(pending.position, pending.playing);
-      }
-    }
-  };
-
-  const startPartnerWatchSession = async () => {
-    if (
-      authStatus !== 'verified' ||
-      !selected ||
-      !videoUrl ||
-      episodeLoading
-    ) return;
-
-    const sessionKey = `${selected.id}:${episode}`;
-    if (partnerWatchSession.current?.key === sessionKey) {
-      await sendPartnerWatchHeartbeat(videoRef.current?.currentTime || 0, true);
-      return;
-    }
-    if (partnerWatchSessionStarting.current) return;
-
-    partnerWatchSessionStarting.current = true;
-    partnerWatchSession.current = null;
-    lastPartnerHeartbeatPosition.current = videoRef.current?.currentTime || 0;
-    try {
-      const result = await apiRequest('/partner-watch-sessions/start', {
-        method: 'POST',
-        body: JSON.stringify({
-          series_id: selected.id,
-          episode_number: episode
-        })
-      });
-      if (result?.tracked && result?.session_id) {
-        partnerWatchSession.current = {
-          key: sessionKey,
-          id: String(result.session_id)
-        };
-        await sendPartnerWatchHeartbeat(videoRef.current?.currentTime || 0, true);
-      }
-    } catch (error) {
-      console.error('Partner watch session start failed:', error);
-    } finally {
-      partnerWatchSessionStarting.current = false;
-    }
-  };
-
-  const handlePartnerWatchProgress = (
-    event: SyntheticEvent<HTMLVideoElement>
-  ) => {
-    const video = event.currentTarget;
-    const currentPosition = video.currentTime;
-    if (
-      partnerWatchSession.current &&
-      !video.paused &&
-      Math.abs(currentPosition - lastPartnerHeartbeatPosition.current) >= 10
-    ) {
-      void sendPartnerWatchHeartbeat(currentPosition, true);
-    }
-  };
-
-  const finishPartnerWatchSession = (
-    event: SyntheticEvent<HTMLVideoElement>
-  ) => {
-    void sendPartnerWatchHeartbeat(event.currentTarget.currentTime, false);
-  };
 
   // VIDEO PROGRESS
 
@@ -4102,14 +3831,6 @@ export default function App() {
             placeholder="16+"
           />
 
-          <label className="admin-checkbox-label">
-            <input
-              type="checkbox"
-              checked={seriesForm.is_premium}
-              onChange={event => updateSeriesField('is_premium', event.target.checked)}
-            />
-            Premium series
-          </label>
 
           <button
             className="primary wide"
@@ -4254,15 +3975,6 @@ export default function App() {
             <h2>Партнёры ANIKYRA</h2>
             <p>Заявки, статусы партнёров и участники команд.</p>
           </div>
-          <div className="admin-card" style={{marginBottom:20}}>
-            <div className="admin-card-head"><Wallet size={20}/><b>Распределение Premium-дохода</b></div>
-            <p className="muted">Доля от фактически полученного Premium-дохода, направляемая в общий фонд партнёров. Фонд распределяется по квалифицированным просмотрам от 60 секунд.</p>
-            <label>Доля партнёров, %<input type="number" min="0" max="100" step="1" value={platformPremiumShareDraft} onChange={event=>setPlatformPremiumShareDraft(event.target.value)} /></label>
-            <div className="admin-detail"><span>Партнёрам</span><b>{Number(platformPremiumShareDraft)||0}%</b></div>
-            <div className="admin-detail"><span>ANIKYRA</span><b>{Math.max(0,100-(Number(platformPremiumShareDraft)||0))}%</b></div>
-            <button type="button" className="secondary wide" onClick={()=>void savePlatformPremiumShare()} disabled={platformPremiumShareBusy}>{platformPremiumShareBusy?'Сохраняем...':'Сохранить распределение'}</button>
-            {platformPremiumShareMessage && <p className="admin-message">{platformPremiumShareMessage}</p>}
-          </div>
           <div className="admin-list-heading">
             <h3>Все партнёры ({partnerAdminItems.length})</h3>
             <button className="icon-btn" onClick={() => void loadPartnerAdmin()} disabled={partnerAdminLoading} aria-label="Обновить партнёров">
@@ -4287,8 +3999,8 @@ export default function App() {
 
                 <div className="admin-form" style={{marginTop:16}}>
                   <h4>Доля партнёра от рекламы</h4>
-                  <p className="muted">Рекламная доля настраивается отдельно для каждого партнёра. Premium распределяется из общего фонда платформы по квалифицированным просмотрам.</p>
-                  <label>Доля от рекламы, %<input type="number" min="0" max="100" step="0.01" value={(partnerRevenueDrafts[partner.id] || {advertising:'',premium:''}).advertising} onChange={e=>setPartnerRevenueDrafts(v=>({...v,[partner.id]:{...(v[partner.id] || {advertising:'',premium:''}),advertising:e.target.value}}))} placeholder="Например, 50" /></label>
+                  <p className="muted">Рекламная доля настраивается отдельно для каждого партнёра.</p>
+                  <label>Доля от рекламы, %<input type="number" min="0" max="100" step="0.01" value={(partnerRevenueDrafts[partner.id] || {advertising:''}).advertising} onChange={e=>setPartnerRevenueDrafts(v=>({...v,[partner.id]:{...(v[partner.id] || {advertising:''}),advertising:e.target.value}}))} placeholder="Например, 50" /></label>
                   <button type="button" className="secondary wide" disabled={partnerRevenueBusyId===partner.id} onClick={()=>void savePartnerRevenueRules(partner.id)}>{partnerRevenueBusyId===partner.id?'Сохраняем...':'Сохранить долю рекламы'}</button>
                   {partnerRevenueMessage && <p className="admin-message">{partnerRevenueMessage}</p>}
                 </div>
@@ -4390,8 +4102,8 @@ export default function App() {
 
         {isOwner && (
           <div className="admin-card" style={{ marginBottom: 22 }}>
-            <div className="admin-card-head"><ShieldCheck size={20} /><b>Telegram и оплата Stars</b></div>
-            <p className="muted">Проверка соединения бота с ANIKYRA и получение подтверждений платежей.</p>
+            <div className="admin-card-head"><ShieldCheck size={20} /><b>Подключение Telegram</b></div>
+            <p className="muted">Проверка соединения бота с ANIKYRA и работа команд.</p>
             <div className="admin-actions">
               <button type="button" className="secondary" onClick={() => void checkTelegramWebhook()} disabled={webhookBusy}>
                 <RefreshCw size={16} /> {webhookBusy ? 'Проверяем...' : 'Проверить webhook'}
@@ -4827,57 +4539,6 @@ export default function App() {
       );
     }
 
-    if (adminSection === 'premium' && adminInfo.role === 'owner') {
-      return (
-        <section className="profile admin-panel">
-          <button className="icon-btn admin-back-button" onClick={() => setAdminSection('main')}><ArrowLeft size={18} /> Назад в админ-панель</button>
-          <div className="admin-heading premium-admin-heading"><div className="admin-avatar premium-avatar"><Crown size={32} /></div><span className="eyebrow">УПРАВЛЕНИЕ ПОДПИСКАМИ</span><h2>ANIKYRA Premium</h2><p>Подписчики, сроки действия и история платежей Telegram Stars</p></div>
-          {premiumAdminLoading && <div className="empty">{t('loadingPremium')}</div>}
-          {premiumAdminError && <div className="admin-message error">{premiumAdminError}</div>}
-          <div className="admin-card premium-pricing-card">
-            <div className="admin-card-head"><Globe2 size={20} /><b>{t('regionalPremiumPrices')}</b></div>
-            <p className="muted">{t('setStarPrices')}</p>
-            {regionalAdminData && <>
-              <label>{t('region')}
-                <select value={regionalSelectedCode} onChange={e => selectRegionalPricingGroup(e.target.value)}>
-                  {(regionalAdminData.regions || []).map((region: any) => <option key={region.region_code} value={region.region_code}>{region.name}</option>)}
-                </select>
-              </label>
-              <div className="admin-form">
-                <label>1 месяц · ⭐<input type="number" min="0" step="1" value={regionalPriceForm.month_1} onChange={e => setRegionalPriceForm(v => ({ ...v, month_1: e.target.value }))} /></label>
-                <label>3 месяца · ⭐<input type="number" min="0" step="1" value={regionalPriceForm.month_3} onChange={e => setRegionalPriceForm(v => ({ ...v, month_3: e.target.value }))} /></label>
-                <label>12 месяцев · ⭐<input type="number" min="0" step="1" value={regionalPriceForm.year_1} onChange={e => setRegionalPriceForm(v => ({ ...v, year_1: e.target.value }))} /></label>
-                <button className="primary" type="button" disabled={regionalPricesSaving} onClick={() => void saveRegionalPremiumPrices()}>{regionalPricesSaving ? 'Сохранение...' : 'Сохранить региональные цены'}</button>
-              </div>
-              <small className="muted">Стран в группе: {(regionalAdminData.countries || []).filter((country: any) => country.region_code === regionalSelectedCode).length}</small>
-            </>}
-            {regionalPricesMessage && <div className="admin-message">{regionalPricesMessage}</div>}
-          </div>
-          <div className="admin-card premium-pricing-card">
-            <div className="admin-card-head"><Users size={20} /><b>{t('grantPremium')}</b></div>
-            <p className="muted">Укажи Telegram ID пользователя и срок подписки. Если Premium уже активен, новый срок добавится к текущей дате окончания.</p>
-            <div className="admin-form">
-              <label>Telegram ID пользователя<input type="text" inputMode="numeric" placeholder="Например, 123456789" value={premiumGrantUserId} onChange={e => setPremiumGrantUserId(e.target.value)} /></label>
-              <label>Срок Premium<select value={premiumGrantPlan} onChange={e => setPremiumGrantPlan(e.target.value as 'month_1' | 'month_3' | 'year_1')}><option value="month_1">1 месяц</option><option value="month_3">3 месяца</option><option value="year_1">12 месяцев</option></select></label>
-              <button className="primary" type="button" disabled={premiumGrantSaving || !premiumGrantUserId.trim()} onClick={() => void grantPremiumToUser()}>{premiumGrantSaving ? 'Обработка...' : 'Выдать Premium'}</button>
-            </div>
-            {premiumGrantMessage && <div className="admin-message">{premiumGrantMessage}</div>}
-          </div>
-          {premiumAdminData && <>
-            <div className="admin-grid">
-              <div className="admin-feature premium-feature"><Crown size={24} /><b>{premiumAdminData.active_subscribers ?? 0}</b><span>{t('activeSubscribers')}</span></div>
-              <div className="admin-feature"><Users size={24} /><b>{premiumAdminData.subscriptions?.length ?? 0}</b><span>{t('subscriptionRecords')}</span></div>
-              <div className="admin-feature"><ShieldCheck size={24} /><b>{premiumAdminData.payments?.length ?? 0}</b><span>{t('paymentHistory')}</span></div>
-            </div>
-            <div className="admin-list-heading"><h3>{t('subscriptions')}</h3><button className="icon-btn" onClick={() => void openPremiumManagement()}><RefreshCw size={16} /> Обновить</button></div>
-            {(premiumAdminData.subscriptions || []).length === 0 ? <div className="empty">{t('noSubscriptions')}</div> : premiumAdminData.subscriptions.map((item: any) => <div className="admin-card premium-admin-row" key={item.id}><div className="admin-card-head"><Crown size={18} /><b>Telegram ID: {item.telegram_user_id}</b><span className="admin-role">{item.status}</span></div><p>Тариф: {item.plan_code} · Истекает: {item.expires_at ? new Date(item.expires_at).toLocaleString() : 'Не указано'}</p><small className="muted">Источник: {item.payment_provider} · Создано: {item.created_at ? new Date(item.created_at).toLocaleString() : 'неизвестно'}</small>{item.status === 'active' && item.expires_at && new Date(item.expires_at).getTime() > Date.now() && <button className="icon-btn danger" type="button" onClick={() => void revokePremiumSubscription(item.id, item.telegram_user_id)}><Trash2 size={16} /> {t('revokePremium')}</button>}</div>)}
-            <div className="admin-list-heading"><h3>{t('recentPayments')}</h3></div>
-            {(premiumAdminData.payments || []).length === 0 ? <div className="empty">{t('noPayments')}</div> : premiumAdminData.payments.slice(0, 30).map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><ShieldCheck size={18} /><b>{item.amount} ⭐</b><span className="admin-role">{item.status}</span></div><small className="muted">Telegram ID: {item.telegram_user_id} · {item.plan_code} · {item.paid_at ? new Date(item.paid_at).toLocaleString() : ''}</small></div>)}
-          </>}
-          <div className="admin-note"><ShieldCheck size={18} />Ручная выдача и продление доступны только владельцу ANIKYRA. Платные подписки продолжают обрабатываться через Telegram Stars.</div>
-        </section>
-      );
-    }
 
     if (adminSection === 'ads' && adminInfo.role === 'owner') {
       return (
@@ -5107,12 +4768,6 @@ export default function App() {
 
             <h3 className="admin-section-title">Монетизация</h3>
             <div className="admin-grid">
-              <button type="button" className="admin-feature admin-feature-button premium-feature" onClick={() => void openPremiumManagement()}>
-                <Crown size={25} />
-                <b>{t('premiumManagement')}</b>
-                <span>{t('premiumSubtitle')}</span>
-                <small>{t('openSection')}</small>
-              </button>
               <button type="button" className="admin-feature admin-feature-button" onClick={() => void openAdManagement()}>
                 <Megaphone size={25} />
                 <b>{t('adManagement')}</b>
@@ -5477,16 +5132,15 @@ export default function App() {
                         <div className="profile-shortcut"><b>{Number(totals.views || 0).toLocaleString()}</b><span>Просмотры</span></div>
                         <div className="profile-shortcut"><b>{Number(totals.unique_viewers || 0).toLocaleString()}</b><span>Уникальные зрители</span></div>
                         <div className="profile-shortcut"><b>{Number(totals.ad_impressions || 0).toLocaleString()}</b><span>Показы рекламы</span></div>
-                        <div className="profile-shortcut"><b>{Number(totals.premium_qualified_views_this_month || 0).toLocaleString()}</b><span>Квалифицированные Premium-просмотры за месяц</span></div>
                       </div>
                       {(report.series || []).length > 0 ? <div className="admin-list">
                         {report.series.map((entry:any) => <article className="admin-person" key={entry.series_id}>
-                          <div className="admin-person-main"><b>{entry.title}</b><span>{Number(entry.views || 0).toLocaleString()} просмотров · {Number(entry.ad_impressions || 0).toLocaleString()} показов рекламы · {Number(entry.premium_qualified_views_this_month || 0).toLocaleString()} квалифицированных Premium-просмотров за месяц</span></div>
+                          <div className="admin-person-main"><b>{entry.title}</b><span>{Number(entry.views || 0).toLocaleString()} просмотров · {Number(entry.ad_impressions || 0).toLocaleString()} показов рекламы</span></div>
                         </article>)}
                       </div> : <p className="muted">Сначала добавьте сериал, чтобы появилась статистика.</p>}
                       {report.revenue_configured ? <div className="admin-list">
-                        {(report.earnings || []).map((earning:any) => <article className="admin-person" key={earning.id}>
-                          <div className="admin-person-main"><b>{earning.revenue_type === 'advertising' ? 'Реклама' : earning.revenue_type === 'premium' ? 'Premium' : earning.revenue_type}</b><span>{earning.partner_amount} {earning.currency} · {earning.status}</span></div>
+                        {(report.earnings || []).filter((earning:any)=>earning.revenue_type !== 'premium').map((earning:any) => <article className="admin-person" key={earning.id}>
+                          <div className="admin-person-main"><b>{earning.revenue_type === 'advertising' ? 'Реклама' : earning.revenue_type}</b><span>{earning.partner_amount} {earning.currency} · {earning.status}</span></div>
                         </article>)}
                       </div> : <p className="muted">Доходы появятся после настройки долей партнёра владельцем ANIKYRA. Сейчас суммы не рассчитываются.</p>}
                     </> : <p className="muted">Статистика пока недоступна.</p>}
@@ -5525,22 +5179,9 @@ export default function App() {
             </p>
           )}
 
-          <div className="premium-card">
-            <Crown />
-            <div>
-              <b>{t('premium')}</b>
-              <span>{premiumStatus?.is_premium ? `Premium активен до ${premiumStatus.subscription?.expires_at ? new Date(premiumStatus.subscription.expires_at).toLocaleDateString() : ''}` : t('premiumDescription')}</span>
-            </div>
-            {premiumStatus?.is_premium ? <span className="premium-active-label">АКТИВЕН</span> : <div className="premium-plan-actions">
-              <button disabled={premiumLoading || !(premiumStatus?.prices?.month_1 > 0)} onClick={() => void startPremiumPurchase('month_1')}>1 месяц · {premiumStatus?.prices?.month_1 > 0 ? `${premiumStatus.prices.month_1} ⭐` : 'Скоро'}</button>
-              <button disabled={premiumLoading || !(premiumStatus?.prices?.month_3 > 0)} onClick={() => void startPremiumPurchase('month_3')}>3 месяца · {premiumStatus?.prices?.month_3 > 0 ? `${premiumStatus.prices.month_3} ⭐` : 'Скоро'}</button>
-              <button disabled={premiumLoading || !(premiumStatus?.prices?.year_1 > 0)} onClick={() => void startPremiumPurchase('year_1')}>12 месяцев · {premiumStatus?.prices?.year_1 > 0 ? `${premiumStatus.prices.year_1} ⭐` : 'Скоро'}</button>
-            </div>}
-          </div>
-          {premiumPurchaseError && <p className="admin-message error">{premiumPurchaseError}</p>}
           <div className="admin-card profile-country-card">
             <div className="admin-card-head"><Globe2 size={20} /><b>Страна и регион</b></div>
-            <p className="muted">Выбранная страна определяет региональную стоимость Premium.</p>
+            <p className="muted">Регион используется для настройки и статистики рекламы.</p>
             <p>{userRegion?.name || userRegion?.region?.name || 'Регион пока не выбран'}</p>
             <label>Страна
               <select value={countrySelection || userRegion?.country_code || ''} onChange={e => setCountrySelection(e.target.value)}>
@@ -5965,12 +5606,6 @@ export default function App() {
                         </div>
                       )}
 
-                      {s.premium && (
-                        <span className="premium-tag">
-                          <Crown size={11} />
-                          {t('premiumTag')}
-                        </span>
-                      )}
 
                       <button
                         className="save"
@@ -6082,7 +5717,7 @@ export default function App() {
                 </div>
 
                 <span>
-                  {selected.premium ? t('premiumSeries') : t('freePreview')}
+                  {t('freePreview')}
                 </span>
               </div>
 
@@ -6147,14 +5782,11 @@ export default function App() {
                 }}
                 onTimeUpdate={event => {
                   handleVideoProgress(event);
-                  handlePartnerWatchProgress(event);
                 }}
                 onPlay={() => {
                   void recordVideoPlay();
-                  void startPartnerWatchSession();
                 }}
                 onPause={event => {
-                  finishPartnerWatchSession(event);
                   void saveWatchHistory(
                     selected.id,
                     episode,
@@ -6163,7 +5795,6 @@ export default function App() {
                 }}
                 onEnded={event => {
                   completedEpisodeForAd.current = true;
-                  finishPartnerWatchSession(event);
                   void saveWatchHistory(
                     selected.id,
                     episode,
@@ -6186,10 +5817,6 @@ export default function App() {
               <button
                 className="primary wide"
                 onClick={() => {
-                  if (selected.premium) {
-                    alert(t('premiumCheckout'));
-                    return;
-                  }
 
                   const video = videoRef.current;
 
@@ -6209,11 +5836,7 @@ export default function App() {
                 }}
               >
                 <Play size={16} fill="currentColor" />
-                {selected.premium
-                  ? t('unlockEpisode')
-                  : resumePosition > 0
-                    ? t('continueWatching')
-                    : t('playEpisode')}
+                {resumePosition > 0 ? t('continueWatching') : t('playEpisode')}
               </button>
 
               <div className="episode-list">
@@ -6233,8 +5856,6 @@ export default function App() {
                           authStatus === 'verified'
                         ) {
                           try {
-                            const entitlement = await apiRequest('/premium/me');
-                            if (entitlement?.is_premium === false) {
                               if (!adsgramController.current && window.Adsgram?.init) {
                                 adsgramController.current = window.Adsgram.init({ blockId: 'int-67242' });
                               }
@@ -6263,9 +5884,8 @@ export default function App() {
                                   controller.removeEventListener('onStart', handleAdStart);
                                 }
                               }
-                            }
-                          } catch (premiumError) {
-                            console.warn('Premium status check failed; skipping ad:', premiumError);
+                          } catch (adError) {
+                            console.warn('Ad transition failed; continuing playback:', adError);
                           }
                         }
                         await loadEpisode(selected.id, nextEpisode);
