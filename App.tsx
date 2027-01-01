@@ -2728,7 +2728,9 @@ export default function App() {
 
   const loadPopularSeries = async () => {
     try {
-      const result = await apiRequest('/catalog/popular');
+      const response = await fetch(`${API_URL}/catalog/popular`);
+      if (!response.ok) throw new Error('Catalog popularity is temporarily unavailable');
+      const result = await response.json();
       setPopularSeriesCounts(Array.isArray(result.items) ? result.items : []);
     } catch (error) {
       console.error('Popular series loading error:', error);
@@ -4953,7 +4955,7 @@ export default function App() {
               <div className="ak-poster">
                 {item.poster ? <img src={item.poster} alt="" loading="lazy" /> : <div className="ak-poster-placeholder"><Film size={27} /></div>}
                 {variant === 'rated' && <span className="ak-poster-badge ak-score">★ {item.rating}</span>}
-                {variant === 'popular' && <span className="ak-poster-badge">{popularSeriesCounts.find(c => c.series_id === item.id)?.play_count || 0} {appLanguage === 'ru' ? 'просм.' : appLanguage === 'ky' ? 'көрүү' : appLanguage === 'fr' ? 'vues' : appLanguage === 'es' ? 'vistas' : 'plays'}</span>}
+                {variant === 'popular' && <span className="ak-poster-badge">#{items.findIndex(entry => entry.id === item.id) + 1}</span>}
                 {variant === 'new' && item.releaseYear && <span className="ak-poster-badge">{item.releaseYear}</span>}
                 <span className="ak-poster-play" aria-hidden="true"><Play size={16} fill="currentColor" /></span>
               </div>

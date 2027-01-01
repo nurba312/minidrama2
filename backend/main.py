@@ -6,10 +6,10 @@ import time
 import logging
 import urllib.request
 import urllib.error
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from uuid import UUID, uuid4
 from urllib.parse import parse_qsl
-from fastapi import FastAPI, Header, HTTPException, Depends, Request
+from fastapi import FastAPI, Header, HTTPException, Depends, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from supabase import create_client, Client
@@ -2462,6 +2462,46 @@ def partner_audit(db: Client, telegram_user_id: str, action: str, details: dict)
     except Exception:
         logger.exception("Partner content audit logging failed")
 
+
+# Public ranking: only recent aggregated play counts for published titles, no viewer identifiers.
+@app.get("/catalog/popular")
+def public_catalog_popular(response: Response):
+    db = get_supabase()
+    try:
+        since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+        events = (
+            db.table("video_play_events")
+            .select("series_id")
+            .gte("started_at", since)
+            .order("started_at", desc=True)
+            .limit(1000)
+            .execute()
+        ).data or []
+        counts = {}
+        for event in events:
+            series_id = str(event.get("series_id") or "")
+            if series_id:
+                counts[series_id] = counts.get(series_id, 0) + 1
+        # Keep the public lookup bounded and never disclose private/unfinished entries.
+        ranked = sorted(counts, key=lambda sid: (-counts[sid], sid))
+        public_ids = set()
+        for offset in range(0, len(ranked), 100):
+            rows = (
+                db.table("series")
+                .select("id")
+                .in_("id", ranked[offset:offset + 100])
+                .in_("status", ["published", "completed"])
+                .execute()
+            ).data or []
+            public_ids.update(str(row["id"]) for row in rows)
+        items = [{"series_id": sid, "play_count": counts[sid]} for sid in ranked if sid in public_ids]
+        response.headers["Cache-Control"] = "public, max-age=60, s-maxage=300"
+        return {"items": items[:100], "window_days": 7, "sample_limit": 1000}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Public catalog popularity query failed")
+        raise HTTPException(status_code=503, detail="Catalog popularity is temporarily unavailable")
 
 # OWNER PLATFORM STATISTICS
 
