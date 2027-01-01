@@ -33,6 +33,9 @@ import {
   Megaphone,
   Volume2,
   ChevronDown,
+  Maximize,
+  RotateCcw,
+  RotateCw,
   Check,
   Wallet
 } from 'lucide-react';
@@ -1382,6 +1385,19 @@ const seasonTranslations: Record<AppLanguage, Record<string,string>> = {
   es:{seasonLabel:'Temporada',seasonEpisodeNumber:'Número de episodio en la temporada',seasonUnavailable:"Las temporadas aún no están activadas en el servidor."}
 };
 
+const playerSpeeds = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const PLAYER_SPEED_STORAGE = 'anikyra_playback_speed';
+function getPreferredPlaybackSpeed(): number {
+  try {
+    const saved = Number(localStorage.getItem(PLAYER_SPEED_STORAGE));
+    return playerSpeeds.includes(saved) ? saved : 1;
+  } catch { return 1; }
+}
+function getSeekTarget(current: number, duration: number, delta: number): number | null {
+  if (!Number.isFinite(current) || !Number.isFinite(duration) || duration <= 0 || !Number.isFinite(delta)) return null;
+  return Math.max(0, Math.min(duration, current + delta));
+}
+
 export default function App() {
   const [tab, setTab] = useState('Home');
   const [appLanguage, setAppLanguage] = useState<AppLanguage>(detectAppLanguage);
@@ -1444,6 +1460,12 @@ export default function App() {
   // VIDEO RESUME
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [playbackSpeed, setPlaybackSpeed] = useState(getPreferredPlaybackSpeed);
+  const [playerReady, setPlayerReady] = useState(false);
+  const [playbackError, setPlaybackError] = useState(false);
+  const [episodeEnded, setEpisodeEnded] = useState(false);
+  const [playerNotice, setPlayerNotice] = useState('');
+  const [transitionPending, setTransitionPending] = useState(false);
   const [resumePosition, setResumePosition] = useState(0);
   const [resumeReady, setResumeReady] = useState(false);
   const lastSavedProgress = useRef(0);
@@ -3546,6 +3568,49 @@ export default function App() {
     });
   }, [series, tab, catalogGenre, catalogAudience, query, favorites, countryFilter, yearFilter, audioFilter, subtitleFilter, catalogSort, popularSeriesCounts, appLanguage]);
 
+  const playerCopy = {
+    ru: { back:'Назад на 10 секунд', forward:'Вперёд на 10 секунд', speed:'Скорость', fullscreen:'Полный экран', unavailable:'Не удалось открыть полный экран.', speedError:'Скорость не поддерживается.', error:'Не удалось воспроизвести видео.', retry:'Повторить загрузку', finished:'Серия закончилась', replay:'Смотреть снова' },
+    ky: { back:'10 секунд артка', forward:'10 секунд алдыга', speed:'Ылдамдык', fullscreen:'Толук экран', unavailable:'Толук экран ачылган жок.', speedError:'Ылдамдык колдоого алынбайт.', error:'Видео ойнотулган жок.', retry:'Кайра жүктөө', finished:'Эпизод аяктады', replay:'Кайра көрүү' },
+    en: { back:'Back 10 seconds', forward:'Forward 10 seconds', speed:'Speed', fullscreen:'Fullscreen', unavailable:'Fullscreen is unavailable.', speedError:'Speed not supported.', error:'This video could not be played.', retry:'Reload video', finished:'Episode finished', replay:'Watch again' },
+    fr: { back:'Reculer de 10 secondes', forward:'Avancer de 10 secondes', speed:'Vitesse', fullscreen:'Plein écran', unavailable:'Le plein écran est indisponible.', speedError:'Vitesse non prise en charge.', error:'Impossible de lire cette vidéo.', retry:'Recharger la vidéo', finished:'Épisode terminé', replay:'Revoir' },
+    es: { back:'Retroceder 10 segundos', forward:'Avanzar 10 segundos', speed:'Velocidad', fullscreen:'Pantalla completa', unavailable:'Pantalla completa no disponible.', speedError:'Velocidad no compatible.', error:'No se pudo reproducir el vídeo.', retry:'Recargar vídeo', finished:'Episodio terminado', replay:'Ver de nuevo' }
+  }[appLanguage];
+
+  const changePlaybackSpeed = (rate: number) => {
+    if (!playerSpeeds.includes(rate)) return;
+    const video = videoRef.current;
+    if (!video || !playerReady) return;
+    try {
+      video.playbackRate = rate;
+      setPlaybackSpeed(rate);
+      setPlayerNotice('');
+      try { localStorage.setItem(PLAYER_SPEED_STORAGE, String(rate)); } catch {}
+    } catch { setPlayerNotice(playerCopy.speedError); }
+  };
+  const seekVideo = (delta: number) => {
+    const video = videoRef.current;
+    if (!video || !playerReady) return;
+    const target = getSeekTarget(video.currentTime, video.duration, delta);
+    if (target === null) return;
+    try {
+      video.currentTime = target;
+      if (target < video.duration - 1) setEpisodeEnded(false);
+    } catch { /* Native player may still be preparing its seekable range. */ }
+  };
+  const fullscreenSupported = typeof document !== 'undefined' &&
+    (document.fullscreenEnabled || (typeof HTMLVideoElement !== 'undefined' && 'webkitEnterFullscreen' in HTMLVideoElement.prototype));
+  const toggleVideoFullscreen = async () => {
+    const video = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (!video || !playerReady) return;
+    setPlayerNotice('');
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+      else if (document.fullscreenEnabled && video.requestFullscreen) await video.requestFullscreen();
+      else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+      else setPlayerNotice(playerCopy.unavailable);
+    } catch { setPlayerNotice(playerCopy.unavailable); }
+  };
+
   const cardCopy = {
     ru: { about: 'Об аниме', episodes: 'Эпизоды', next: 'Следующая серия', noEpisodes: 'Эпизоды ещё не добавлены.', listError: 'Не удалось загрузить список эпизодов.', videoError: 'Видео пока недоступно.', retry: 'Повторить', close: 'Закрыть', favorite: 'В избранное', saved: 'В избранном', minutes: 'мин' },
     ky: { about: 'Аниме жөнүндө', episodes: 'Эпизоддор', next: 'Кийинки эпизод', noEpisodes: 'Эпизоддор азырынча кошула элек.', listError: 'Эпизоддордун тизмеси жүктөлгөн жок.', videoError: 'Видео азырынча жеткиликсиз.', retry: 'Кайталоо', close: 'Жабуу', favorite: 'Сүйүктүүлөргө', saved: 'Сүйүктүүлөрдө', minutes: 'мүн' },
@@ -3607,6 +3672,10 @@ export default function App() {
     episodeNumber: number
   ) => {
     completedEpisodeForAd.current = false;
+    setPlayerReady(false);
+    setPlaybackError(false);
+    setEpisodeEnded(false);
+    setPlayerNotice('');
     setEpisodeLoadError(false);
     setCurrentEpisodeId(null);
     setEpisodeLoading(true);
@@ -3663,6 +3732,10 @@ export default function App() {
 
   const open = async (s: Series, episodeNumber = 1) => {
     completedEpisodeForAd.current = false;
+    setPlayerReady(false);
+    setPlaybackError(false);
+    setEpisodeEnded(false);
+    setPlayerNotice('');
     setEpisodeLoadError(false);
     setCurrentEpisodeId(null);
     setSelected(s);
@@ -3720,6 +3793,7 @@ export default function App() {
   const changeEpisode = async (nextEpisode: number) => {
     if (!selected || (nextEpisode === episode && !episodeLoadError) || episodeAdTransitionBusy.current || episodeLoading) return;
     episodeAdTransitionBusy.current = true;
+    setTransitionPending(true);
     try {
       if (
         nextEpisode !== episode &&
@@ -3762,6 +3836,7 @@ export default function App() {
       await loadEpisode(selected.id, nextEpisode);
     } finally {
       episodeAdTransitionBusy.current = false;
+      setTransitionPending(false);
     }
   };
 
@@ -3779,6 +3854,10 @@ export default function App() {
     setSelected(null);
     setEpisodeIndex(null);
     setEpisodeLoadError(false);
+    setPlayerReady(false);
+    setPlaybackError(false);
+    setEpisodeEnded(false);
+    setPlayerNotice('');
     setCurrentEpisodeId(null);
     setComments([]);
     setCommentDraft('');
@@ -6051,6 +6130,7 @@ export default function App() {
                       className="audio-language-trigger"
                       onClick={() => setAudioMenuOpen(value => !value)}
                       aria-expanded={audioMenuOpen}
+                      disabled={episodeLoading || transitionPending}
                     >
                       <Volume2 size={15} />
                       {(selectedAudioLanguage || preferredAudioLanguage || 'RU').toUpperCase()}
@@ -6093,16 +6173,32 @@ export default function App() {
                 controls
                 playsInline
                 preload="metadata"
+                onLoadStart={() => {
+                  setPlayerReady(false);
+                  setPlaybackError(false);
+                  setPlayerNotice('');
+                }}
                 onLoadedMetadata={event => {
+                  const video = event.currentTarget;
+                  try { video.playbackRate = playbackSpeed; } catch { setPlayerNotice(playerCopy.speedError); }
+                  setPlayerReady(true);
                   if (pendingAudioSeek.current !== null) {
-                    event.currentTarget.currentTime = pendingAudioSeek.current;
+                    const target = getSeekTarget(0, video.duration, pendingAudioSeek.current);
+                    if (target !== null) { try { video.currentTime = target; } catch {} }
                     pendingAudioSeek.current = null;
                   }
+                }}
+                onError={() => {
+                  if (videoUrl) { setPlayerReady(false); setPlaybackError(true); }
+                }}
+                onSeeking={event => {
+                  if (event.currentTarget.currentTime < event.currentTarget.duration - 1) setEpisodeEnded(false);
                 }}
                 onTimeUpdate={event => {
                   handleVideoProgress(event);
                 }}
                 onPlay={() => {
+                  setEpisodeEnded(false);
                   void recordVideoPlay();
                 }}
                 onPause={event => {
@@ -6113,6 +6209,7 @@ export default function App() {
                   );
                 }}
                 onEnded={event => {
+                  setEpisodeEnded(true);
                   completedEpisodeForAd.current = true;
                   void saveWatchHistory(
                     selected.id,
@@ -6133,15 +6230,33 @@ export default function App() {
                 </video>
               </div>
 
+              <div className="ak-player-controls" aria-label={playerCopy.speed}>
+                <button type="button" className="ak-player-tool" disabled={!playerReady || transitionPending} onClick={() => seekVideo(-10)} aria-label={playerCopy.back} title={playerCopy.back}><RotateCcw size={18}/><span>−10</span></button>
+                <button type="button" className="ak-player-tool" disabled={!playerReady || transitionPending} onClick={() => seekVideo(10)} aria-label={playerCopy.forward} title={playerCopy.forward}><RotateCw size={18}/><span>+10</span></button>
+                <label className="ak-player-speed"><span>{playerCopy.speed}</span><select aria-label={playerCopy.speed} value={playbackSpeed} disabled={!playerReady || transitionPending} onChange={event => changePlaybackSpeed(Number(event.target.value))}>
+                  {playerSpeeds.map(rate => <option key={rate} value={rate}>{rate}×</option>)}
+                </select></label>
+                {fullscreenSupported && <button type="button" className="ak-player-tool ak-fullscreen" disabled={!playerReady || transitionPending} onClick={() => void toggleVideoFullscreen()} aria-label={playerCopy.fullscreen} title={playerCopy.fullscreen}><Maximize size={19}/></button>}
+              </div>
+              {playerNotice && <small className="ak-player-notice" role="status">{playerNotice}</small>}
+              {playbackError && <div className="ak-player-error" role="status">{playerCopy.error}<button type="button" className="secondary" onClick={() => {
+                const video = videoRef.current;
+                if (!video || !videoUrl) return;
+                if (video.currentTime > 0) pendingAudioSeek.current = video.currentTime;
+                setPlaybackError(false);
+                video.load();
+              }}>{playerCopy.retry}</button></div>}
+
               <button
                 className="primary wide"
-                disabled={episodeLoading || !videoUrl}
+                disabled={episodeLoading || !videoUrl || playbackError || transitionPending}
                 onClick={() => {
 
                   const video = videoRef.current;
 
                   if (video) {
-                    if (
+                    if (episodeEnded) video.currentTime = 0;
+                    else if (
                       resumeReady &&
                       resumePosition > 0 &&
                       video.currentTime === 0
@@ -6156,13 +6271,13 @@ export default function App() {
                 }}
               >
                 <Play size={16} fill="currentColor" />
-                {resumePosition > 0 ? t('continueWatching') : t('playEpisode')}
+                {episodeEnded ? playerCopy.replay : resumePosition > 0 ? t('continueWatching') : t('playEpisode')}
               </button>
 
               {followingEpisode && (
-                <button type="button" className="secondary wide ak-next-episode" disabled={episodeLoading}
+                <button type="button" className={episodeEnded ? "primary wide ak-next-episode ak-next-ready" : "secondary wide ak-next-episode"} disabled={episodeLoading || transitionPending}
                   onClick={() => void changeEpisode(followingEpisode.episode_number)}>
-                  {cardCopy.next} <span aria-hidden="true">›</span>
+                  <span>{episodeEnded && <small>{playerCopy.finished}</small>}<b>{cardCopy.next}</b><small>{formatEpisodeLabel(followingEpisode)}</small></span><span aria-hidden="true">›</span>
                 </button>
               )}
 
@@ -6183,7 +6298,7 @@ export default function App() {
                     const watched = watchHistoryItems.find(history => history.series_id === selected.id && history.episode_number === item.episode_number && (history.progress_seconds || 0) > 0);
                     const isCurrent = item.episode_number === episode;
                     return <button type="button" key={item.id} className={isCurrent ? 'ak-episode-item active' : 'ak-episode-item'}
-                      aria-pressed={isCurrent} disabled={episodeLoading || (isCurrent && !episodeLoadError)}
+                      aria-pressed={isCurrent} disabled={episodeLoading || transitionPending || (isCurrent && !episodeLoadError)}
                       onClick={() => void changeEpisode(item.episode_number)}>
                       <span className="ak-episode-icon"><Play size={16} fill={isCurrent ? 'currentColor' : 'none'} /></span>
                       <span className="ak-episode-copy"><b>{t('episodeLabel')} {episodeLocalNumber(item)}</b>

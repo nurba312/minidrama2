@@ -2159,3 +2159,25 @@ header {
 /* Season selector */
 .ak-season-tabs { padding:4px 0 10px; margin:0; gap:7px; }
 .ak-season-tabs button { min-height:36px; }
+
+/* ANIKYRA player controls */
+.ak-player-controls { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin:0 0 12px; }
+.ak-player-tool,.ak-player-speed { min-height:42px; border:1px solid #3f334f; background:#21192e; border-radius:10px; color:#eee5ff; display:inline-flex; align-items:center; gap:5px; padding:8px 10px; font-size:12px; flex:0 0 auto; }
+.ak-player-tool { justify-content:center; min-width:60px; }
+.ak-player-tool:disabled,.ak-player-speed select:disabled { opacity:.5; }
+.ak-player-tool:focus-visible,.ak-player-speed select:focus-visible { outline:2px solid #af8bfa; outline-offset:2px; }
+.ak-player-speed { flex:1 1 auto; justify-content:space-between; padding:7px 8px; }
+.ak-player-speed > span { color:#c5b6da; font-size:11px; }
+.ak-player-speed select { min-width:54px; border:0; background:#2d2240; color:#f7f0ff; font:inherit; border-radius:6px; padding:5px; }
+.ak-player-tool.ak-fullscreen { min-width:42px; padding:8px; }
+.ak-player-notice { display:block; margin:-5px 0 10px; color:#d8c7f1; }
+.ak-player-error { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; color:#ffc0c0; background:#53273955; border:1px solid #99526055; padding:12px; border-radius:10px; margin-bottom:10px; font-size:13px; }
+.ak-next-episode > span:first-child { display:grid; gap:3px; text-align:left; }
+.ak-next-episode small { display:block; font-size:11px; font-weight:400; opacity:.82; }
+.ak-next-ready { border:1px solid #a88aff; }
+@media(max-width:360px) {
+  .ak-player-controls { gap:5px; }
+  .ak-player-tool { min-width:50px; padding:7px; }
+  .ak-player-speed { padding:6px; }
+  .ak-player-speed > span { font-size:10px; }
+}
