@@ -4469,44 +4469,44 @@ MINIDRAMA_WEBAPP_URL = os.getenv(
 
 BOT_TEXTS = {
     "ru": {
-        "welcome": "Добро пожаловать в MiniDrama! 🎬\n\nСмотри короткие сериалы, открывай новые истории и продолжай просмотр в любое время.",
-        "open": "🎬 Открыть MiniDrama",
+        "welcome": "Добро пожаловать в ANIKYRA! 🎬\n\nСмотри короткие сериалы, открывай новые истории и продолжай просмотр в любое время.",
+        "open": "🎬 Открыть ANIKYRA",
         "language": "🌐 Язык",
         "help_button": "❔ Помощь",
-        "help": "MiniDrama — платформа коротких сериалов.\n\nОткрой приложение, чтобы смотреть сериалы и управлять своим профилем.",
-        "choose_language": "Выбери язык MiniDrama:"
+        "help": "ANIKYRA — платформа коротких сериалов.\n\nОткрой приложение, чтобы смотреть сериалы и управлять своим профилем.",
+        "choose_language": "Выбери язык ANIKYRA:"
     },
     "ky": {
-        "welcome": "MiniDrama'га кош келиңиз! 🎬\n\nКыска сериалдарды көрүп, жаңы окуяларды ачыңыз.",
-        "open": "🎬 MiniDrama ачуу",
+        "welcome": "ANIKYRA'га кош келиңиз! 🎬\n\nКыска сериалдарды көрүп, жаңы окуяларды ачыңыз.",
+        "open": "🎬 ANIKYRA ачуу",
         "language": "🌐 Тил",
         "help_button": "❔ Жардам",
-        "help": "MiniDrama — кыска сериалдар платформасы.\n\nСериалдарды көрүү жана профилди башкаруу үчүн колдонмону ачыңыз.",
-        "choose_language": "MiniDrama тилин тандаңыз:"
+        "help": "ANIKYRA — кыска сериалдар платформасы.\n\nСериалдарды көрүү жана профилди башкаруу үчүн колдонмону ачыңыз.",
+        "choose_language": "ANIKYRA тилин тандаңыз:"
     },
     "en": {
-        "welcome": "Welcome to MiniDrama! 🎬\n\nWatch short series, discover new stories and continue watching anytime.",
-        "open": "🎬 Open MiniDrama",
+        "welcome": "Welcome to ANIKYRA! 🎬\n\nWatch short series, discover new stories and continue watching anytime.",
+        "open": "🎬 Open ANIKYRA",
         "language": "🌐 Language",
         "help_button": "❔ Help",
-        "help": "MiniDrama is a short-series platform.\n\nOpen the app to watch series and manage your profile.",
-        "choose_language": "Choose your MiniDrama language:"
+        "help": "ANIKYRA is a short-series platform.\n\nOpen the app to watch series and manage your profile.",
+        "choose_language": "Choose your ANIKYRA language:"
     },
     "fr": {
-        "welcome": "Bienvenue sur MiniDrama ! 🎬\n\nRegardez des mini-séries et découvrez de nouvelles histoires.",
-        "open": "🎬 Ouvrir MiniDrama",
+        "welcome": "Bienvenue sur ANIKYRA ! 🎬\n\nRegardez des mini-séries et découvrez de nouvelles histoires.",
+        "open": "🎬 Ouvrir ANIKYRA",
         "language": "🌐 Langue",
         "help_button": "❔ Aide",
-        "help": "MiniDrama est une plateforme de mini-séries.\n\nOuvrez l’application pour regarder des séries et gérer votre profil.",
-        "choose_language": "Choisissez la langue de MiniDrama :"
+        "help": "ANIKYRA est une plateforme de mini-séries.\n\nOuvrez l’application pour regarder des séries et gérer votre profil.",
+        "choose_language": "Choisissez la langue de ANIKYRA :"
     },
     "es": {
-        "welcome": "¡Bienvenido a MiniDrama! 🎬\n\nMira miniseries, descubre nuevas historias y continúa viendo cuando quieras.",
-        "open": "🎬 Abrir MiniDrama",
+        "welcome": "¡Bienvenido a ANIKYRA! 🎬\n\nMira miniseries, descubre nuevas historias y continúa viendo cuando quieras.",
+        "open": "🎬 Abrir ANIKYRA",
         "language": "🌐 Idioma",
         "help_button": "❔ Ayuda",
-        "help": "MiniDrama es una plataforma de miniseries.\n\nAbre la aplicación para ver series y administrar tu perfil.",
-        "choose_language": "Elige el idioma de MiniDrama:"
+        "help": "ANIKYRA es una plataforma de miniseries.\n\nAbre la aplicación para ver series y administrar tu perfil.",
+        "choose_language": "Elige el idioma de ANIKYRA:"
     }
 }
 
@@ -4637,7 +4637,7 @@ def configure_telegram_webhook(owner: dict = Depends(get_owner_user)):
         raise HTTPException(status_code=502, detail="Telegram webhook setup failed")
 
     commands = [
-        {"command": "start", "description": "Открыть MiniDrama"},
+        {"command": "start", "description": "Открыть ANIKYRA"},
         {"command": "menu", "description": "Главное меню"},
         {"command": "help", "description": "Помощь"},
         {"command": "language", "description": "Выбрать язык"}
@@ -4646,7 +4646,7 @@ def configure_telegram_webhook(owner: dict = Depends(get_owner_user)):
     menu_result = telegram_api("setChatMenuButton", {
         "menu_button": {
             "type": "web_app",
-            "text": "Открыть MiniDrama",
+            "text": "Открыть ANIKYRA",
             "web_app": {"url": MINIDRAMA_WEBAPP_URL}
         }
     })
@@ -4831,7 +4831,7 @@ def telegram_bot_webhook(
     else:
         send_telegram_message(
             chat_id,
-            "Чтобы открыть меню MiniDrama, отправь /start."
+            "Чтобы открыть меню ANIKYRA, отправь /start."
         )
 
     return {"ok": True}
