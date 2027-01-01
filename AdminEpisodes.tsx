@@ -27,6 +27,8 @@ type Episode = {
   id: number;
   series_id: string;
   episode_number: number;
+  season_number?: number | null;
+  season_episode_number?: number | null;
   title: string;
   video_url: string;
   subtitle_url?: string;
@@ -35,6 +37,8 @@ type Episode = {
 
 type EpisodeForm = {
   episode_number: string;
+  season_number: string;
+  season_episode_number: string;
   title: string;
   video_url: string;
   subtitle_url: string;
@@ -82,6 +86,8 @@ function readVideoDuration(file: File): Promise<number | null> {
 
 const emptyForm: EpisodeForm = {
   episode_number: '1',
+  season_number: '1',
+  season_episode_number: '1',
   title: '',
   video_url: '',
   subtitle_url: '',
@@ -102,6 +108,7 @@ export default function AdminEpisodes({
 
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [episodesLoading, setEpisodesLoading] = useState(false);
+  const [seasonSupport, setSeasonSupport] = useState(false);
 
   const [form, setForm] = useState<EpisodeForm>({ ...emptyForm });
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -131,18 +138,15 @@ export default function AdminEpisodes({
     if (videoInputRef.current) videoInputRef.current.value = '';
   };
 
-  const getNextEpisodeNumber = (items: Episode[] = episodes) => {
-    const usedNumbers = new Set(
-      items.map(item => item.episode_number)
-    );
-
-    let nextNumber = 1;
-
-    while (usedNumbers.has(nextNumber)) {
-      nextNumber++;
-    }
-
-    return nextNumber;
+  const getNextEpisodeNumber = (items: Episode[] = episodes) =>
+    Math.max(0, ...items.map(item => item.episode_number)) + 1;
+  const getSeason = (item: Episode) => item.season_number || 1;
+  const getSeasonEpisode = (item: Episode) => item.season_episode_number || item.episode_number;
+  const getNextSeasonEpisode = (season: number, items: Episode[] = episodes) => {
+    const used = new Set(items.filter(item => getSeason(item) === season).map(getSeasonEpisode));
+    let next = 1;
+    while (used.has(next)) next++;
+    return next;
   };
 
   useEffect(() => {
@@ -190,6 +194,7 @@ export default function AdminEpisodes({
     }
 
     setEpisodesLoading(true);
+    setSeasonSupport(false);
     setError('');
 
     try {
@@ -200,12 +205,14 @@ export default function AdminEpisodes({
       const items = (result.episodes || []) as Episode[];
 
       setEpisodes(items);
+      setSeasonSupport(result.season_support === true);
 
       setForm(current =>
         editingId === null
           ? {
               ...current,
-              episode_number: String(getNextEpisodeNumber(items))
+              episode_number: String(getNextEpisodeNumber(items)),
+              season_episode_number: String(getNextSeasonEpisode(Number(current.season_number), items))
             }
           : current
       );
@@ -247,7 +254,8 @@ export default function AdminEpisodes({
 
     setForm({
       ...emptyForm,
-      episode_number: String(getNextEpisodeNumber())
+      episode_number: String(getNextEpisodeNumber()),
+      season_episode_number: String(getNextSeasonEpisode(1))
     });
 
     clearVideoFile();
@@ -260,6 +268,8 @@ export default function AdminEpisodes({
 
     setForm({
       episode_number: String(item.episode_number),
+      season_number: String(getSeason(item)),
+      season_episode_number: String(getSeasonEpisode(item)),
       title: item.title || '',
       video_url: item.video_url || '',
       subtitle_url: item.subtitle_url || '',
@@ -420,6 +430,7 @@ export default function AdminEpisodes({
   const saveEpisode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saveInFlight.current || busy) return;
+    if (!seasonSupport) { setError(t('seasonUnavailable')); return; }
 
     if (!selectedSeriesId) {
       setError('Select a series first.');
@@ -427,16 +438,22 @@ export default function AdminEpisodes({
     }
 
     const episodeNumber = Number(form.episode_number);
+    const seasonNumber = Number(form.season_number);
+    const localNumber = Number(form.season_episode_number);
     let duration = form.duration_seconds.trim() ? Number(form.duration_seconds) : null;
-    const title = form.title.trim() || `${t('episodeLabel')} ${episodeNumber}`;
+    const title = form.title.trim() || `${t('episodeLabel')} ${localNumber}`;
     let videoUrl = form.video_url.trim();
 
     if (!Number.isInteger(episodeNumber) || episodeNumber < 1 || episodeNumber > 10000) {
       setError('Episode number must be between 1 and 10000.');
       return;
     }
-    if (episodes.some(item => item.episode_number === episodeNumber && item.id !== editingId)) {
-      setError('This episode number already exists.');
+    if (!Number.isInteger(seasonNumber) || seasonNumber < 1 || seasonNumber > 10000 || !Number.isInteger(localNumber) || localNumber < 1 || localNumber > 10000) {
+      setError('Invalid season or season episode number.');
+      return;
+    }
+    if (episodes.some(item => getSeason(item) === seasonNumber && getSeasonEpisode(item) === localNumber && item.id !== editingId)) {
+      setError('This season episode number already exists.');
       return;
     }
     if (!videoFile && !videoUrl) {
@@ -469,6 +486,8 @@ export default function AdminEpisodes({
 
       const payload = {
         episode_number: episodeNumber,
+        season_number: seasonNumber,
+        season_episode_number: localNumber,
         title,
         video_url: videoUrl,
         subtitle_url: form.subtitle_url.trim(),
@@ -493,7 +512,9 @@ export default function AdminEpisodes({
       if (!refreshed) setEpisodes(fallback);
       setForm({
         ...emptyForm,
-        episode_number: String(getNextEpisodeNumber(refreshed ?? fallback))
+        episode_number: String(getNextEpisodeNumber(refreshed ?? fallback)),
+        season_number: String(seasonNumber),
+        season_episode_number: String(getNextSeasonEpisode(seasonNumber, refreshed ?? fallback))
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to upload or save episode.');
@@ -508,7 +529,7 @@ export default function AdminEpisodes({
     if (!isOwner) return;
 
     const confirmed = window.confirm(
-      `Delete episode ${item.episode_number}: "${item.title}"? This cannot be undone.`
+      `Delete season ${getSeason(item)}, episode ${getSeasonEpisode(item)}: "${item.title}"? This cannot be undone.`
     );
 
     if (!confirmed) return;
@@ -664,14 +685,23 @@ export default function AdminEpisodes({
               )}
               {!videoFile && form.video_url && <div className="admin-message success">{t('videoAdded')}</div>}
 
-              <label>{t('episodeNumber')} *</label>
-              <input type="number" min="1" max="10000" value={form.episode_number}
-                disabled={busy} onChange={event => updateField('episode_number', event.target.value)} required />
+              <label>{t('seasonLabel')} *</label>
+              <input type="number" min="1" max="10000" value={form.season_number} disabled={busy}
+                onChange={event => {
+                  const value = event.target.value;
+                  const season = Number(value);
+                  setForm(current => ({ ...current, season_number: value,
+                    season_episode_number: Number.isInteger(season) && season > 0 ? String(getNextSeasonEpisode(season)) : current.season_episode_number
+                  }));
+                }} required />
+              <label>{t('seasonEpisodeNumber')} *</label>
+              <input type="number" min="1" max="10000" value={form.season_episode_number}
+                disabled={busy} onChange={event => updateField('season_episode_number', event.target.value)} required />
 
               <label>{t('episodeTitle')}</label>
               <input value={form.title} disabled={busy}
                 onChange={event => updateField('title', event.target.value)}
-                placeholder={`${t('episodeLabel')} ${form.episode_number}`} maxLength={200} />
+                placeholder={`${t('episodeLabel')} ${form.season_episode_number}`} maxLength={200} />
 
               <details>
                 <summary style={{cursor: 'pointer', marginBottom: 10}}>{t('videoLink')} / {t('subtitleLink')} / {t('durationSeconds')}</summary>
@@ -688,7 +718,8 @@ export default function AdminEpisodes({
                 </div>
               </details>
 
-              <button className="primary wide" type="submit" disabled={busy || (!videoFile && !form.video_url.trim())}>
+              {!episodesLoading && !seasonSupport && <div className="admin-message error">{t('seasonUnavailable')}</div>}
+              <button className="primary wide" type="submit" disabled={busy || !seasonSupport || (!videoFile && !form.video_url.trim())}>
                 {uploading ? <RefreshCw size={17} /> : <Save size={17} />}
                 {uploading ? t('uploading') : loading ? t('savingEpisode') :
                   editingId !== null ? t('saveEpisodeChanges') : t('createEpisode')}
@@ -751,7 +782,7 @@ export default function AdminEpisodes({
             <div className="admin-card audio-track-admin">
               <div className="admin-card-head">
                 <Video size={20} />
-                <b>Аудиодорожки эпизода {episodes.find(item => item.id === trackEpisodeId)?.episode_number}</b>
+                <b>Аудиодорожки: {(() => { const item = episodes.find(row => row.id === trackEpisodeId); return item ? `${t('seasonLabel')} ${getSeason(item)} · ${t('episodeLabel')} ${getSeasonEpisode(item)}` : ''; })()}</b>
               </div>
               {trackLoading ? <div className="empty">Загрузка языков...</div> : (
                 <>
@@ -793,7 +824,7 @@ export default function AdminEpisodes({
           )}
 
           {!episodesLoading &&
-            episodes.map(item => (
+            [...episodes].sort((a,b) => getSeason(a)-getSeason(b) || getSeasonEpisode(a)-getSeasonEpisode(b)).map(item => (
               <div
                 className="admin-person"
                 key={item.id}
@@ -805,7 +836,7 @@ export default function AdminEpisodes({
 
                   <div>
                     <b>
-                      EP {item.episode_number}: {item.title}
+                      {t('seasonLabel')} {getSeason(item)} · {t('episodeLabel')} {getSeasonEpisode(item)}: {item.title}
                     </b>
 
                     <span>

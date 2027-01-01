@@ -2155,3 +2155,7 @@ header {
   .ak-series-hero-content { grid-template-columns:minmax(82px,31%) minmax(0,1fr); gap:12px; }
   .ak-series-sheet .detail-body { padding:14px; }
 }
+
+/* Season selector */
+.ak-season-tabs { padding:4px 0 10px; margin:0; gap:7px; }
+.ak-season-tabs button { min-height:36px; }

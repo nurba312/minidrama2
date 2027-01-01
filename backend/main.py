@@ -17,7 +17,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("minidrama")
 app = FastAPI(
     title="ANIKYRA API",
-    version="0.7.0"
+    version="0.7.1"
 )
 # CONFIGURATION
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
@@ -2836,12 +2836,16 @@ def admin_system_overview(
 class EpisodeCreateRequest(BaseModel):
     series_id: UUID
     episode_number: int
+    season_number: int | None = None
+    season_episode_number: int | None = None
     title: str
     video_url: str
     subtitle_url: str = ""
     duration_seconds: int | None = None
 class EpisodeUpdateRequest(BaseModel):
     episode_number: int | None = None
+    season_number: int | None = None
+    season_episode_number: int | None = None
     title: str | None = None
     video_url: str | None = None
     subtitle_url: str | None = None
@@ -2849,11 +2853,16 @@ class EpisodeUpdateRequest(BaseModel):
 def validate_episode_values(values: dict):
     if "episode_number" in values:
         number = values["episode_number"]
-        if number is not None and not 1 <= number <= 10000:
+        if number is None or not 1 <= number <= 10000:
             raise HTTPException(
                 status_code=400,
                 detail="Invalid episode number"
             )
+    for field in ("season_number", "season_episode_number"):
+        if field in values:
+            number = values[field]
+            if number is None or not 1 <= number <= 10000:
+                raise HTTPException(status_code=400, detail=f"Invalid {field}")
     if "title" in values:
         title = values["title"]
         if not isinstance(title, str) or not title.strip():
@@ -2886,6 +2895,30 @@ def validate_episode_values(values: dict):
                 detail="Invalid episode duration"
             )
     return values
+def allocate_season_episode_key(db, series_id: str, values: dict):
+    # Legacy clients keep sending episode_number only. New clients send the
+    # display season and in-season number, while the historical key is allocated
+    # server-side and never reused when it is still referenced by watch history.
+    if "season_number" not in values and "season_episode_number" not in values:
+        return values
+    if "season_number" not in values or "season_episode_number" not in values:
+        raise HTTPException(status_code=400, detail="Both season and season episode number are required")
+    maxima = [0]
+    for table in ("episodes", "watch_history"):
+        result = (db.table(table).select("episode_number").eq("series_id", series_id)
+                  .gt("episode_number", 0).order("episode_number", desc=True).limit(1).execute())
+        if result.data:
+            maxima.append(int(result.data[0].get("episode_number") or 0))
+    next_key = max(maxima) + 1
+    if next_key > 10000:
+        raise HTTPException(status_code=409, detail="Episode number limit reached")
+    values["episode_number"] = next_key
+    return values
+
+def ensure_episode_key_unchanged(current: dict, values: dict):
+    if "episode_number" in values and values["episode_number"] != current.get("episode_number"):
+        raise HTTPException(status_code=409, detail="The historical episode number cannot be changed; edit the season episode number instead")
+
 def check_episode_series(db, series_id: str):
     result = (
         db.table("series")
@@ -2929,7 +2962,8 @@ def list_episodes(
         sync_series_episodes_count(db, str(series_id))
         return {
             "ok": True,
-            "episodes": result.data or []
+            "episodes": result.data or [],
+            "season_support": True
         }
     except HTTPException:
         raise
@@ -2961,6 +2995,7 @@ def create_episode(
     try:
         series_id = str(values["series_id"])
         check_episode_series(db, series_id)
+        values = allocate_season_episode_key(db, series_id, values)
         existing = (
             db.table("episodes")
             .select("id")
@@ -3001,7 +3036,9 @@ def create_episode(
         }
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
+        if getattr(exc, "code", None) == "23505":
+            raise HTTPException(status_code=409, detail="This season episode number already exists; refresh the episode list and retry")
         logger.exception("Episode creation failed")
         raise HTTPException(
             status_code=500,
@@ -3036,6 +3073,7 @@ def update_episode(
                 detail="Episode not found"
             )
         current = existing.data[0]
+        ensure_episode_key_unchanged(current, values)
         if "episode_number" in values:
             duplicate = (
                 db.table("episodes")
@@ -3077,7 +3115,9 @@ def update_episode(
         }
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
+        if getattr(exc, "code", None) == "23505":
+            raise HTTPException(status_code=409, detail="This season episode number already exists; refresh the episode list and retry")
         logger.exception("Episode update failed")
         raise HTTPException(
             status_code=500,
@@ -3361,7 +3401,7 @@ def list_partner_episodes(
         if not series.data:
             raise HTTPException(status_code=404, detail="Partner series not found")
         result = db.table("episodes").select("*").eq("series_id", str(series_id)).order("episode_number").execute()
-        return {"ok": True, "episodes": result.data or []}
+        return {"ok": True, "episodes": result.data or [], "season_support": True}
     except HTTPException:
         raise
     except Exception:
@@ -3387,6 +3427,7 @@ def create_partner_episode(
             raise HTTPException(status_code=404, detail="Partner series not found")
         if not values.get("title") or not values.get("video_url"):
             raise HTTPException(status_code=400, detail="Episode title and video URL are required")
+        values = allocate_season_episode_key(db, series_id, values)
         duplicate = db.table("episodes").select("id").eq("series_id", series_id).eq("episode_number", values["episode_number"]).limit(1).execute()
         if duplicate.data:
             raise HTTPException(status_code=409, detail="This episode number already exists")
@@ -3401,7 +3442,9 @@ def create_partner_episode(
         return {"ok": True, "episode": created.data[0]}
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
+        if getattr(exc, "code", None) == "23505":
+            raise HTTPException(status_code=409, detail="This season episode number already exists; refresh the episode list and retry")
         logger.exception("Partner episode creation failed")
         raise HTTPException(status_code=500, detail="Unable to create partner episode")
 
@@ -3428,6 +3471,7 @@ def update_partner_episode(
         values = validate_episode_values(request.dict(exclude_unset=True))
         if not values:
             raise HTTPException(status_code=400, detail="No changes provided")
+        ensure_episode_key_unchanged(current, values)
         if "episode_number" in values:
             duplicate = db.table("episodes").select("id").eq("series_id", current["series_id"]).eq("episode_number", values["episode_number"]).neq("id", episode_id).limit(1).execute()
             if duplicate.data:
@@ -3442,7 +3486,9 @@ def update_partner_episode(
         return {"ok": True, "episode": updated.data[0]}
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
+        if getattr(exc, "code", None) == "23505":
+            raise HTTPException(status_code=409, detail="This season episode number already exists; refresh the episode list and retry")
         logger.exception("Partner episode update failed")
         raise HTTPException(status_code=500, detail="Unable to update partner episode")
 
@@ -3603,7 +3649,8 @@ def health():
     return {
         "ok": True,
         "service": "minidrama-api",
-        "version": "0.7.0"
+        "version": "0.7.1",
+        "season_support": True
     }
 # USER PROFILE
 @app.get("/me")
@@ -3801,6 +3848,31 @@ def record_video_play_event(
         )
 
 # WATCH HISTORY
+@app.get("/watch-history")
+def list_watch_history(user: dict = Depends(get_telegram_user)):
+    db = get_supabase()
+    try:
+        result = (db.table("watch_history").select("series_id,episode_number,progress_seconds,created_at")
+                  .eq("user_id", str(user["id"])).gt("episode_number", 0)
+                  .order("created_at", desc=True).limit(20).execute())
+        items = result.data or []
+        if not items:
+            return {"ok": True, "items": []}
+        series_ids = list({str(item["series_id"]) for item in items})
+        numbers = list({int(item["episode_number"]) for item in items})
+        metadata = (db.table("episodes").select("series_id,episode_number,season_number,season_episode_number")
+                    .in_("series_id", series_ids).in_("episode_number", numbers).execute())
+        by_key = {(str(row["series_id"]), row["episode_number"]): row for row in metadata.data or []}
+        for item in items:
+            row = by_key.get((str(item["series_id"]), item["episode_number"]))
+            if row:
+                item["season_number"] = row.get("season_number") or 1
+                item["season_episode_number"] = row.get("season_episode_number") or item["episode_number"]
+        return {"ok": True, "items": items}
+    except Exception:
+        logger.exception("Watch history list loading error")
+        raise HTTPException(status_code=500, detail="Unable to load watch history")
+
 @app.post("/watch-history")
 def save_watch_history(
     payload: dict,

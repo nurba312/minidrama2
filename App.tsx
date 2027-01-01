@@ -1150,8 +1150,17 @@ type Series = {
 };
 
 type CatalogEpisode = {
-  id: number; episode_number: number; title: string | null; duration_seconds: number | null;
+  id: number; episode_number: number; season_number?: number | null; season_episode_number?: number | null; title: string | null; duration_seconds: number | null;
 };
+type EpisodeSeasonMetadata = { episode_number: number; season_number?: number | null; season_episode_number?: number | null };
+const episodeSeason = (item: EpisodeSeasonMetadata) => item.season_number || 1;
+const episodeLocalNumber = (item: EpisodeSeasonMetadata) => item.season_episode_number || item.episode_number;
+const sortEpisodesBySeason = (a: EpisodeSeasonMetadata,b: EpisodeSeasonMetadata) => episodeSeason(a)-episodeSeason(b) || episodeLocalNumber(a)-episodeLocalNumber(b) || a.episode_number-b.episode_number;
+const nextSeasonEpisode = (items: EpisodeSeasonMetadata[], season:number) => {
+  const used = new Set(items.filter(item => episodeSeason(item) === season).map(episodeLocalNumber));
+  let number = 1; while (used.has(number)) number++; return number;
+};
+
 type EpisodeIndexState = {
   seriesId: string; status: 'loading' | 'ready' | 'error'; items: CatalogEpisode[];
 };
@@ -1365,6 +1374,14 @@ function mapSeries(item: any): Series {
   };
 }
 
+const seasonTranslations: Record<AppLanguage, Record<string,string>> = {
+  ru:{seasonLabel:'Сезон',seasonEpisodeNumber:'Номер серии в сезоне',seasonUnavailable:"Поддержка сезонов на сервере ещё не активирована."},
+  ky:{seasonLabel:'Сезон',seasonEpisodeNumber:'Сезондогу эпизоддун номери',seasonUnavailable:"Серверде сезондор азырынча иштетиле элек."},
+  en:{seasonLabel:'Season',seasonEpisodeNumber:'Episode number in season',seasonUnavailable:"Season support is not active on the server yet."},
+  fr:{seasonLabel:'Saison',seasonEpisodeNumber:'Numéro d’épisode dans la saison',seasonUnavailable:"Les saisons ne sont pas encore activées sur le serveur."},
+  es:{seasonLabel:'Temporada',seasonEpisodeNumber:'Número de episodio en la temporada',seasonUnavailable:"Las temporadas aún no están activadas en el servidor."}
+};
+
 export default function App() {
   const [tab, setTab] = useState('Home');
   const [appLanguage, setAppLanguage] = useState<AppLanguage>(detectAppLanguage);
@@ -1373,7 +1390,7 @@ export default function App() {
     if (value.trim().toLowerCase() === 'all') return t('allGenres');
     return splitAnimeGenres(value).map(tag => animeTagLabels[tag]?.[appLanguage] || tag).join(' · ');
   };
-  const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || adminUiTranslations[appLanguage][key] || adminDetailTranslations[appLanguage][key] || adminAdsExtraTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || adminUiTranslations.en[key] || adminDetailTranslations.en[key] || adminAdsExtraTranslations.en[key] || episodeTranslations.en[key] || key;
+  const t = (key: string) => seasonTranslations[appLanguage][key] || translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || adminUiTranslations[appLanguage][key] || adminDetailTranslations[appLanguage][key] || adminAdsExtraTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || adminUiTranslations.en[key] || adminDetailTranslations.en[key] || adminAdsExtraTranslations.en[key] || episodeTranslations.en[key] || key;
   const changeAppLanguage = (language: AppLanguage) => {
     setAppLanguage(language);
     window.localStorage.setItem('minidrama-language', language);
@@ -1391,6 +1408,7 @@ export default function App() {
   const [selected, setSelected] = useState<Series | null>(null);
   const [episodeIndex, setEpisodeIndex] = useState<EpisodeIndexState | null>(null);
   const [episodeIndexRetry, setEpisodeIndexRetry] = useState(0);
+  const [displayedSeason, setDisplayedSeason] = useState(1);
   const [episodeLoadError, setEpisodeLoadError] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favoriteBusy, setFavoriteBusy] = useState<string[]>([]);
@@ -1406,7 +1424,7 @@ export default function App() {
   const [commentsError, setCommentsError] = useState('');
   const [series, setSeries] = useState<Series[]>([]);
   const [popularSeriesCounts, setPopularSeriesCounts] = useState<Array<{ series_id: string; play_count: number }>>([]);
-  const [watchHistoryItems, setWatchHistoryItems] = useState<Array<{ series_id: string; episode_number: number; progress_seconds: number; created_at: string }>>([]);
+  const [watchHistoryItems, setWatchHistoryItems] = useState<Array<{ series_id: string; episode_number: number; season_number?:number|null; season_episode_number?:number|null; progress_seconds: number; created_at: string }>>([]);
   const [watchHistoryLoading, setWatchHistoryLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -1510,13 +1528,14 @@ export default function App() {
   const [partnerEpisodeSeries, setPartnerEpisodeSeries] = useState<{partnerId:string; series:any} | null>(null);
   const [partnerEpisodes, setPartnerEpisodes] = useState<any[]>([]);
   const [partnerEpisodesLoading, setPartnerEpisodesLoading] = useState(false);
+  const [partnerSeasonSupport, setPartnerSeasonSupport] = useState(false);
   const [partnerEpisodeSaving, setPartnerEpisodeSaving] = useState(false);
   const [partnerEpisodeUploading, setPartnerEpisodeUploading] = useState(false);
   const [partnerEpisodeFile, setPartnerEpisodeFile] = useState<File | null>(null);
   const [partnerEpisodeEditingId, setPartnerEpisodeEditingId] = useState<number | null>(null);
   const [partnerEpisodeError, setPartnerEpisodeError] = useState('');
   const [partnerEpisodeMessage, setPartnerEpisodeMessage] = useState('');
-  const [partnerEpisodeDraft, setPartnerEpisodeDraft] = useState({episode_number:'1', title:'', video_url:'', subtitle_url:'', duration_seconds:''});
+  const [partnerEpisodeDraft, setPartnerEpisodeDraft] = useState({episode_number:'1', season_number:'1', season_episode_number:'1', title:'', video_url:'', subtitle_url:'', duration_seconds:''});
   const [partnerAudioTracks, setPartnerAudioTracks] = useState<any[]>([]);
   const [partnerAudioLoading, setPartnerAudioLoading] = useState(false);
   const [partnerAudioSaving, setPartnerAudioSaving] = useState(false);
@@ -1844,18 +1863,18 @@ export default function App() {
   const loadPartnerEpisodes = async (partnerId: string, seriesItem: any) => {
     setPartnerEpisodeSeries({partnerId, series:seriesItem});
     setPartnerEpisodesLoading(true);
+    setPartnerSeasonSupport(false);
     setPartnerEpisodeError('');
     setPartnerEpisodeMessage('');
     setPartnerEpisodeEditingId(null);
-    setPartnerEpisodeDraft({episode_number:'1', title:'', video_url:'', subtitle_url:'', duration_seconds:''});
+    setPartnerEpisodeDraft({episode_number:'1', season_number:'1', season_episode_number:'1', title:'', video_url:'', subtitle_url:'', duration_seconds:''});
     try {
       const result = await apiRequest(`/partner/series/${encodeURIComponent(seriesItem.id)}/episodes?partner_id=${encodeURIComponent(partnerId)}`);
       const items = Array.isArray(result.episodes) ? result.episodes : [];
       setPartnerEpisodes(items);
-      const used = new Set(items.map((episode:any) => Number(episode.episode_number)));
-      let next = 1;
-      while (used.has(next)) next++;
-      setPartnerEpisodeDraft(current => ({...current, episode_number:String(next)}));
+      setPartnerSeasonSupport(result.season_support === true);
+      const next = Math.max(0,...items.map((episode:any) => Number(episode.episode_number) || 0)) + 1;
+      setPartnerEpisodeDraft(current => ({...current, episode_number:String(next), season_episode_number:String(nextSeasonEpisode(items,1))}));
     } catch (error:any) {
       setPartnerEpisodeError(error.message || 'Не удалось загрузить эпизоды.');
       setPartnerEpisodes([]);
@@ -1939,6 +1958,7 @@ export default function App() {
   };
 
   const uploadPartnerEpisodeVideo = async () => {
+    if (!partnerSeasonSupport) { setPartnerEpisodeError(t('seasonUnavailable')); return; }
     if (!partnerEpisodeSeries || !partnerEpisodeFile) {
       setPartnerEpisodeError('Сначала выберите видеофайл.');
       return;
@@ -1986,13 +2006,18 @@ export default function App() {
 
   const savePartnerEpisode = async () => {
     if (!partnerEpisodeSeries) return;
+    if (!partnerSeasonSupport) { setPartnerEpisodeError(t('seasonUnavailable')); return; }
     const number = Number(partnerEpisodeDraft.episode_number);
+    const seasonNumber = Number(partnerEpisodeDraft.season_number);
+    const localNumber = Number(partnerEpisodeDraft.season_episode_number);
     const duration = partnerEpisodeDraft.duration_seconds.trim() ? Number(partnerEpisodeDraft.duration_seconds) : null;
     if (!Number.isInteger(number) || number < 1 || number > 10000) {setPartnerEpisodeError('Номер эпизода должен быть от 1 до 10000.');return;}
+    if (!Number.isInteger(seasonNumber) || seasonNumber < 1 || seasonNumber > 10000 || !Number.isInteger(localNumber) || localNumber < 1 || localNumber > 10000) {setPartnerEpisodeError('Проверьте номер сезона и серии.');return;}
+    if (partnerEpisodes.some(item => episodeSeason(item) === seasonNumber && episodeLocalNumber(item) === localNumber && Number(item.id) !== partnerEpisodeEditingId)) {setPartnerEpisodeError('Эта серия в сезоне уже существует.');return;}
     if (!partnerEpisodeDraft.title.trim() || !partnerEpisodeDraft.video_url.trim()) {setPartnerEpisodeError('Укажите название и загрузите видео или вставьте ссылку.');return;}
     if (duration !== null && (!Number.isInteger(duration) || duration < 0 || duration > 86400)) {setPartnerEpisodeError('Проверьте длительность эпизода.');return;}
     setPartnerEpisodeSaving(true); setPartnerEpisodeError(''); setPartnerEpisodeMessage('');
-    const payload = {episode_number:number,title:partnerEpisodeDraft.title.trim(),video_url:partnerEpisodeDraft.video_url.trim(),subtitle_url:partnerEpisodeDraft.subtitle_url.trim(),duration_seconds:duration};
+    const payload = {episode_number:number,season_number:seasonNumber,season_episode_number:localNumber,title:partnerEpisodeDraft.title.trim(),video_url:partnerEpisodeDraft.video_url.trim(),subtitle_url:partnerEpisodeDraft.subtitle_url.trim(),duration_seconds:duration};
     try {
       if (partnerEpisodeEditingId !== null) {
         await apiRequest(`/partner/episodes/${partnerEpisodeEditingId}?partner_id=${encodeURIComponent(partnerEpisodeSeries.partnerId)}`,{method:'PUT',body:JSON.stringify(payload)});
@@ -2013,7 +2038,7 @@ export default function App() {
 
     setPartnerEpisodeEditingId(Number(episode.id));
     setPartnerEpisodeDraft({
-      episode_number:String(episode.episode_number || 1),title:episode.title || '',
+      episode_number:String(episode.episode_number || 1),season_number:String(episodeSeason(episode)),season_episode_number:String(episodeLocalNumber(episode)),title:episode.title || '',
       video_url:episode.video_url || '',subtitle_url:episode.subtitle_url || '',
       duration_seconds:episode.duration_seconds == null ? '' : String(episode.duration_seconds)
     });
@@ -2022,7 +2047,7 @@ export default function App() {
   };
 
   const deletePartnerEpisode = async (episode:any) => {
-    if (!partnerEpisodeSeries || !window.confirm(`Удалить эпизод ${episode.episode_number}: «${episode.title}»?`)) return;
+    if (!partnerEpisodeSeries || !window.confirm(`Удалить сезон ${episodeSeason(episode)}, эпизод ${episodeLocalNumber(episode)}: «${episode.title}»?`)) return;
     setPartnerEpisodeSaving(true);setPartnerEpisodeError('');setPartnerEpisodeMessage('');
     try {
       await apiRequest(`/partner/episodes/${episode.id}?partner_id=${encodeURIComponent(partnerEpisodeSeries.partnerId)}`,{method:'DELETE'});
@@ -3540,7 +3565,7 @@ export default function App() {
         const pageSize = 200;
         for (let offset = 0; offset < 10000; offset += pageSize) {
           const { data, error } = await supabase.from('episodes')
-            .select('id, episode_number, title, duration_seconds')
+            .select('id, episode_number, season_number, season_episode_number, title, duration_seconds')
             .eq('series_id', seriesId).not('video_url', 'is', null).neq('video_url', '').order('episode_number', { ascending: true })
             .range(offset, offset + pageSize - 1);
           if (!active) return;
@@ -3560,9 +3585,20 @@ export default function App() {
   }, [selected?.id, episodeIndexRetry]);
 
   const currentIndex = episodeIndex?.seriesId === selected?.id ? episodeIndex : null;
-  const availableEpisodes = currentIndex?.items || [];
+  const availableEpisodes = [...(currentIndex?.items || [])].sort(sortEpisodesBySeason);
   const currentEpisodeMeta = availableEpisodes.find(item => item.episode_number === episode);
-  const followingEpisode = availableEpisodes.find(item => item.episode_number > episode);
+  const activeSeasonOptions = [...new Set(availableEpisodes.map(episodeSeason))];
+  const activeSeason = activeSeasonOptions.includes(displayedSeason) ? displayedSeason : activeSeasonOptions[0] || 1;
+  const visibleSeasonEpisodes = availableEpisodes.filter(item => episodeSeason(item) === activeSeason);
+  const currentEpisodeIndex = availableEpisodes.findIndex(item => item.episode_number === episode);
+  const followingEpisode = availableEpisodes[currentEpisodeIndex + 1];
+  const formatEpisodeLabel = (item: EpisodeSeasonMetadata) => item.season_number
+    ? `${t('seasonLabel')} ${episodeSeason(item)} · ${t('episodeLabel')} ${episodeLocalNumber(item)}`
+    : `${t('episodeLabel')} ${item.episode_number}`;
+
+  useEffect(() => {
+    if (currentEpisodeMeta) setDisplayedSeason(episodeSeason(currentEpisodeMeta));
+  }, [selected?.id, episode, currentEpisodeMeta?.season_number]);
 
   // LOAD EPISODE
 
@@ -3630,6 +3666,7 @@ export default function App() {
     setEpisodeLoadError(false);
     setCurrentEpisodeId(null);
     setSelected(s);
+    setDisplayedSeason(1);
     setEpisode(episodeNumber);
     setVideoUrl('');
     setSubtitleUrl('');
@@ -5334,8 +5371,8 @@ export default function App() {
                   {partnerEpisodeMessage && <p className="admin-message">{partnerEpisodeMessage}</p>}
                   {partnerEpisodesLoading ? <p className="muted">Загружаем эпизоды...</p> : (
                     <div className="admin-list">
-                      {partnerEpisodes.map(episode => <article className="admin-person" key={episode.id}>
-                        <div className="admin-person-main"><b>{episode.episode_number}. {episode.title}</b><span>{episode.duration_seconds ? Math.ceil(episode.duration_seconds/60)+' мин.' : 'Длительность не указана'}</span></div>
+                      {[...partnerEpisodes].sort(sortEpisodesBySeason).map(episode => <article className="admin-person" key={episode.id}>
+                        <div className="admin-person-main"><b>{formatEpisodeLabel(episode)}: {episode.title}</b><span>{episode.duration_seconds ? Math.ceil(episode.duration_seconds/60)+' мин.' : 'Длительность не указана'}</span></div>
                         <button type="button" className="secondary" onClick={() => editPartnerEpisode(episode)}>Изменить</button>
                         <button type="button" className="secondary" onClick={() => { editPartnerEpisode(episode); }}>Аудиодорожки</button>
                         {['owner','manager'].includes(activePartners.find(p => p.partner.id === partnerEpisodeSeries.partnerId)?.membership.role || '') && <button type="button" className="secondary" disabled={partnerEpisodeSaving} onClick={() => void deletePartnerEpisode(episode)}>Удалить</button>}
@@ -5346,10 +5383,12 @@ export default function App() {
                   {['owner','manager','editor'].includes(activePartners.find(p => p.partner.id === partnerEpisodeSeries.partnerId)?.membership.role || '') && (
                     <div className="admin-form">
                       <h3>{partnerEpisodeEditingId === null ? 'Добавить эпизод' : 'Изменить эпизод'}</h3>
-                      <label>Номер эпизода<input type="number" min="1" max="10000" value={partnerEpisodeDraft.episode_number} onChange={e => setPartnerEpisodeDraft(v => ({...v,episode_number:e.target.value}))} /></label>
+                      <label>{t('seasonLabel')}<input type="number" min="1" max="10000" value={partnerEpisodeDraft.season_number} disabled={partnerEpisodeUploading || partnerEpisodeSaving}
+                        onChange={e => { const value = e.target.value; const season = Number(value); setPartnerEpisodeDraft(v => ({...v,season_number:value,season_episode_number:Number.isInteger(season)&&season>0?String(nextSeasonEpisode(partnerEpisodes,season)):v.season_episode_number})); }} /></label>
+                      <label>{t('seasonEpisodeNumber')}<input type="number" min="1" max="10000" value={partnerEpisodeDraft.season_episode_number} disabled={partnerEpisodeUploading || partnerEpisodeSaving} onChange={e => setPartnerEpisodeDraft(v => ({...v,season_episode_number:e.target.value}))} /></label>
                       <label>Название эпизода<input value={partnerEpisodeDraft.title} maxLength={200} onChange={e => setPartnerEpisodeDraft(v => ({...v,title:e.target.value}))} /></label>
                       <label>Видео (MP4, MOV, M4V, WEBM)<input type="file" accept=".mp4,.mov,.m4v,.webm,video/mp4,video/quicktime,video/webm" onChange={e => setPartnerEpisodeFile(e.target.files?.[0] || null)} /></label>
-                      {partnerEpisodeFile && <button type="button" className="secondary" disabled={partnerEpisodeUploading} onClick={() => void uploadPartnerEpisodeVideo()}>{partnerEpisodeUploading ? 'Загружаем видео...' : 'Загрузить видео'}</button>}
+                      {partnerEpisodeFile && <button type="button" className="secondary" disabled={!partnerSeasonSupport || partnerEpisodeUploading} onClick={() => void uploadPartnerEpisodeVideo()}>{partnerEpisodeUploading ? 'Загружаем видео...' : 'Загрузить видео'}</button>}
                       <label>Или ссылка на видео<input value={partnerEpisodeDraft.video_url} onChange={e => setPartnerEpisodeDraft(v => ({...v,video_url:e.target.value}))} placeholder="https://..." /></label>
                       <label>Ссылка на субтитры (необязательно)<input value={partnerEpisodeDraft.subtitle_url} onChange={e => setPartnerEpisodeDraft(v => ({...v,subtitle_url:e.target.value}))} placeholder="https://..." /></label>
                       <label>Длительность в секундах<input type="number" min="0" max="86400" value={partnerEpisodeDraft.duration_seconds} onChange={e => setPartnerEpisodeDraft(v => ({...v,duration_seconds:e.target.value}))} /></label>
@@ -5384,7 +5423,8 @@ export default function App() {
                         </div>
                       )}
                       <div className="profile-shortcuts">
-                        <button type="button" className="primary" disabled={partnerEpisodeSaving || partnerEpisodeUploading} onClick={() => void savePartnerEpisode()}>{partnerEpisodeSaving ? 'Сохраняем...' : 'Сохранить эпизод'}</button>
+                        {!partnerSeasonSupport && <div className="admin-message error">{t('seasonUnavailable')}</div>}
+                        <button type="button" className="primary" disabled={!partnerSeasonSupport || partnerEpisodeSaving || partnerEpisodeUploading} onClick={() => void savePartnerEpisode()}>{partnerEpisodeSaving ? 'Сохраняем...' : 'Сохранить эпизод'}</button>
                         {partnerEpisodeEditingId !== null && <button type="button" className="secondary" onClick={() => {setPartnerEpisodeEditingId(null);setPartnerEpisodeDraft({episode_number:String(partnerEpisodes.length+1),title:'',video_url:'',subtitle_url:'',duration_seconds:''});}}>Отмена редактирования</button>}
                       </div>
                     </div>
@@ -5659,7 +5699,7 @@ export default function App() {
                       {watchedSeries.poster ? <img src={watchedSeries.poster} alt="" /> : <div className="history-placeholder"><Film size={20} /></div>}
                       <span className="history-copy">
                         <b>{watchedSeries.title}</b>
-                        <small>{t('episodeLabel')} {item.episode_number} · {t('continueWatching')}</small>
+                        <small>{formatEpisodeLabel(item)} · {t('continueWatching')}</small>
                       </span>
                       <Play size={18} />
                     </button>
@@ -5709,7 +5749,7 @@ export default function App() {
                   const seconds = Math.floor(Math.max(0,item.progress_seconds || 0)%60);
                   return <button type="button" className="ak-history-card" key={item.series_id + '-' + item.episode_number} onClick={() => void open(watched, item.episode_number)}>
                     {watched.poster ? <img src={watched.poster} alt="" loading="lazy"/> : <div className="ak-history-placeholder"><Film size={22}/></div>}
-                    <span><b>{watched.title}</b><small>{t('episodeLabel')} {item.episode_number} · {minutes}:{String(seconds).padStart(2,'0')}</small></span><Play size={18} fill="currentColor"/>
+                    <span><b>{watched.title}</b><small>{formatEpisodeLabel(item)} · {minutes}:{String(seconds).padStart(2,'0')}</small></span><Play size={18} fill="currentColor"/>
                   </button>;
                 })}</div>
               </section>}
@@ -5993,7 +6033,7 @@ export default function App() {
 
               <div className="episode-row">
                 <div>
-                  <b>{t('episode')} {episode}</b>
+                  <b>{currentEpisodeMeta ? formatEpisodeLabel(currentEpisodeMeta) : `${t('episodeLabel')} ${episode}`}</b>
                   {currentEpisodeMeta?.title && <small>{currentEpisodeMeta.title}</small>}
                   {(currentEpisodeMeta?.duration_seconds || 0) > 0 && <small><Clock3 size={12} />{Math.max(1, Math.round((currentEpisodeMeta?.duration_seconds || 0) / 60))} {cardCopy.minutes}</small>}
                 </div>
@@ -6133,15 +6173,20 @@ export default function App() {
                 {(!currentIndex || currentIndex.status === 'loading') && <div className="empty">{t('loadingEpisode')}</div>}
                 {currentIndex?.status === 'error' && <div className="empty">{cardCopy.listError}<button type="button" className="secondary" onClick={() => setEpisodeIndexRetry(value => value + 1)}>{cardCopy.retry}</button></div>}
                 {currentIndex?.status === 'ready' && availableEpisodes.length === 0 && <div className="empty">{cardCopy.noEpisodes}</div>}
+                {activeSeasonOptions.length > 0 && <div className="genres ak-season-tabs" aria-label={t('seasonLabel')}>
+                  {activeSeasonOptions.map(season => <button type="button" key={season}
+                    className={season === activeSeason ? 'active' : ''} aria-pressed={season === activeSeason}
+                    onClick={() => setDisplayedSeason(season)}>{t('seasonLabel')} {season}</button>)}
+                </div>}
                 <div className="ak-episode-items">
-                  {availableEpisodes.map(item => {
+                  {visibleSeasonEpisodes.map(item => {
                     const watched = watchHistoryItems.find(history => history.series_id === selected.id && history.episode_number === item.episode_number && (history.progress_seconds || 0) > 0);
                     const isCurrent = item.episode_number === episode;
                     return <button type="button" key={item.id} className={isCurrent ? 'ak-episode-item active' : 'ak-episode-item'}
                       aria-pressed={isCurrent} disabled={episodeLoading || (isCurrent && !episodeLoadError)}
                       onClick={() => void changeEpisode(item.episode_number)}>
                       <span className="ak-episode-icon"><Play size={16} fill={isCurrent ? 'currentColor' : 'none'} /></span>
-                      <span className="ak-episode-copy"><b>{t('episode')} {item.episode_number}</b>
+                      <span className="ak-episode-copy"><b>{t('episodeLabel')} {episodeLocalNumber(item)}</b>
                         {item.title && <small>{item.title}</small>}
                         {(item.duration_seconds || 0) > 0 && <small>{Math.max(1, Math.round((item.duration_seconds || 0)/60))} {cardCopy.minutes}</small>}
                       </span>
@@ -6176,7 +6221,7 @@ export default function App() {
                     }}
                     disabled={!currentEpisodeId}
                   >
-                    {appLanguage === 'ru' ? `Эпизод ${episode}` : appLanguage === 'ky' ? `Эпизод ${episode}` : appLanguage === 'fr' ? `Épisode ${episode}` : appLanguage === 'es' ? `Episodio ${episode}` : `Episode ${episode}`}
+                    {currentEpisodeMeta ? formatEpisodeLabel(currentEpisodeMeta) : `${t('episodeLabel')} ${episode}`}
                   </button>
                 </div>
                 {commentsLoading ? (
