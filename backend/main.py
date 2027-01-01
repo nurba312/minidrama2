@@ -3693,6 +3693,170 @@ def telegram_me(
             "language_code": user.get("language_code")
         }
     }
+
+# FAVORITE EPISODE NOTIFICATIONS
+# Opt-in only, service-role access and a separate scheduler credential.
+NOTIFICATION_WORKER_SECRET = os.getenv("ANIKYRA_NOTIFICATION_WORKER_SECRET", "").strip()
+NOTIFICATION_LANGUAGES = ("ru", "ky", "en", "fr", "es")
+NOTIFICATION_TEXT = {
+    "ru": ("🔔 Новая серия!", "Сезон {season}, серия {episode}", "Смотреть ANIKYRA", "Отключить уведомления"),
+    "ky": ("🔔 Жаңы эпизод!", "Сезон {season}, эпизод {episode}", "ANIKYRA көрүү", "Билдирмелерди өчүрүү"),
+    "en": ("🔔 New episode!", "Season {season}, episode {episode}", "Watch ANIKYRA", "Turn off notifications"),
+    "fr": ("🔔 Nouvel épisode !", "Saison {season}, épisode {episode}", "Regarder ANIKYRA", "Désactiver les notifications"),
+    "es": ("🔔 ¡Nuevo episodio!", "Temporada {season}, episodio {episode}", "Ver ANIKYRA", "Desactivar avisos"),
+}
+
+class EpisodeNotificationPreference(BaseModel):
+    enabled: bool
+    language: str = "ru"
+
+def notification_worker_configured():
+    return bool(BOT_TOKEN and len(NOTIFICATION_WORKER_SECRET) >= 32)
+
+def notification_language(value):
+    return value if value in NOTIFICATION_LANGUAGES else "ru"
+
+def set_episode_notification_preference(db, user_id, enabled, language):
+    return db.rpc("set_episode_notifications", {
+        "p_user_id": str(user_id),
+        "p_enabled": enabled,
+        "p_language": notification_language(language)
+    }).execute().data
+
+@app.get("/notifications/preferences")
+def get_notification_preferences(user: dict = Depends(get_telegram_user)):
+    if not notification_worker_configured():
+        return {"ok": True, "available": False, "enabled": False}
+    try:
+        result = (get_supabase().table("episode_notification_preferences")
+                  .select("enabled,language").eq("user_id", str(user["id"])).limit(1).execute())
+        row = result.data[0] if result.data else {}
+        return {"ok": True, "available": True, "enabled": bool(row.get("enabled")), "language": row.get("language")}
+    except Exception:
+        logger.error("Episode notification preferences unavailable")
+        raise HTTPException(status_code=503, detail="Notification preferences unavailable")
+
+@app.put("/notifications/preferences")
+def update_notification_preferences(payload: EpisodeNotificationPreference, user: dict = Depends(get_telegram_user)):
+    if not notification_worker_configured():
+        raise HTTPException(status_code=503, detail="Notifications unavailable")
+    if payload.language not in NOTIFICATION_LANGUAGES:
+        raise HTTPException(status_code=400, detail="Invalid notification language")
+    try:
+        enabled = set_episode_notification_preference(get_supabase(), user["id"], payload.enabled, payload.language)
+        if enabled is not payload.enabled:
+            raise RuntimeError("Preference was not persisted")
+        return {"ok": True, "available": True, "enabled": enabled, "language": payload.language}
+    except Exception:
+        logger.error("Episode notification preference update failed")
+        raise HTTPException(status_code=503, detail="Unable to save notification preferences")
+
+def notification_message(row):
+    language = notification_language(row.get("language"))
+    header, episode_label, open_label, stop_label = NOTIFICATION_TEXT[language]
+    title = " ".join(str(row.get("series_title") or "ANIKYRA").split())[:200]
+    label = episode_label.format(season=row["season_number"], episode=row["season_episode_number"])
+    return {
+        "chat_id": int(row["user_id"]),
+        "text": f"{header}\n\n{title}\n{label}",
+        "disable_web_page_preview": True,
+        "reply_markup": {"inline_keyboard": [
+            [{"text": open_label, "web_app": {"url": MINIDRAMA_WEBAPP_URL}}],
+            [{"text": stop_label, "callback_data": "bot:notifications:off"}]
+        ]}
+    }
+
+def deliver_episode_notification(payload):
+    """Return status and a safe retry delay. Never log Telegram URLs, tokens or users."""
+    request = urllib.request.Request(
+        f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=4) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        try:
+            result = json.loads(exc.read().decode("utf-8"))
+        except Exception:
+            return "delivery_unknown", 0
+        if not isinstance(result, dict):
+            return "delivery_unknown", 0
+        # Only a definite 429 response is safe to retry.
+        if exc.code == 429 and result.get("ok") is False:
+            delay = result.get("parameters") or {}
+            try:
+                seconds = int(delay.get("retry_after", 60))
+            except (ValueError, TypeError, AttributeError):
+                seconds = 60
+            return "rate_limited", min(max(seconds, 60), 3600)
+        if exc.code in (400, 403) and result.get("ok") is False:
+            return "telegram_rejected", 0
+        return "delivery_unknown", 0
+    except Exception:
+        return "delivery_unknown", 0
+    return ("sent", 0) if isinstance(result, dict) and result.get("ok") is True else ("delivery_unknown", 0)
+
+def finish_notification(db, row, status, reason=None, delay=0):
+    values = {"status": status, "last_error": reason}
+    now = datetime.now(timezone.utc)
+    if status == "pending":
+        values.update(next_attempt_at=(now + timedelta(seconds=delay)).isoformat(), claim_token=None, claimed_at=None)
+    else:
+        values["finished_at"] = now.isoformat()
+    return (db.table("episode_notification_outbox").update(values)
+            .eq("episode_id", row["episode_id"]).eq("user_id", row["user_id"])
+            .eq("claim_token", row["claim_token"]).eq("status", "sending").execute())
+
+def process_episode_notifications(db):
+    counts = {"sent": 0, "cancelled": 0, "failed": 0, "pending": 0}
+    rows = db.rpc("claim_episode_notifications", {"p_limit": 10}).execute().data or []
+    for row in rows:
+        # Recheck membership and opt-in immediately before the external send.
+        try:
+            allowed = db.rpc("episode_notification_allowed", {
+                "p_episode_id": row["episode_id"], "p_user_id": row["user_id"], "p_claim_token": row["claim_token"]
+            }).execute().data is True
+        except Exception:
+            allowed = None
+        if allowed is not True:
+            if allowed is None and row["attempt_count"] < 3:
+                finish_notification(db, row, "pending", "preflight_unavailable", 60)
+                counts["pending"] += 1
+            else:
+                status = "cancelled" if allowed is False else "failed"
+                finish_notification(db, row, status, "not_subscribed" if allowed is False else "preflight_unavailable")
+                counts[status] += 1
+            continue
+        try:
+            outcome, delay = deliver_episode_notification(notification_message(row))
+        except Exception:
+            outcome, delay = "delivery_unknown", 0
+        if outcome == "sent":
+            finish_notification(db, row, "sent")
+            counts["sent"] += 1
+        elif outcome == "rate_limited" and row["attempt_count"] < 3:
+            finish_notification(db, row, "pending", outcome, delay)
+            counts["pending"] += 1
+        else:
+            finish_notification(db, row, "failed", outcome)
+            counts["failed"] += 1
+    return counts
+
+@app.post("/internal/notifications/dispatch")
+def dispatch_episode_notifications(authorization: str = Header(default="")):
+    if not notification_worker_configured():
+        raise HTTPException(status_code=503, detail="Notification worker disabled")
+    if not hmac.compare_digest(authorization, "Bearer " + NOTIFICATION_WORKER_SECRET):
+        raise HTTPException(status_code=403, detail="Invalid notification worker credentials")
+    try:
+        return {"ok": True, **process_episode_notifications(get_supabase())}
+    except Exception:
+        logger.error("Episode notification dispatch failed")
+        raise HTTPException(status_code=503, detail="Notification dispatch unavailable")
+
 # FAVORITES
 class FavoriteRequest(BaseModel):
     series_id: UUID
@@ -4480,6 +4644,20 @@ def telegram_bot_webhook(
 
         if callback_id:
             telegram_api("answerCallbackQuery", {"callback_query_id": callback_id})
+
+        if callback_data == "bot:notifications:off":
+            chat = callback_message.get("chat") or {}
+            sender_id = (callback.get("from") or {}).get("id")
+            # Only the recipient in their private bot chat can unsubscribe.
+            if chat_id and chat.get("type") == "private" and chat_id == sender_id:
+                try:
+                    language = notification_language((callback.get("from") or {}).get("language_code"))
+                    set_episode_notification_preference(get_supabase(), sender_id, False, language)
+                    confirmations = {"ru":"Уведомления отключены.","ky":"Билдирмелер өчүрүлдү.","en":"Notifications turned off.","fr":"Notifications désactivées.","es":"Avisos desactivados."}
+                    send_telegram_message(chat_id, confirmations[language])
+                except Exception:
+                    logger.error("Episode notification unsubscribe failed")
+            return {"ok": True}
 
         if chat_id and callback_data.startswith("bot:language"):
             language = callback_data.rsplit(":", 1)[-1]

@@ -1379,6 +1379,54 @@ function mapSeries(item: any): Series {
   };
 }
 
+const notificationTranslations: Record<AppLanguage, Record<string,string>> = {
+  "ru": {
+    "episodeNotifications": "Уведомления о новых сериях",
+    "episodeNotificationsHint": "Telegram сообщит о новых сериях аниме из избранного.",
+    "episodeNotificationsGuest": "Откройте приложение через Telegram, чтобы включить уведомления.",
+    "episodeNotificationsUnavailable": "Уведомления временно недоступны.",
+    "episodeNotificationsDenied": "Разрешите боту ANIKYRA отправлять вам сообщения.",
+    "episodeNotificationsSaveError": "Не удалось сохранить настройку.",
+    "episodeNotificationsRetry": "Повторить"
+  },
+  "ky": {
+    "episodeNotifications": "Жаңы эпизоддор жөнүндө билдирмелер",
+    "episodeNotificationsHint": "Тандалган анимелердин жаңы эпизоддору тууралуу Telegram билдирет.",
+    "episodeNotificationsGuest": "Билдирмелерди иштетүү үчүн Telegram аркылуу ачыңыз.",
+    "episodeNotificationsUnavailable": "Билдирмелер убактылуу жеткиликсиз.",
+    "episodeNotificationsDenied": "ANIKYRA ботуна билдирүү жөнөтүүгө уруксат бериңиз.",
+    "episodeNotificationsSaveError": "Жөндөөнү сактоо мүмкүн болгон жок.",
+    "episodeNotificationsRetry": "Кайталоо"
+  },
+  "en": {
+    "episodeNotifications": "New episode notifications",
+    "episodeNotificationsHint": "Get Telegram messages about new episodes of anime in your favorites.",
+    "episodeNotificationsGuest": "Open in Telegram to enable notifications.",
+    "episodeNotificationsUnavailable": "Notifications are temporarily unavailable.",
+    "episodeNotificationsDenied": "Allow the ANIKYRA bot to send you messages.",
+    "episodeNotificationsSaveError": "Could not save notification preference.",
+    "episodeNotificationsRetry": "Retry"
+  },
+  "fr": {
+    "episodeNotifications": "Notifications de nouveaux épisodes",
+    "episodeNotificationsHint": "Recevez un message Telegram pour les nouveaux épisodes de vos favoris.",
+    "episodeNotificationsGuest": "Ouvrez l’application dans Telegram pour activer les notifications.",
+    "episodeNotificationsUnavailable": "Notifications temporairement indisponibles.",
+    "episodeNotificationsDenied": "Autorisez le bot ANIKYRA à vous envoyer des messages.",
+    "episodeNotificationsSaveError": "Impossible d’enregistrer le réglage.",
+    "episodeNotificationsRetry": "Réessayer"
+  },
+  "es": {
+    "episodeNotifications": "Avisos de nuevos episodios",
+    "episodeNotificationsHint": "Recibe mensajes de Telegram sobre los nuevos episodios de tus favoritos.",
+    "episodeNotificationsGuest": "Abre la aplicación desde Telegram para activar los avisos.",
+    "episodeNotificationsUnavailable": "Avisos temporalmente no disponibles.",
+    "episodeNotificationsDenied": "Permite al bot ANIKYRA enviarte mensajes.",
+    "episodeNotificationsSaveError": "No se pudo guardar el ajuste.",
+    "episodeNotificationsRetry": "Reintentar"
+  }
+};
+
 const introTranslations: Record<AppLanguage, Record<string,string>> = {
   ru:{"autoSkipIntro":"Автопропуск опенинга","autoSkipIntroHint":"Пропускать заставку автоматически, если для серии указано время опенинга.","skipIntro":"Пропустить опенинг","introStart":"Начало опенинга (сек.)","introEnd":"Конец опенинга (сек.)","introHint":"Необязательно. Оставьте оба поля пустыми, если опенинга нет.","introError":"Укажите начало и конец опенинга в секундах: конец должен быть позже начала и раньше конца видео."},
   ky:{"autoSkipIntro":"Опенингди автоматтык өткөрүү","autoSkipIntroHint":"Эпизоддун опенинг убактысы көрсөтүлсө, аны автоматтык өткөрүп жиберүү.","skipIntro":"Опенингди өткөрүп жиберүү","introStart":"Опенингдин башы (сек.)","introEnd":"Опенингдин аягы (сек.)","introHint":"Милдеттүү эмес. Опенинг жок болсо, талааларды бош калтырыңыз.","introError":"Опенингдин башын жана аягын туура көрсөтүңүз."},
@@ -1421,7 +1469,7 @@ export default function App() {
     if (value.trim().toLowerCase() === 'all') return t('allGenres');
     return splitAnimeGenres(value).map(tag => animeTagLabels[tag]?.[appLanguage] || tag).join(' · ');
   };
-  const t = (key: string) => introTranslations[appLanguage][key] || seasonTranslations[appLanguage][key] || translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || adminUiTranslations[appLanguage][key] || adminDetailTranslations[appLanguage][key] || adminAdsExtraTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || adminUiTranslations.en[key] || adminDetailTranslations.en[key] || adminAdsExtraTranslations.en[key] || episodeTranslations.en[key] || key;
+  const t = (key: string) => notificationTranslations[appLanguage][key] || introTranslations[appLanguage][key] || seasonTranslations[appLanguage][key] || translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || adminUiTranslations[appLanguage][key] || adminDetailTranslations[appLanguage][key] || adminAdsExtraTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || adminUiTranslations.en[key] || adminDetailTranslations.en[key] || adminAdsExtraTranslations.en[key] || episodeTranslations.en[key] || key;
   const changeAppLanguage = (language: AppLanguage) => {
     setAppLanguage(language);
     window.localStorage.setItem('minidrama-language', language);
@@ -1504,6 +1552,10 @@ export default function App() {
 
   const [authStatus, setAuthStatus] =
     useState<AuthStatus>('checking');
+  const [notificationPreference, setNotificationPreference] = useState<{available:boolean;enabled:boolean} | null>(null);
+  const [notificationBusy, setNotificationBusy] = useState(false);
+  const [notificationError, setNotificationError] = useState('');
+  const [notificationRetry, setNotificationRetry] = useState(0);
 
   // ADMIN ACCESS
 
@@ -1715,6 +1767,35 @@ export default function App() {
     }
 
     return result;
+  };
+
+  // A verified Telegram session is the sole identity for the stored preference.
+  const changeEpisodeNotifications = async (enabled: boolean) => {
+    if (authStatus !== 'verified' || !notificationPreference?.available || notificationBusy) return;
+    setNotificationBusy(true);
+    setNotificationError('');
+    try {
+      if (enabled) {
+        const tg = window.Telegram?.WebApp;
+        const alreadyAllowed = tg?.initDataUnsafe?.user?.allows_write_to_pm === true;
+        if (!alreadyAllowed) {
+          if (typeof tg?.requestWriteAccess !== 'function' || (typeof tg.isVersionAtLeast === 'function' && !tg.isVersionAtLeast('6.9'))) {
+            setNotificationError('episodeNotificationsDenied');
+            return;
+          }
+          const allowed = await new Promise<boolean>(resolve => {
+            tg.requestWriteAccess((accepted: boolean) => resolve(accepted === true));
+          });
+          if (!allowed) { setNotificationError('episodeNotificationsDenied'); return; }
+        }
+      }
+      const result = await apiRequest('/notifications/preferences', {
+        method:'PUT', body:JSON.stringify({enabled, language:appLanguage})
+      });
+      if (result.enabled !== enabled || result.available !== true) throw new Error('Notification preference unavailable');
+      setNotificationPreference({available:true,enabled});
+    } catch { setNotificationError('episodeNotificationsSaveError'); }
+    finally { setNotificationBusy(false); }
   };
 
   const loadPartnerInvitations = async () => {
@@ -2719,6 +2800,22 @@ export default function App() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (authStatus !== 'verified' || tab !== 'Profile') return;
+    let active = true;
+    setNotificationPreference(null);
+    setNotificationError('');
+    apiRequest('/notifications/preferences').then(result => {
+      if (active) setNotificationPreference({available:result.available === true,enabled:result.enabled === true});
+    }).catch(() => {
+      if (active) {
+        setNotificationPreference({available:false,enabled:false});
+        setNotificationError('episodeNotificationsUnavailable');
+      }
+    });
+    return () => { active = false; };
+  }, [authStatus, tab, notificationRetry]);
 
   useEffect(() => {
     if (authStatus !== 'verified') {
@@ -5718,6 +5815,26 @@ export default function App() {
               </span>
               <span className="ak-auto-intro-track" aria-hidden="true"><span /></span>
             </button>
+          </section>
+
+          <section className="profile-playback-settings ak-notification-settings">
+            <button type="button" role="switch" aria-checked={notificationPreference?.enabled === true}
+              aria-label={t('episodeNotifications')} aria-describedby="ak-notification-hint"
+              className="ak-auto-intro-toggle" disabled={authStatus !== 'verified' || !notificationPreference?.available || notificationBusy}
+              onClick={() => void changeEpisodeNotifications(!notificationPreference?.enabled)}>
+              <span className="ak-auto-intro-copy">
+                <b>{t('episodeNotifications')}</b>
+                <small id="ak-notification-hint">{authStatus !== 'verified' ? t('episodeNotificationsGuest') : t('episodeNotificationsHint')}</small>
+              </span>
+              <span className="ak-auto-intro-track" aria-hidden="true"><span /></span>
+            </button>
+            {authStatus === 'verified' && (notificationError || notificationPreference?.available === false) && (
+              <div className="ak-notification-status" role="status">
+                <small>{t(notificationError || 'episodeNotificationsUnavailable')}</small>
+                {notificationPreference?.available === false && <button type="button" onClick={() => setNotificationRetry(v => v + 1)}>{t('episodeNotificationsRetry')}</button>}
+              </div>
+            )}
+            {authStatus === 'verified' && (!notificationPreference || notificationBusy) && <small className="ak-notification-status" role="status">{t('verifying')}</small>}
           </section>
 
           <div className="admin-card profile-country-card">

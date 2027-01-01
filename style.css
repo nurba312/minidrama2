@@ -2262,3 +2262,8 @@ header {
 .ak-auto-intro-toggle[aria-checked="true"] .ak-auto-intro-track > span { transform:translateX(18px); }
 .ak-auto-intro-toggle:focus-visible { outline:2px solid #d8c4ff; outline-offset:2px; }
 @media (prefers-reduced-motion: reduce) { .ak-auto-intro-track, .ak-auto-intro-track > span { transition:none; } }
+
+.ak-notification-settings { margin-top:-8px; }
+.ak-auto-intro-toggle:disabled { opacity:.65; cursor:default; }
+.ak-notification-status { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#aaa4b3; font-size:12px; text-align:left; padding:8px 4px 0; }
+.ak-notification-status button { color:#c8b0ff; background:transparent; text-decoration:underline; padding:6px; flex:none; }
