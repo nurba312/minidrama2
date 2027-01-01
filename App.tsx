@@ -3731,6 +3731,7 @@ export default function App() {
   // OPEN SERIES
 
   const open = async (s: Series, episodeNumber = 1) => {
+    setLanguageMenuOpen(false);
     completedEpisodeForAd.current = false;
     setPlayerReady(false);
     setPlaybackError(false);
@@ -3843,6 +3844,7 @@ export default function App() {
   // CLOSE SERIES
 
   const closeSeries = () => {
+    setLanguageMenuOpen(false);
     if (selected && videoRef.current) {
       void saveWatchHistory(
         selected.id,
@@ -5253,6 +5255,26 @@ export default function App() {
     );
   };
 
+  const renderLanguagePicker = () => (
+    <div className="language-picker">
+      <button className="icon-btn language-trigger" aria-label={t('language')} aria-expanded={languageMenuOpen} onClick={() => setLanguageMenuOpen(value => !value)}>
+        <Globe2 size={19} />
+        <span>{appLanguage.toUpperCase()}</span>
+      </button>
+      {languageMenuOpen && (
+        <div className="language-menu">
+          <span className="language-menu-title">{t('language')}</span>
+          {supportedLanguages.map(language => (
+            <button key={language.code} className={appLanguage === language.code ? 'language-option active' : 'language-option'} onClick={() => changeAppLanguage(language.code)}>
+              <span>{language.nativeName}</span>
+              {appLanguage === language.code && <span aria-hidden="true">✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="app">
       <header>
@@ -5264,23 +5286,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="language-picker">
-          <button className="icon-btn language-trigger" aria-label={t('language')} aria-expanded={languageMenuOpen} onClick={() => setLanguageMenuOpen(value => !value)}>
-            <Globe2 size={19} />
-            <span>{appLanguage.toUpperCase()}</span>
-          </button>
-          {languageMenuOpen && (
-            <div className="language-menu">
-              <span className="language-menu-title">{t('language')}</span>
-              {supportedLanguages.map(language => (
-                <button key={language.code} className={appLanguage === language.code ? 'language-option active' : 'language-option'} onClick={() => changeAppLanguage(language.code)}>
-                  <span>{language.nativeName}</span>
-                  {appLanguage === language.code && <span aria-hidden="true">✓</span>}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        {!selected && renderLanguagePicker()}
       </header>
 
       {tab === 'Admin' ? (
@@ -6070,7 +6076,10 @@ export default function App() {
       {selected && (
         <div className="modal ak-series-modal" onClick={closeSeries}>
           <div key={selected.id} className="sheet ak-series-sheet" role="dialog" aria-modal="true" aria-label={selected.title} onClick={event => event.stopPropagation()}>
-            <button className="close" onClick={closeSeries} aria-label={cardCopy.close}><X /></button>
+            <div className="ak-series-toolbar">
+              {renderLanguagePicker()}
+              <button className="close" onClick={closeSeries} aria-label={cardCopy.close}><X /></button>
+            </div>
             <section className="ak-series-hero">
               {selected.poster && <img className="ak-series-backdrop" src={selected.poster} alt="" aria-hidden="true" />}
               <div className="ak-series-hero-content">

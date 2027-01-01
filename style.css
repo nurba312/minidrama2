@@ -2184,6 +2184,7 @@ header {
 
 /* Series details use the entire available Telegram WebView, not a bottom sheet. */
 .modal.ak-series-modal {
+  z-index:30;
   display:block;
   padding:0;
   inset:0;
@@ -2203,8 +2204,27 @@ header {
   overscroll-behavior-y:contain;
   -webkit-overflow-scrolling:touch;
 }
-.ak-series-modal .ak-series-sheet .close {
+.ak-series-toolbar {
+  position:sticky;
   top:max(12px, env(safe-area-inset-top, 0px));
+  z-index:20;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  width:max-content;
+  min-height:44px;
+  margin:12px 14px -56px auto;
+}
+.ak-series-modal .ak-series-toolbar .close {
+  position:static;
+  margin:0;
+  flex-shrink:0;
+}
+.ak-series-toolbar .language-trigger {
+  min-height:44px;
+  background:rgba(17,17,17,.88);
+  backdrop-filter:blur(10px);
 }
 .ak-series-modal .ak-series-sheet .detail-body {
   padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px));
