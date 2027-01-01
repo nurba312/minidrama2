@@ -16,7 +16,7 @@ from supabase import create_client, Client
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("minidrama")
 app = FastAPI(
-    title="MiniDrama API",
+    title="ANIKYRA API",
     version="0.7.0"
 )
 # CONFIGURATION
@@ -297,17 +297,6 @@ def record_adsgram_impression(
             return {"ok": True, "status": "ads_disabled"}
 
         now = datetime.now(timezone.utc).isoformat()
-        premium_result = (
-            db.table("user_subscriptions")
-            .select("id")
-            .eq("telegram_user_id", user_id)
-            .eq("status", "active")
-            .gt("expires_at", now)
-            .limit(1)
-            .execute()
-        )
-        if premium_result.data:
-            return {"ok": True, "status": "premium_bypass"}
 
         episode_result = (
             db.table("episodes")
@@ -489,6 +478,35 @@ def require_partner_owner(db: Client, partner_id: str, telegram_user_id: str):
     if role != "owner":
         raise HTTPException(status_code=403, detail="Only the partner owner can manage team members")
     return role
+
+
+@app.get("/partner/{partner_id}/audit-log")
+def partner_get_audit_log(
+    partner_id: UUID,
+    user: dict = Depends(get_telegram_user)
+):
+    partner_uuid = str(partner_id)
+    db = get_supabase()
+    try:
+        require_partner_owner(db, partner_uuid, str(user["id"]))
+        result = (
+            db.table("admin_audit_logs")
+            .select("id, actor_telegram_id, target_telegram_id, action, details, created_at")
+            .contains("details", {"partner_id": partner_uuid})
+            .order("created_at", desc=True)
+            .limit(100)
+            .execute()
+        )
+        return {
+            "ok": True,
+            "partner_id": partner_uuid,
+            "events": result.data or []
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Partner audit log loading failed")
+        raise HTTPException(status_code=500, detail="Unable to load partner activity")
 
 
 @app.get("/partner/{partner_id}/members")
@@ -1577,6 +1595,8 @@ def validate_series_values(values: dict):
         value = values.get(field)
         if isinstance(value, str):
             values[field] = value.strip()
+    if "is_premium" in values:
+        values["is_premium"] = False
     return values
 # PARTNER FINANCIAL WORKFLOW
 class PartnerPayoutRequest(BaseModel):
@@ -1627,56 +1647,7 @@ def admin_update_platform_revenue_rules(
     payload: PlatformRevenueRuleRequest,
     owner: dict = Depends(get_owner_user)
 ):
-    share = float(payload.premium_share_percent)
-    if not 0 <= share <= 100:
-        raise HTTPException(status_code=422, detail="Premium partner share must be between 0 and 100")
-    db = get_supabase()
-    now = datetime.now(timezone.utc).isoformat()
-    try:
-        active = (
-            db.table("partner_revenue_rules")
-            .select("id")
-            .eq("scope", "platform")
-            .eq("revenue_type", "premium")
-            .eq("is_active", True)
-            .execute()
-        )
-        active_ids = [
-            row["id"] for row in (active.data or [])
-            if row.get("id") is not None
-        ]
-        if active_ids:
-            db.table("partner_revenue_rules").update({
-                "is_active": False,
-                "effective_to": now
-            }).in_("id", active_ids).execute()
-
-        inserted = db.table("partner_revenue_rules").insert({
-            "revenue_type": "premium",
-            "scope": "platform",
-            "partner_id": None,
-            "share_percent": share,
-            "effective_from": now,
-            "is_active": True,
-            "created_by": owner["id"]
-        }).execute()
-        if not inserted.data:
-            raise HTTPException(status_code=500, detail="Platform Premium share was not saved")
-        partner_audit(db, owner["id"], "platform_premium_share_updated", {
-            "premium_partner_share_percent": share,
-            "platform_share_percent": 100 - share
-        })
-        return {
-            "ok": True,
-            "rule": inserted.data[0],
-            "platform_share_percent": 100 - share,
-            "partner_share_percent": share
-        }
-    except HTTPException:
-        raise
-    except Exception:
-        logger.exception("Platform revenue rules update failed")
-        raise HTTPException(status_code=500, detail="Unable to update platform revenue rules")
+    raise HTTPException(status_code=410, detail="Paid subscriptions are discontinued")
 
 
 
@@ -1924,10 +1895,9 @@ def admin_set_partner_revenue_rules(
     payload: PartnerRevenueRuleRequest,
     owner: dict = Depends(get_owner_user)
 ):
-    provided = {
-        "advertising": payload.advertising_share_percent,
-        "premium": payload.premium_share_percent
-    }
+    if payload.premium_share_percent is not None:
+        raise HTTPException(status_code=410, detail="Paid subscriptions are discontinued")
+    provided = {"advertising": payload.advertising_share_percent}
     if all(value is None for value in provided.values()):
         raise HTTPException(status_code=400, detail="Provide at least one revenue share percentage")
     for value in provided.values():
@@ -2493,117 +2463,6 @@ def partner_audit(db: Client, telegram_user_id: str, action: str, details: dict)
         logger.exception("Partner content audit logging failed")
 
 
-@app.post("/partner/series")
-def create_partner_series(
-    partner_id: UUID,
-    request: SeriesCreateRequest,
-    user: dict = Depends(get_telegram_user)
-):
-    db = get_supabase()
-    telegram_user_id = str(user["id"])
-    try:
-        role = get_active_partner_context(db, partner_id, telegram_user_id)
-        require_partner_content_role(role)
-        values = validate_series_values(request.dict(exclude_unset=True))
-        if not values.get("title"):
-            raise HTTPException(status_code=400, detail="Series title is required")
-        # Partner submissions start as drafts; publication remains under platform moderation.
-        values["status"] = "draft"
-        values["partner_id"] = str(partner_id)
-        result = db.table("series").insert(values).execute()
-        if not result.data:
-            raise HTTPException(status_code=500, detail="Series was not created")
-        created = result.data[0]
-        partner_audit(db, telegram_user_id, "partner_series_created", {
-            "partner_id": str(partner_id),
-            "series_id": created.get("id"),
-            "title": created.get("title")
-        })
-        return {"ok": True, "series": created}
-    except HTTPException:
-        raise
-    except Exception:
-        logger.exception("Partner series creation failed")
-        raise HTTPException(status_code=500, detail="Unable to create partner series")
-
-
-@app.put("/partner/series/{series_id}")
-def update_partner_series(
-    series_id: UUID,
-    partner_id: UUID,
-    request: SeriesUpdateRequest,
-    user: dict = Depends(get_telegram_user)
-):
-    db = get_supabase()
-    telegram_user_id = str(user["id"])
-    try:
-        role = get_active_partner_context(db, partner_id, telegram_user_id)
-        require_partner_content_role(role)
-        values = validate_series_values(request.dict(exclude_unset=True))
-        # Partners cannot assign ownership or publish content by changing status.
-        values.pop("status", None)
-        if not values:
-            raise HTTPException(status_code=400, detail="No editable changes provided")
-        result = (
-            db.table("series")
-            .update(values)
-            .eq("id", str(series_id))
-            .eq("partner_id", str(partner_id))
-            .execute()
-        )
-        if not result.data:
-            raise HTTPException(status_code=404, detail="Partner series not found")
-        updated = result.data[0]
-        partner_audit(db, telegram_user_id, "partner_series_updated", {
-            "partner_id": str(partner_id),
-            "series_id": str(series_id),
-            "fields": list(values.keys())
-        })
-        return {"ok": True, "series": updated}
-    except HTTPException:
-        raise
-    except Exception:
-        logger.exception("Partner series update failed")
-        raise HTTPException(status_code=500, detail="Unable to update partner series")
-
-
-@app.delete("/partner/series/{series_id}")
-def delete_partner_series(
-    series_id: UUID,
-    partner_id: UUID,
-    user: dict = Depends(get_telegram_user)
-):
-    db = get_supabase()
-    telegram_user_id = str(user["id"])
-    try:
-        role = get_active_partner_context(db, partner_id, telegram_user_id)
-        require_partner_content_role(role, allow_delete=True)
-        existing = (
-            db.table("series")
-            .select("id, title")
-            .eq("id", str(series_id))
-            .eq("partner_id", str(partner_id))
-            .limit(1)
-            .execute()
-        )
-        if not existing.data:
-            raise HTTPException(status_code=404, detail="Partner series not found")
-        db.table("series").delete().eq(
-            "id", str(series_id)
-        ).eq("partner_id", str(partner_id)).execute()
-        partner_audit(db, telegram_user_id, "partner_series_deleted", {
-            "partner_id": str(partner_id),
-            "series_id": str(series_id),
-            "title": existing.data[0].get("title")
-        })
-        return {"ok": True, "message": "Partner series deleted"}
-    except HTTPException:
-        raise
-    except Exception:
-        logger.exception("Partner series deletion failed")
-        raise HTTPException(status_code=500, detail="Unable to delete partner series")
-
-
 # OWNER PLATFORM STATISTICS
 
 @app.get("/admin/statistics")
@@ -2789,7 +2648,7 @@ def admin_statistics(
 
 class MaintenanceSettingsRequest(BaseModel):
     enabled: bool
-    message: str = "MiniDrama временно на техобслуживании."
+    message: str = "ANIKYRA временно на техобслуживании."
     starts_at: str | None = None
     ends_at: str | None = None
 
@@ -2805,7 +2664,7 @@ def get_maintenance_settings(db):
     row = result.data[0] if result.data else {}
     return {
         "enabled": bool(row.get("maintenance_enabled", False)),
-        "message": row.get("maintenance_message") or "MiniDrama временно на техобслуживании.",
+        "message": row.get("maintenance_message") or "ANIKYRA временно на техобслуживании.",
         "starts_at": row.get("maintenance_start"),
         "ends_at": row.get("maintenance_end"),
         "updated_at": row.get("updated_at")
@@ -2857,7 +2716,7 @@ def admin_update_maintenance(
         db.table("platform_settings").upsert({
             "id": 1,
             "maintenance_enabled": payload.enabled,
-            "maintenance_message": payload.message.strip() or "MiniDrama временно на техобслуживании.",
+            "maintenance_message": payload.message.strip() or "ANIKYRA временно на техобслуживании.",
             "maintenance_start": payload.starts_at,
             "maintenance_end": payload.ends_at,
             "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -3846,75 +3705,7 @@ def start_partner_watch_session(
     request: Request,
     user: dict = Depends(get_telegram_user)
 ):
-    db = get_supabase()
-    user_id = str(user["id"])
-    try:
-        series_result = (
-            db.table("series")
-            .select("id, partner_id")
-            .eq("id", str(payload.series_id))
-            .limit(1)
-            .execute()
-        )
-        if not series_result.data or not series_result.data[0].get("partner_id"):
-            return {"ok": True, "tracked": False, "reason": "not_partner_content"}
-
-        series = series_result.data[0]
-        episode_result = (
-            db.table("episodes")
-            .select("id, duration_seconds")
-            .eq("series_id", str(payload.series_id))
-            .eq("episode_number", payload.episode_number)
-            .limit(1)
-            .execute()
-        )
-        if not episode_result.data:
-            raise HTTPException(status_code=404, detail="Episode not found")
-
-        now = datetime.now(timezone.utc).isoformat()
-        subscription_result = (
-            db.table("user_subscriptions")
-            .select("id")
-            .eq("telegram_user_id", user_id)
-            .eq("status", "active")
-            .lte("started_at", now)
-            .gt("expires_at", now)
-            .order("expires_at", desc=True)
-            .limit(1)
-            .execute()
-        )
-        if not subscription_result.data:
-            return {"ok": True, "tracked": False, "reason": "premium_required"}
-
-        country_code = (request.headers.get("x-vercel-ip-country") or "").strip().upper()
-        if len(country_code) != 2 or not country_code.isalpha() or country_code == "XX":
-            country_code = None
-
-        created = db.table("partner_watch_sessions").insert({
-            "partner_id": series["partner_id"],
-            "series_id": str(payload.series_id),
-            "episode_id": episode_result.data[0]["id"],
-            "telegram_user_id": user_id,
-            "is_premium_viewer": True,
-            "country_code": country_code,
-            "started_at": now,
-            "last_heartbeat_at": now,
-            "last_playback_position": 0,
-            "is_playing": False
-        }).execute()
-        if not created.data:
-            raise HTTPException(status_code=500, detail="Unable to create watch session")
-        return {
-            "ok": True,
-            "tracked": True,
-            "session_id": created.data[0]["id"],
-            "minimum_qualified_seconds": 60
-        }
-    except HTTPException:
-        raise
-    except Exception:
-        logger.exception("Partner watch session start failed")
-        raise HTTPException(status_code=500, detail="Unable to start partner watch session")
+    return {"ok": True, "tracked": False, "reason": "paid_subscriptions_discontinued"}
 
 
 @app.post("/partner-watch-sessions/heartbeat")
@@ -3922,28 +3713,7 @@ def partner_watch_session_heartbeat(
     payload: PartnerWatchHeartbeatRequest,
     user: dict = Depends(get_telegram_user)
 ):
-    if payload.playback_position < 0 or payload.playback_position > 86400:
-        raise HTTPException(status_code=422, detail="Invalid playback position")
-    db = get_supabase()
-    try:
-        result = db.rpc("record_partner_watch_heartbeat", {
-            "p_session_id": str(payload.session_id),
-            "p_telegram_user_id": str(user["id"]),
-            "p_position": payload.playback_position,
-            "p_is_playing": payload.is_playing
-        }).execute()
-        data = result.data
-        if isinstance(data, list) and data:
-            data = data[0]
-        return data or {"ok": True}
-    except Exception as error:
-        message = str(error).lower()
-        if "watch session not found" in message:
-            raise HTTPException(status_code=404, detail="Watch session not found")
-        if "invalid playback position" in message:
-            raise HTTPException(status_code=422, detail="Invalid playback position")
-        logger.exception("Partner watch heartbeat failed")
-        raise HTTPException(status_code=500, detail="Unable to record partner watch progress")
+    return {"ok": True, "tracked": False, "reason": "paid_subscriptions_discontinued"}
 
 
 
@@ -4151,7 +3921,7 @@ def admin_get_regional_pricing(admin: dict = Depends(get_admin_user)):
     db = get_supabase()
     try:
         groups = db.table("regional_groups").select("*").order("sort_order").execute().data or []
-        prices = db.table("regional_premium_prices").select("*").execute().data or []
+        prices = []
         countries = db.table("region_country_map").select("*").order("country_name").execute().data or []
         ad_rates = db.table("regional_ad_rates").select("*").execute().data or []
         country_ad_rates = db.table("country_ad_rates").select("*").execute().data or []
@@ -4245,21 +4015,7 @@ def admin_update_regional_ad_rate(payload: RegionalAdRateUpdate, admin: dict = D
 def admin_update_regional_premium_prices(payload: RegionalPremiumPriceUpdate, admin: dict = Depends(get_admin_user)):
     if admin["role"] != "owner":
         raise HTTPException(status_code=403, detail="Owner access required")
-    if any(value < 0 or value > 100000000 for value in [payload.month_1, payload.month_3, payload.year_1]):
-        raise HTTPException(status_code=422, detail="Premium prices are outside the allowed range")
-    db = get_supabase()
-    try:
-        rows = [
-            {"region_code": payload.region_code, "plan_code": code, "amount_stars": amount,
-             "updated_at": datetime.now(timezone.utc).isoformat(), "updated_by": admin["id"]}
-            for code, amount in (("month_1", payload.month_1), ("month_3", payload.month_3), ("year_1", payload.year_1))
-        ]
-        db.table("regional_premium_prices").upsert(rows, on_conflict="region_code,plan_code").execute()
-        return {"ok": True, "region_code": payload.region_code,
-                "prices": {"month_1": payload.month_1, "month_3": payload.month_3, "year_1": payload.year_1}}
-    except Exception:
-        logger.exception("Regional Premium price update failed")
-        raise HTTPException(status_code=500, detail="Unable to save regional Premium prices")
+    raise HTTPException(status_code=410, detail="Paid subscriptions are discontinued")
 
 
 
@@ -4269,49 +4025,22 @@ def admin_update_regional_premium_prices(payload: RegionalPremiumPriceUpdate, ad
 
 @app.get("/premium/me")
 def premium_me(request: Request, user: dict = Depends(get_telegram_user)):
-    """Return the authenticated user's current Premium entitlement."""
+    """Backward-compatible response for old clients; no paid subscriptions."""
     db = get_supabase()
-    user_id = str(user["id"])
-    now = datetime.now(timezone.utc).isoformat()
-
     try:
-        result = (
-            db.table("user_subscriptions")
-            .select("id,plan_code,status,started_at,expires_at")
-            .eq("telegram_user_id", user_id)
-            .eq("status", "active")
-            .gt("expires_at", now)
-            .order("expires_at", desc=True)
-            .limit(1)
-            .execute()
-        )
-        subscription = result.data[0] if result.data else None
-        region = get_user_region(db, user_id, request)
-        price_result = (
-            db.table("regional_premium_prices")
-            .select("plan_code,amount_stars")
-            .eq("region_code", region["region_code"])
-            .execute()
-        )
-        prices = {
-            item["plan_code"]: int(item["amount_stars"])
-            for item in (price_result.data or [])
-        }
+        region = get_user_region(db, str(user["id"]), request)
         group_result = db.table("regional_groups").select("name").eq("region_code", region["region_code"]).limit(1).execute()
         region_name = group_result.data[0]["name"] if group_result.data else "Other countries"
         return {
             "ok": True,
-            "is_premium": subscription is not None,
-            "subscription": subscription,
-            "prices": prices,
+            "is_premium": False,
+            "subscription": None,
+            "prices": {"month_1": 0, "month_3": 0, "year_1": 0},
             "region": {"country_code": region.get("country_code"), "region_code": region["region_code"], "name": region_name}
         }
     except Exception:
-        logger.exception("Premium status lookup failed")
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to load Premium status"
-        )
+        logger.exception("Region lookup failed")
+        raise HTTPException(status_code=500, detail="Unable to load region")
 
 
 
@@ -4354,79 +4083,7 @@ def create_premium_invoice(
     request: Request,
     user: dict = Depends(get_telegram_user)
 ):
-    plan_code = payload.plan_code
-    if plan_code not in PREMIUM_PLAN_CODES:
-        raise HTTPException(status_code=422, detail="Unsupported Premium plan")
-
-    db = get_supabase()
-    user_id = str(user["id"])
-    try:
-        region = get_user_region(db, user_id, request)
-        price_result = (
-            db.table("regional_premium_prices")
-            .select("amount_stars")
-            .eq("region_code", region["region_code"])
-            .eq("plan_code", plan_code)
-            .limit(1)
-            .execute()
-        )
-        amount = int(price_result.data[0]["amount_stars"]) if price_result.data else 0
-        if amount <= 0 and region["region_code"] != DEFAULT_REGION_CODE:
-            fallback = (
-                db.table("regional_premium_prices")
-                .select("amount_stars")
-                .eq("region_code", DEFAULT_REGION_CODE)
-                .eq("plan_code", plan_code)
-                .limit(1)
-                .execute()
-            )
-            amount = int(fallback.data[0]["amount_stars"]) if fallback.data else 0
-    except Exception:
-        logger.exception("Premium plan price lookup failed")
-        raise HTTPException(status_code=503, detail="Premium pricing is unavailable")
-    if amount <= 0:
-        raise HTTPException(status_code=503, detail="This Premium plan is not available yet")
-    try:
-        pending = db.table("user_subscriptions").insert({
-            "telegram_user_id": user_id,
-            "plan_code": plan_code,
-            "status": "pending",
-            "payment_provider": "telegram_stars",
-            "total_amount": amount,
-            "currency": "XTR",
-            "country_code": region.get("country_code"),
-            "region_code": region["region_code"]
-        }).execute()
-        if not pending.data:
-            raise RuntimeError("Pending subscription was not created")
-        subscription_id = pending.data[0]["id"]
-        invoice_payload = f"mdp:{subscription_id}:{user_id}:{plan_code}"
-        titles = {
-            "month_1": ("MiniDrama Premium", "Premium access for 1 month"),
-            "month_3": ("MiniDrama Premium", "Premium access for 3 months"),
-            "year_1": ("MiniDrama Premium", "Premium access for 12 months")
-        }
-        title, description = titles[plan_code]
-        invoice_link = telegram_bot_api("createInvoiceLink", {
-            "title": title,
-            "description": description,
-            "payload": invoice_payload,
-            "provider_token": "",
-            "currency": "XTR",
-            "prices": [{"label": title, "amount": amount}]
-        })
-        return {
-            "ok": True,
-            "subscription_id": subscription_id,
-            "invoice_url": invoice_link,
-            "amount": amount,
-            "currency": "XTR"
-        }
-    except HTTPException:
-        raise
-    except Exception:
-        logger.exception("Premium invoice creation failed")
-        raise HTTPException(status_code=500, detail="Unable to create Premium invoice")
+    raise HTTPException(status_code=410, detail="ANIKYRA is free. Paid subscriptions are discontinued.")
 
 
 
@@ -4440,44 +4097,44 @@ MINIDRAMA_WEBAPP_URL = os.getenv(
 
 BOT_TEXTS = {
     "ru": {
-        "welcome": "Добро пожаловать в MiniDrama! 🎬\n\nСмотри короткие сериалы, открывай новые истории и продолжай просмотр в любое время.",
-        "open": "🎬 Открыть MiniDrama",
+        "welcome": "Добро пожаловать в ANIKYRA! 🎬\n\nСмотри короткие сериалы, открывай новые истории и продолжай просмотр в любое время.",
+        "open": "🎬 Открыть ANIKYRA",
         "language": "🌐 Язык",
         "help_button": "❔ Помощь",
-        "help": "MiniDrama — платформа коротких сериалов.\n\nОткрой приложение, чтобы смотреть сериалы и управлять своим профилем.",
-        "choose_language": "Выбери язык MiniDrama:"
+        "help": "ANIKYRA — платформа коротких сериалов.\n\nОткрой приложение, чтобы смотреть сериалы и управлять своим профилем.",
+        "choose_language": "Выбери язык ANIKYRA:"
     },
     "ky": {
-        "welcome": "MiniDrama'га кош келиңиз! 🎬\n\nКыска сериалдарды көрүп, жаңы окуяларды ачыңыз.",
-        "open": "🎬 MiniDrama ачуу",
+        "welcome": "ANIKYRA'га кош келиңиз! 🎬\n\nКыска сериалдарды көрүп, жаңы окуяларды ачыңыз.",
+        "open": "🎬 ANIKYRA ачуу",
         "language": "🌐 Тил",
         "help_button": "❔ Жардам",
-        "help": "MiniDrama — кыска сериалдар платформасы.\n\nСериалдарды көрүү жана профилди башкаруу үчүн колдонмону ачыңыз.",
-        "choose_language": "MiniDrama тилин тандаңыз:"
+        "help": "ANIKYRA — кыска сериалдар платформасы.\n\nСериалдарды көрүү жана профилди башкаруу үчүн колдонмону ачыңыз.",
+        "choose_language": "ANIKYRA тилин тандаңыз:"
     },
     "en": {
-        "welcome": "Welcome to MiniDrama! 🎬\n\nWatch short series, discover new stories and continue watching anytime.",
-        "open": "🎬 Open MiniDrama",
+        "welcome": "Welcome to ANIKYRA! 🎬\n\nWatch short series, discover new stories and continue watching anytime.",
+        "open": "🎬 Open ANIKYRA",
         "language": "🌐 Language",
         "help_button": "❔ Help",
-        "help": "MiniDrama is a short-series platform.\n\nOpen the app to watch series and manage your profile.",
-        "choose_language": "Choose your MiniDrama language:"
+        "help": "ANIKYRA is a short-series platform.\n\nOpen the app to watch series and manage your profile.",
+        "choose_language": "Choose your ANIKYRA language:"
     },
     "fr": {
-        "welcome": "Bienvenue sur MiniDrama ! 🎬\n\nRegardez des mini-séries et découvrez de nouvelles histoires.",
-        "open": "🎬 Ouvrir MiniDrama",
+        "welcome": "Bienvenue sur ANIKYRA ! 🎬\n\nRegardez des mini-séries et découvrez de nouvelles histoires.",
+        "open": "🎬 Ouvrir ANIKYRA",
         "language": "🌐 Langue",
         "help_button": "❔ Aide",
-        "help": "MiniDrama est une plateforme de mini-séries.\n\nOuvrez l’application pour regarder des séries et gérer votre profil.",
-        "choose_language": "Choisissez la langue de MiniDrama :"
+        "help": "ANIKYRA est une plateforme de mini-séries.\n\nOuvrez l’application pour regarder des séries et gérer votre profil.",
+        "choose_language": "Choisissez la langue de ANIKYRA :"
     },
     "es": {
-        "welcome": "¡Bienvenido a MiniDrama! 🎬\n\nMira miniseries, descubre nuevas historias y continúa viendo cuando quieras.",
-        "open": "🎬 Abrir MiniDrama",
+        "welcome": "¡Bienvenido a ANIKYRA! 🎬\n\nMira miniseries, descubre nuevas historias y continúa viendo cuando quieras.",
+        "open": "🎬 Abrir ANIKYRA",
         "language": "🌐 Idioma",
         "help_button": "❔ Ayuda",
-        "help": "MiniDrama es una plataforma de miniseries.\n\nAbre la aplicación para ver series y administrar tu perfil.",
-        "choose_language": "Elige el idioma de MiniDrama:"
+        "help": "ANIKYRA es una plataforma de miniseries.\n\nAbre la aplicación para ver series y administrar tu perfil.",
+        "choose_language": "Elige el idioma de ANIKYRA:"
     }
 }
 
@@ -4608,7 +4265,7 @@ def configure_telegram_webhook(owner: dict = Depends(get_owner_user)):
         raise HTTPException(status_code=502, detail="Telegram webhook setup failed")
 
     commands = [
-        {"command": "start", "description": "Открыть MiniDrama"},
+        {"command": "start", "description": "Открыть ANIKYRA"},
         {"command": "menu", "description": "Главное меню"},
         {"command": "help", "description": "Помощь"},
         {"command": "language", "description": "Выбрать язык"}
@@ -4617,7 +4274,7 @@ def configure_telegram_webhook(owner: dict = Depends(get_owner_user)):
     menu_result = telegram_api("setChatMenuButton", {
         "menu_button": {
             "type": "web_app",
-            "text": "Открыть MiniDrama",
+            "text": "Открыть ANIKYRA",
             "web_app": {"url": MINIDRAMA_WEBAPP_URL}
         }
     })
@@ -4646,39 +4303,11 @@ def telegram_bot_webhook(
     # Telegram Stars payment callbacks share this webhook with bot commands.
     if "pre_checkout_query" in update:
         query = update["pre_checkout_query"]
-        ok = False
-        error_message = "This Premium invoice is invalid or has expired."
-        try:
-            parts = str(query.get("invoice_payload", "")).split(":")
-            if len(parts) == 4 and parts[0] == "mdp":
-                subscription_id = int(parts[1])
-                telegram_user_id = str(query.get("from", {}).get("id", ""))
-                plan_code = parts[3]
-                db = get_supabase()
-                result = (
-                    db.table("user_subscriptions")
-                    .select("id,telegram_user_id,plan_code,status,total_amount,currency")
-                    .eq("id", subscription_id)
-                    .limit(1)
-                    .execute()
-                )
-                if result.data:
-                    item = result.data[0]
-                    ok = (
-                        item["telegram_user_id"] == telegram_user_id
-                        and item["telegram_user_id"] == parts[2]
-                        and item["plan_code"] == plan_code
-                        and item["status"] == "pending"
-                        and item["currency"] == query.get("currency") == "XTR"
-                        and item["total_amount"] == query.get("total_amount")
-                    )
-        except Exception:
-            logger.exception("Telegram pre-checkout validation failed")
-            ok = False
-        answer = {"pre_checkout_query_id": query["id"], "ok": ok}
-        if not ok:
-            answer["error_message"] = error_message
-        telegram_bot_api("answerPreCheckoutQuery", answer)
+        telegram_bot_api("answerPreCheckoutQuery", {
+            "pre_checkout_query_id": query["id"],
+            "ok": False,
+            "error_message": "ANIKYRA is free. Paid subscriptions are no longer available."
+        })
         return {"ok": True}
 
     payment_message = update.get("message") or update.get("edited_message") or {}
@@ -4767,7 +4396,7 @@ def telegram_bot_webhook(
         if command == "/groupid":
             send_telegram_message(
                 chat_id,
-                f"MiniDrama admin group ID: {chat_id}"
+                f"ANIKYRA admin group ID: {chat_id}"
             )
         return {"ok": True}
 
@@ -4802,7 +4431,7 @@ def telegram_bot_webhook(
     else:
         send_telegram_message(
             chat_id,
-            "Чтобы открыть меню MiniDrama, отправь /start."
+            "Чтобы открыть меню ANIKYRA, отправь /start."
         )
 
     return {"ok": True}

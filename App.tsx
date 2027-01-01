@@ -411,14 +411,14 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     adding: 'Кошулууда...', currentAdministrators: 'Учурдагы администраторлор',
     loadingAdministrators: 'Администраторлор жүктөлүүдө...', noAdministrators: 'Администраторлор табылган жок.',
     added: 'Кошулган:', unknown: 'Белгисиз', onlyOwnerAdmins: 'Администраторлорду ээси гана кошо же өчүрө алат. Ээсинин аккаунтун бул жерден өчүрүүгө болбойт.',
-    seriesManagement: 'Сериалдарды башкаруу', addManageContent: 'ANIKYRA контентин кошуу жана башкаруу',
-    editSeries: 'Сериалды түзөтүү', addSeries: 'Сериал кошуу', seriesTitle: 'Сериалдын аталышы',
+    seriesManagement: 'Анимени башкаруу', addManageContent: 'ANIKYRA контентин кошуу жана башкаруу',
+    editSeries: 'Анимени түзөтүү', addSeries: 'Аниме кошуу', seriesTitle: 'Анименин аталышы',
     description: 'Сүрөттөмө', posterLink: 'Постердин шилтемеси', episodeCount: 'Эпизоддордун саны',
     genre: 'Жанр', languageLabel: 'Тил', audioLanguage: 'Үн тили', subtitleLanguage: 'Субтитр тили',
     releaseYear: 'Чыккан жылы', rating: 'Рейтинг (0–10)', status: 'Статус', published: 'Жарыяланган',
     draft: 'Долбоор', comingSoon: 'Жакында', completed: 'Аяктаган', country: 'Өлкө',
     ageRating: 'Жаш курак рейтинги', premiumSeriesLabel: 'Премиум сериал', saving: 'Сакталууда...',
-    saveChanges: 'Өзгөртүүлөрдү сактоо', createSeries: 'Сериал түзүү', cancelEditing: 'Түзөтүүнү токтотуу',
+    saveChanges: 'Өзгөртүүлөрдү сактоо', createSeries: 'Аниме түзүү', cancelEditing: 'Түзөтүүнү токтотуу',
     existingSeries: 'Учурдагы сериалдар', loadingSeriesAdmin: 'Сериалдар жүктөлүүдө...',
     noSeriesAdmin: 'Сериалдар табылган жок.', episodesWord: 'эпизод', onlyAdminsEdit: 'Администраторлор сериалдарды түзүп жана түзөтө алышат. Сериалдарды ээси гана өчүрө алат.',
     adminRequired: 'Администратор мүмкүнчүлүгү талап кылынат', noAdminRights: 'Telegram аккаунтуңузда администратор укуктары жок.',
@@ -483,14 +483,14 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     adding: 'Добавление...', currentAdministrators: 'Текущие администраторы',
     loadingAdministrators: 'Загрузка администраторов...', noAdministrators: 'Администраторы не найдены.',
     added: 'Добавлен:', unknown: 'Неизвестно', onlyOwnerAdmins: 'Только владелец может добавлять и удалять администраторов. Аккаунт владельца нельзя удалить здесь.',
-    seriesManagement: 'Управление сериалами', addManageContent: 'Добавление и управление контентом ANIKYRA',
-    editSeries: 'Редактировать сериал', addSeries: 'Добавить сериал', seriesTitle: 'Название сериала',
+    seriesManagement: 'Управление аниме', addManageContent: 'Добавление и управление контентом ANIKYRA',
+    editSeries: 'Редактировать аниме', addSeries: 'Добавить аниме', seriesTitle: 'Название аниме',
     description: 'Описание', posterLink: 'Ссылка на постер', episodeCount: 'Количество эпизодов',
     genre: 'Жанр', languageLabel: 'Язык', audioLanguage: 'Язык озвучки', subtitleLanguage: 'Язык субтитров',
     releaseYear: 'Год выпуска', rating: 'Рейтинг (0–10)', status: 'Статус', published: 'Опубликован',
     draft: 'Черновик', comingSoon: 'Скоро', completed: 'Завершён', country: 'Страна',
     ageRating: 'Возрастной рейтинг', premiumSeriesLabel: 'Премиум-сериал', saving: 'Saving...',
-    saveChanges: 'Сохранить изменения', createSeries: 'Создать сериал', cancelEditing: 'Отменить редактирование',
+    saveChanges: 'Сохранить изменения', createSeries: 'Создать аниме', cancelEditing: 'Отменить редактирование',
     existingSeries: 'Существующие сериалы', loadingSeriesAdmin: 'Загрузка сериалов...',
     noSeriesAdmin: 'Сериалы не найдены.', episodesWord: 'эпизодов', onlyAdminsEdit: 'Администраторы могут создавать и редактировать сериалы. Удалять сериалы может только владелец.',
     adminRequired: 'Требуется доступ администратора', noAdminRights: 'У вашей учётной записи Telegram нет прав администратора.',
@@ -541,14 +541,14 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     adding: 'Adding...', currentAdministrators: 'Current administrators',
     loadingAdministrators: 'Loading administrators...', noAdministrators: 'No administrators found.',
     added: 'Added:', unknown: 'Unknown', onlyOwnerAdmins: 'Only the owner can add or remove administrators. The owner account cannot be removed here.',
-    seriesManagement: 'Series management', addManageContent: 'Add and manage ANIKYRA content',
-    editSeries: 'Edit series', addSeries: 'Add series', seriesTitle: 'Series title',
+    seriesManagement: 'Anime management', addManageContent: 'Add and manage ANIKYRA content',
+    editSeries: 'Edit anime', addSeries: 'Add anime', seriesTitle: 'Anime title',
     description: 'Description', posterLink: 'Poster URL', episodeCount: 'Number of episodes',
     genre: 'Genre', languageLabel: 'Language', audioLanguage: 'Audio language', subtitleLanguage: 'Subtitle language',
     releaseYear: 'Release year', rating: 'Rating (0–10)', status: 'Status', published: 'Published',
     draft: 'Draft', comingSoon: 'Coming soon', completed: 'Completed', country: 'Country',
     ageRating: 'Age rating', premiumSeriesLabel: 'Premium series', saving: 'Saving...',
-    saveChanges: 'Save changes', createSeries: 'Create series', cancelEditing: 'Cancel editing',
+    saveChanges: 'Save changes', createSeries: 'Create anime', cancelEditing: 'Cancel editing',
     existingSeries: 'Existing series', loadingSeriesAdmin: 'Loading series...',
     noSeriesAdmin: 'No series found.', episodesWord: 'episodes', onlyAdminsEdit: 'Administrators can create and edit series. Only the owner can delete series.',
     adminRequired: 'Administrator access required', noAdminRights: 'Your Telegram account does not have administrator permissions.',
@@ -599,14 +599,14 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     adding: 'Ajout...', currentAdministrators: 'Administrateurs actuels',
     loadingAdministrators: 'Chargement des administrateurs...', noAdministrators: 'Aucun administrateur trouvé.',
     added: 'Ajouté :', unknown: 'Inconnu', onlyOwnerAdmins: 'Seul le propriétaire peut ajouter ou supprimer des administrateurs. Le compte propriétaire ne peut pas être supprimé ici.',
-    seriesManagement: 'Gestion des séries', addManageContent: 'Ajouter et gérer le contenu ANIKYRA',
-    editSeries: 'Modifier la série', addSeries: 'Ajouter une série', seriesTitle: 'Titre de la série',
+    seriesManagement: 'Gestion des animés', addManageContent: 'Ajouter et gérer le contenu ANIKYRA',
+    editSeries: 'Modifier l’anime', addSeries: 'Ajouter un anime', seriesTitle: 'Titre de l’anime',
     description: 'Description', posterLink: 'URL de l’affiche', episodeCount: 'Nombre d’épisodes',
     genre: 'Genre', languageLabel: 'Langue', audioLanguage: 'Langue audio', subtitleLanguage: 'Langue des sous-titres',
     releaseYear: 'Année de sortie', rating: 'Note (0–10)', status: 'Statut', published: 'Publié',
     draft: 'Brouillon', comingSoon: 'Bientôt', completed: 'Terminé', country: 'Pays',
     ageRating: 'Classification par âge', premiumSeriesLabel: 'Série Premium', saving: 'Enregistrement...',
-    saveChanges: 'Enregistrer les modifications', createSeries: 'Créer la série', cancelEditing: 'Annuler la modification',
+    saveChanges: 'Enregistrer les modifications', createSeries: 'Créer un anime', cancelEditing: 'Annuler la modification',
     existingSeries: 'Séries existantes', loadingSeriesAdmin: 'Chargement des séries...',
     noSeriesAdmin: 'Aucune série trouvée.', episodesWord: 'épisodes', onlyAdminsEdit: 'Les administrateurs peuvent créer et modifier les séries. Seul le propriétaire peut les supprimer.',
     adminRequired: 'Accès administrateur requis', noAdminRights: 'Votre compte Telegram ne dispose pas des droits administrateur.',
@@ -657,14 +657,14 @@ const adminTranslations: Record<AppLanguage, Record<string, string>> = {
     adding: 'Añadiendo...', currentAdministrators: 'Administradores actuales',
     loadingAdministrators: 'Cargando administradores...', noAdministrators: 'No se encontraron administradores.',
     added: 'Añadido:', unknown: 'Desconocido', onlyOwnerAdmins: 'Solo el propietario puede añadir o eliminar administradores. La cuenta del propietario no se puede eliminar aquí.',
-    seriesManagement: 'Gestión de series', addManageContent: 'Añadir y administrar contenido de ANIKYRA',
-    editSeries: 'Editar serie', addSeries: 'Añadir serie', seriesTitle: 'Título de la serie',
+    seriesManagement: 'Gestión de anime', addManageContent: 'Añadir y administrar contenido de ANIKYRA',
+    editSeries: 'Editar anime', addSeries: 'Añadir anime', seriesTitle: 'Título del anime',
     description: 'Descripción', posterLink: 'URL del póster', episodeCount: 'Número de episodios',
     genre: 'Género', languageLabel: 'Idioma', audioLanguage: 'Idioma del audio', subtitleLanguage: 'Idioma de los subtítulos',
     releaseYear: 'Año de estreno', rating: 'Calificación (0–10)', status: 'Estado', published: 'Publicado',
     draft: 'Borrador', comingSoon: 'Próximamente', completed: 'Completado', country: 'País',
     ageRating: 'Clasificación por edad', premiumSeriesLabel: 'Serie Premium', saving: 'Guardando...',
-    saveChanges: 'Guardar cambios', createSeries: 'Crear serie', cancelEditing: 'Cancelar edición',
+    saveChanges: 'Guardar cambios', createSeries: 'Crear anime', cancelEditing: 'Cancelar edición',
     existingSeries: 'Series existentes', loadingSeriesAdmin: 'Cargando series...',
     noSeriesAdmin: 'No se encontraron series.', episodesWord: 'episodios', onlyAdminsEdit: 'Los administradores pueden crear y editar series. Solo el propietario puede eliminar series.',
     adminRequired: 'Se requiere acceso de administrador', noAdminRights: 'Tu cuenta de Telegram no tiene permisos de administrador.',
@@ -1243,13 +1243,13 @@ const emptySeriesForm: SeriesForm = {
   description: '',
   poster_url: '',
   episodes_count: '1',
-  language: 'Drama',
-  genre: 'Drama',
+  language: 'Japanese',
+  genre: '',
   audio_language: 'Russian',
   subtitle_language: 'English',
   release_year: '',
   rating: '',
-  status: 'published',
+  status: 'draft',
   country: '',
   age_rating: '',
   is_premium: false
@@ -1264,13 +1264,49 @@ function toLocalDateTimeInput(value: string | null | undefined): string {
     .slice(0, 16);
 }
 
+const animeGenreLabels: Record<string, Record<AppLanguage, string>> = {
+  Action: { en: 'Action', ru: 'Экшен', ky: 'Экшен', fr: 'Action', es: 'Acción' },
+  Adventure: { en: 'Adventure', ru: 'Приключения', ky: 'Укмуштуу окуялар', fr: 'Aventure', es: 'Aventura' },
+  Comedy: { en: 'Comedy', ru: 'Комедия', ky: 'Комедия', fr: 'Comédie', es: 'Comedia' },
+  Drama: { en: 'Drama', ru: 'Драма', ky: 'Драма', fr: 'Drame', es: 'Drama' },
+  Fantasy: { en: 'Fantasy', ru: 'Фэнтези', ky: 'Фэнтези', fr: 'Fantasy', es: 'Fantasía' },
+  Horror: { en: 'Horror', ru: 'Ужасы', ky: 'Коркунуч', fr: 'Horreur', es: 'Terror' },
+  Isekai: { en: 'Isekai', ru: 'Исекай', ky: 'Исекай', fr: 'Isekai', es: 'Isekai' },
+  Mystery: { en: 'Mystery', ru: 'Детектив', ky: 'Детектив', fr: 'Mystère', es: 'Misterio' },
+  Romance: { en: 'Romance', ru: 'Романтика', ky: 'Романтика', fr: 'Romance', es: 'Romance' },
+  'Sci-Fi': { en: 'Sci-Fi', ru: 'Фантастика', ky: 'Фантастика', fr: 'Science-fiction', es: 'Ciencia ficción' },
+  'Slice of Life': { en: 'Slice of Life', ru: 'Повседневность', ky: 'Күнүмдүк жашоо', fr: 'Tranche de vie', es: 'Vida cotidiana' },
+  Sports: { en: 'Sports', ru: 'Спорт', ky: 'Спорт', fr: 'Sports', es: 'Deportes' },
+  Supernatural: { en: 'Supernatural', ru: 'Сверхъестественное', ky: 'Табияттан тыш', fr: 'Surnaturel', es: 'Sobrenatural' },
+  Thriller: { en: 'Thriller', ru: 'Триллер', ky: 'Триллер', fr: 'Thriller', es: 'Suspense' }
+};
+const animeGenreOptions = Object.keys(animeGenreLabels);
+
+function splitAnimeGenres(value: string | null | undefined): string[] {
+  const unique = new Map<string, string>();
+  for (const raw of String(value || '').split(/[,;|]+/)) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    const canonical = animeGenreOptions.find(option => option.toLowerCase() === key ||
+      Object.values(animeGenreLabels[option]).some(label => label.toLowerCase() === key)) || trimmed;
+    const normalized = canonical.toLowerCase();
+    if (normalized !== 'all' && !unique.has(normalized)) unique.set(normalized, canonical);
+  }
+  return [...unique.values()];
+}
+function toggleAnimeGenre(value: string, choice: string): string {
+  const tags = splitAnimeGenres(value);
+  const match = tags.some(tag => tag.toLowerCase() === choice.toLowerCase());
+  return (match ? tags.filter(tag => tag.toLowerCase() !== choice.toLowerCase()) : [...tags, choice]).join(', ');
+}
 function mapSeries(item: any): Series {
   return {
     id: item.id,
     title: item.title || 'Untitled',
-    genre: item.genre || 'Drama',
+    genre: splitAnimeGenres(item.genre).join(', '),
     episodes: item.episodes_count || 1,
-    minutes: '1–3 min',
+    minutes: '',
     rating: item.rating != null ? String(item.rating) : 'New',
     description: item.description || '',
     poster: item.poster_url || '',
@@ -1286,16 +1322,12 @@ function mapSeries(item: any): Series {
 }
 
 export default function App() {
-  const [genres, setGenres] = useState<string[]>(['All']);
   const [tab, setTab] = useState('Home');
   const [appLanguage, setAppLanguage] = useState<AppLanguage>(detectAppLanguage);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
   const displayGenre = (value: string) => {
-    const normalized = value.trim().toLowerCase();
-    if (normalized === 'all') return t('allGenres');
-    if (normalized === 'drama') return t('genreDrama');
-    if (normalized === 'horror') return t('genreHorror');
-    return value;
+    if (value.trim().toLowerCase() === 'all') return t('allGenres');
+    return splitAnimeGenres(value).map(tag => animeGenreLabels[tag]?.[appLanguage] || tag).join(' · ');
   };
   const t = (key: string) => translations[appLanguage][key] || extraTranslations[appLanguage][key] || homeProfileTranslations[appLanguage][key] || adminTranslations[appLanguage][key] || adminUiTranslations[appLanguage][key] || adminDetailTranslations[appLanguage][key] || adminAdsExtraTranslations[appLanguage][key] || episodeTranslations[appLanguage][key] || translations.en[key] || extraTranslations.en[key] || homeProfileTranslations.en[key] || adminTranslations.en[key] || adminUiTranslations.en[key] || adminDetailTranslations.en[key] || adminAdsExtraTranslations.en[key] || episodeTranslations.en[key] || key;
   const changeAppLanguage = (language: AppLanguage) => {
@@ -1378,7 +1410,7 @@ export default function App() {
   // ADMINISTRATOR MANAGEMENT
 
   const [adminSection, setAdminSection] = useState<
-    'main' | 'administrators' | 'series' | 'episodes' | 'announcements' | 'ads' | 'partners'
+    'main' | 'administrators' | 'series' | 'episodes' | 'announcements' | 'ads' | 'partners' | 'system' | 'statistics'
   >('main');
 
   const [partnerAdminItems, setPartnerAdminItems] = useState<PartnerAdmin[]>([]);
@@ -1402,6 +1434,10 @@ export default function App() {
   const [partnerInvitationError, setPartnerInvitationError] = useState('');
   const [partnerInvitationMessage, setPartnerInvitationMessage] = useState('');
   const [partnerTeamById, setPartnerTeamById] = useState<Record<string, PartnerMemberAdmin[]>>({});
+  const [partnerAuditById, setPartnerAuditById] = useState<Record<string, any[]>>({});
+  const [partnerAuditLoadingId, setPartnerAuditLoadingId] = useState('');
+  const [partnerAuditError, setPartnerAuditError] = useState('');
+
   const [partnerTeamLoadingId, setPartnerTeamLoadingId] = useState('');
   const [partnerTeamBusyId, setPartnerTeamBusyId] = useState('');
   const [partnerTeamError, setPartnerTeamError] = useState('');
@@ -1647,13 +1683,14 @@ export default function App() {
     setPartnerSeriesDrafts(current => ({
       ...current,
       [partnerId]: {
-        title: '',
-        description: '',
-        genre: 'Drama',
-        audio_language: 'Russian',
-        subtitle_language: 'English',
-        episodes_count: '1',
-        ...(current[partnerId] || {}),
+        ...(current[partnerId] ?? {
+          title: '',
+          description: '',
+          genre: '',
+          audio_language: 'Russian',
+          subtitle_language: 'English',
+          episodes_count: '1'
+        }),
         [field]: value
       }
     }));
@@ -1734,7 +1771,7 @@ export default function App() {
   const savePartnerSeries = async (partnerId: string) => {
     if (!partnerSeriesDraft.title.trim()) { setPartnerSeriesFormMessage('Укажите название сериала.'); return; }
     setPartnerSeriesBusyId(partnerId);
-    const payload = { ...partnerSeriesDraft, episodes_count: Math.max(1, Number(partnerSeriesDraft.episodes_count) || 1), release_year: partnerSeriesDraft.release_year ? Number(partnerSeriesDraft.release_year) : null };
+    const payload = { ...partnerSeriesDraft, genre: splitAnimeGenres(partnerSeriesDraft.genre).join(', '), episodes_count: Math.max(1, Number(partnerSeriesDraft.episodes_count) || 1), release_year: partnerSeriesDraft.release_year ? Number(partnerSeriesDraft.release_year) : null };
     try {
       const editing = Boolean(partnerSeriesEditingId);
       await apiRequest(editing ? `/partner/series/${encodeURIComponent(partnerSeriesEditingId)}?partner_id=${encodeURIComponent(partnerId)}` : `/partner/series?partner_id=${encodeURIComponent(partnerId)}`, { method: editing ? 'PUT' : 'POST', body: JSON.stringify(payload) });
@@ -1947,6 +1984,20 @@ export default function App() {
     finally {setPartnerEpisodeSaving(false);}
   };
 
+  const loadPartnerAuditLog = async (partnerId: string) => {
+    setPartnerAuditLoadingId(partnerId);
+    setPartnerAuditError('');
+    try {
+      const result = await apiRequest(`/partner/${encodeURIComponent(partnerId)}/audit-log`);
+      setPartnerAuditById(current => ({ ...current, [partnerId]: Array.isArray(result.events) ? result.events : [] }));
+    } catch (error: any) {
+      setPartnerAuditError(error.message || 'Не удалось загрузить историю действий.');
+      setPartnerAuditById(current => ({ ...current, [partnerId]: [] }));
+    } finally {
+      setPartnerAuditLoadingId('');
+    }
+  };
+
   const loadPartnerTeam = async (partnerId: string) => {
     setPartnerTeamLoadingId(partnerId);
     setPartnerTeamError('');
@@ -2016,6 +2067,7 @@ export default function App() {
         if (!partnerAnalyticsById[item.partner.id]) void loadPartnerAnalytics(item.partner.id);
         if (!partnerFinanceById[item.partner.id]) void loadPartnerFinance(item.partner.id);
         if (item.membership.role === 'owner' && !partnerTeamById[item.partner.id]) void loadPartnerTeam(item.partner.id);
+        if (item.membership.role === 'owner' && !partnerAuditById[item.partner.id]) void loadPartnerAuditLog(item.partner.id);
       });
     }
   }, [tab, authStatus, activePartners]);
@@ -2668,7 +2720,9 @@ export default function App() {
       return;
     }
 
-    setSeries((data || []).map(mapSeries));
+    setSeries((data || []).filter((item: any) =>
+      !['draft', 'archived', 'pending', 'rejected'].includes(String(item.status || '').trim().toLowerCase())
+    ).map(mapSeries));
     setLoading(false);
   };
 
@@ -2688,41 +2742,6 @@ export default function App() {
 
   useEffect(() => {
     void loadSeries();
-  }, []);
-
-  // LOAD GENRES
-
-  useEffect(() => {
-    let active = true;
-
-    const loadGenres = async () => {
-      const { data, error } = await supabase
-        .from('series')
-        .select('genre');
-
-      if (error) {
-        console.error('Genres loading error:', error);
-        return;
-      }
-
-      if (!active) return;
-
-      const uniqueGenres = [
-        ...new Set(
-          (data || [])
-            .map((item: any) => item.genre?.trim())
-            .filter(Boolean)
-        )
-      ].sort((a, b) => a.localeCompare(b));
-
-      setGenres(['All', ...uniqueGenres]);
-    };
-
-    loadGenres();
-
-    return () => {
-      active = false;
-    };
   }, []);
 
   // REFRESH ADMIN STATUS
@@ -2991,7 +3010,7 @@ export default function App() {
       poster_url: item.poster_url || '',
       episodes_count: String(item.episodes_count || 1),
       language: item.language || 'Drama',
-      genre: item.genre || 'Drama',
+      genre: item.genre || '',
       audio_language: item.audio_language || 'Russian',
       subtitle_language: item.subtitle_language || 'English',
       release_year: item.release_year != null ? String(item.release_year) : '',
@@ -3027,6 +3046,7 @@ export default function App() {
 
     const payload = {
       ...seriesForm,
+      genre: splitAnimeGenres(seriesForm.genre).join(', '),
       title: seriesForm.title.trim(),
       episodes_count: Number(seriesForm.episodes_count),
       release_year: seriesForm.release_year
@@ -3371,6 +3391,15 @@ export default function App() {
   }, [resumeReady, resumePosition, videoUrl, episode]);
 
   // FILTER CATALOG
+  const genres = useMemo(() => ['All', ...splitAnimeGenres(series.map(item => item.genre).join(',')).sort((a, b) => a.localeCompare(b))], [series]);
+  const catalogGenre = useMemo(() => genre === 'All' || genres.includes(genre) ? genre : 'All', [genre, genres]);
+  const catalogCopy = {
+    ru: { popular: 'Популярное', added: 'Новинки', rated: 'Топ рейтинга', alphabetical: 'А–Я', genreHint: 'Выбери один или несколько жанров', genrePlaceholder: 'Экшен, Фэнтези', country: 'Япония', publication: 'Статус публикации' },
+    ky: { popular: 'Популярдуу', added: 'Жаңылар', rated: 'Жогорку рейтинг', alphabetical: 'А–Я', genreHint: 'Бир же бир нече жанр танда', genrePlaceholder: 'Экшен, Фэнтези', country: 'Жапония', publication: 'Жарыялоо абалы' },
+    en: { popular: 'Popular', added: 'New arrivals', rated: 'Top rated', alphabetical: 'A–Z', genreHint: 'Select one or more genres', genrePlaceholder: 'Action, Fantasy', country: 'Japan', publication: 'Publication status' },
+    fr: { popular: 'Populaires', added: 'Nouveautés', rated: 'Les mieux notés', alphabetical: 'A–Z', genreHint: 'Sélectionnez un ou plusieurs genres', genrePlaceholder: 'Action, Fantasy', country: 'Japon', publication: 'Statut de publication' },
+    es: { popular: 'Populares', added: 'Novedades', rated: 'Mejor valorados', alphabetical: 'A–Z', genreHint: 'Elige uno o varios géneros', genrePlaceholder: 'Acción, Fantasía', country: 'Japón', publication: 'Estado de publicación' }
+  }[appLanguage];
 
   const catalogCountries = useMemo(
     () => [...new Set(series.map(s => s.country.trim()).filter(value => value.length > 0))].sort((a, b) => a.localeCompare(b)),
@@ -3414,20 +3443,22 @@ export default function App() {
   const shown = useMemo(() => {
     const filtered = series.filter(s =>
       (tab !== 'Favorites' || favorites.includes(s.id)) &&
-      (genre === 'All' || s.genre === genre) &&
-      s.title.toLowerCase().includes(query.trim().toLowerCase()) &&
+      (catalogGenre === 'All' || splitAnimeGenres(s.genre).some(tag => tag.toLowerCase() === catalogGenre.toLowerCase())) &&
+      [s.title, s.genre, displayGenre(s.genre), s.description].some(value => value.toLowerCase().includes(query.trim().toLowerCase())) &&
       (countryFilter === 'All' || s.country === countryFilter) &&
       (yearFilter === 'All' || String(s.releaseYear || '') === yearFilter) &&
       (audioFilter === 'All' || s.audioLanguage === audioFilter) &&
       (subtitleFilter === 'All' || s.subtitleLanguage === subtitleFilter)
     );
 
+    const counts = new Map(popularSeriesCounts.map(item => [item.series_id, item.play_count]));
     return filtered.sort((a, b) => {
-      if (catalogSort === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+      if (catalogSort === 'popular') return (counts.get(b.id) || 0) - (counts.get(a.id) || 0) || a.title.localeCompare(b.title);
+      if (catalogSort === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0) || a.title.localeCompare(b.title);
       if (catalogSort === 'title') return a.title.localeCompare(b.title);
-      return (b.releaseYear || 0) - (a.releaseYear || 0) || a.title.localeCompare(b.title);
+      return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0) || (b.releaseYear || 0) - (a.releaseYear || 0) || a.title.localeCompare(b.title);
     });
-  }, [series, tab, genre, query, favorites, countryFilter, yearFilter, audioFilter, subtitleFilter, catalogSort]);
+  }, [series, tab, catalogGenre, query, favorites, countryFilter, yearFilter, audioFilter, subtitleFilter, catalogSort, popularSeriesCounts, appLanguage]);
 
   // LOAD EPISODE
 
@@ -3705,7 +3736,7 @@ export default function App() {
         onClick={() => setAdminSection('main')}
       >
         <ArrowLeft size={18} />
-        Back to Admin Panel
+        {t('adminPanel')}
       </button>
 
       <div className="admin-heading">
@@ -3764,8 +3795,17 @@ export default function App() {
           <input
             value={seriesForm.genre}
             onChange={event => updateSeriesField('genre', event.target.value)}
-            placeholder="Drama"
+            placeholder={catalogCopy.genrePlaceholder}
           />
+          <small className="muted">{catalogCopy.genreHint}</small>
+          <div className="genres ak-admin-genres">
+            {animeGenreOptions.map(choice => <button type="button" key={choice}
+              className={splitAnimeGenres(seriesForm.genre).includes(choice) ? 'active' : ''}
+              aria-pressed={splitAnimeGenres(seriesForm.genre).includes(choice)}
+              onClick={() => setSeriesForm(current => ({...current, genre: toggleAnimeGenre(current.genre, choice)}))}>
+              {displayGenre(choice)}
+            </button>)}
+          </div>
 
           <label>{t('languageLabel')}</label>
           <input
@@ -3806,7 +3846,7 @@ export default function App() {
             placeholder="8.5"
           />
 
-          <label>{t('status')}</label>
+          <label>{catalogCopy.publication}</label>
           <select
             value={seriesForm.status}
             onChange={event => updateSeriesField('status', event.target.value)}
@@ -3821,7 +3861,7 @@ export default function App() {
           <input
             value={seriesForm.country}
             onChange={event => updateSeriesField('country', event.target.value)}
-            placeholder="South Korea"
+            placeholder={catalogCopy.country}
           />
 
           <label>{t('ageRating')}</label>
@@ -4100,7 +4140,7 @@ export default function App() {
             <p>{t('systemOverview')}</p>
           </div>
 
-        {isOwner && (
+        {adminInfo.role === 'owner' && (
           <div className="admin-card" style={{ marginBottom: 22 }}>
             <div className="admin-card-head"><ShieldCheck size={20} /><b>Подключение Telegram</b></div>
             <p className="muted">Проверка соединения бота с ANIKYRA и работа команд.</p>
@@ -4232,7 +4272,7 @@ export default function App() {
                         <ShieldCheck size={19} />
                       </div>
                       <div>
-                        <b>{item.action.replaceAll('_', ' ')}</b>
+                        <b>{item.action.replace(/_/g, ' ')}</b>
                         <span>Admin ID: {item.actor_telegram_id}</span>
                         <small>
                           {new Date(item.created_at).toLocaleString()}
@@ -4905,7 +4945,7 @@ export default function App() {
       <section className="ak-shelf" aria-label={title}>
         <div className="ak-section-heading">
           <h2>{title}</h2>
-          <button type="button" className="ak-text-button" onClick={() => goToCatalog('All', variant === 'rated' ? 'rating' : 'newest')}>{homeCopy.all}<span aria-hidden="true">›</span></button>
+          <button type="button" className="ak-text-button" onClick={() => goToCatalog('All', variant === 'rated' ? 'rating' : variant === 'popular' ? 'popular' : 'newest')}>{homeCopy.all}<span aria-hidden="true">›</span></button>
         </div>
         <div className="ak-shelf-track">
           {items.slice(0, 8).map(item => (
@@ -5019,6 +5059,47 @@ export default function App() {
               })}
               {partnerTeamError && <p className="admin-message error">{partnerTeamError}</p>}
               {partnerTeamMessage && <p className="admin-message">{partnerTeamMessage}</p>}
+              {activePartners.filter(item => item.membership.role === 'owner').map(item => {
+                const events = partnerAuditById[item.partner.id] || [];
+                return <div className="admin-card" key={`audit-${item.partner.id}`}>
+                  <div className="admin-card-head"><Clock3 size={20} /><b>История действий: {item.partner.display_name}</b></div>
+                  <p className="muted">Последние действия владельца и сотрудников этой студии. Доступно только владельцу партнёрства.</p>
+                  {partnerAuditLoadingId === item.partner.id && <p className="muted">Загружаем историю...</p>}
+                  {partnerAuditError && <p className="admin-message error">{partnerAuditError}</p>}
+                  {!partnerAuditLoadingId && events.length === 0 ? <p className="muted">Записей пока нет.</p> : (
+                    <div className="admin-list">
+                      {events.map((entry:any) => {
+                        const details = entry.details || {};
+                        const labels:Record<string,string> = {
+                          partner_series_created:'Создан сериал',
+                          partner_series_updated:'Изменён сериал',
+                          partner_series_deleted:'Удалён сериал',
+                          partner_payout_status_updated:'Изменён статус выплаты',
+                          partner_revenue_rules_updated:'Изменены доли дохода',
+                          partner_member_invited_by_owner:'Приглашён сотрудник',
+                          partner_member_updated_by_owner:'Изменены права сотрудника',
+                          partner_episode_created:'Добавлен эпизод',
+                          partner_episode_updated:'Изменён эпизод',
+                          partner_episode_deleted:'Удалён эпизод',
+                          partner_episode_audio_track_saved:'Сохранена аудиодорожка',
+                          partner_episode_audio_track_deleted:'Удалена аудиодорожка',
+                          partner_video_upload_token_created:'Подготовлена загрузка видео',
+                          partner_payout_requested:'Отправлена заявка на выплату'
+                        };
+                        const descriptionParts = [details.title || details.series_title, details.episode_number ? `эпизод ${details.episode_number}` : '', details.language_code ? `аудио: ${String(details.language_code).toUpperCase()}` : '', details.new_status ? `статус: ${details.new_status}` : '', entry.target_telegram_id ? `сотрудник Telegram ID: ${entry.target_telegram_id}` : '', details.amount != null ? `сумма: ${details.amount} ${details.currency || ''}`.trim() : '', Array.isArray(details.rules) ? `правил распределения: ${details.rules.length}` : ''].filter(Boolean);
+                        return <article className="admin-person" key={entry.id}>
+                          <div className="admin-person-main">
+                            <b>{labels[entry.action] || entry.action}</b>
+                            <span>Telegram ID: {entry.actor_telegram_id} · {entry.created_at ? new Date(entry.created_at).toLocaleString() : 'Дата неизвестна'}{descriptionParts.length ? ` · ${descriptionParts.join(' · ')}` : ''}</span>
+                          </div>
+                        </article>;
+                      })}
+                    </div>
+                  )}
+                  <button type="button" className="secondary" disabled={partnerAuditLoadingId === item.partner.id} onClick={() => void loadPartnerAuditLog(item.partner.id)}>Обновить историю</button>
+                </div>;
+              })}
+
 
               <div className="admin-card">
                 <div className="admin-card-head"><Film size={20} /><b>Мои сериалы</b></div>
@@ -5045,7 +5126,11 @@ export default function App() {
                         <label>Название<input value={partnerSeriesDraft.title} onChange={event => setPartnerSeriesDraft(v => ({ ...v, title: event.target.value }))} maxLength={200} /></label>
                         <label>Описание<textarea value={partnerSeriesDraft.description} onChange={event => setPartnerSeriesDraft(v => ({ ...v, description: event.target.value }))} rows={3} /></label>
                         <label>Ссылка на постер<input value={partnerSeriesDraft.poster_url} onChange={event => setPartnerSeriesDraft(v => ({ ...v, poster_url: event.target.value }))} placeholder="https://..." /></label>
-                        <label>Жанр<input value={partnerSeriesDraft.genre} onChange={event => setPartnerSeriesDraft(v => ({ ...v, genre: event.target.value }))} /></label>
+                        <label>{t('genre')}<input value={partnerSeriesDraft.genre} placeholder={catalogCopy.genrePlaceholder} onChange={event => setPartnerSeriesDraft(v => ({ ...v, genre: event.target.value }))} /></label>
+                        <div className="genres ak-admin-genres">{animeGenreOptions.map(choice => <button type="button" key={choice}
+                          className={splitAnimeGenres(partnerSeriesDraft.genre).includes(choice) ? 'active' : ''}
+                          aria-pressed={splitAnimeGenres(partnerSeriesDraft.genre).includes(choice)}
+                          onClick={() => setPartnerSeriesDraft(current => ({...current, genre:toggleAnimeGenre(current.genre, choice)}))}>{displayGenre(choice)}</button>)}</div>
                         <label>Количество эпизодов<input type="number" min="1" max="10000" value={partnerSeriesDraft.episodes_count} onChange={event => setPartnerSeriesDraft(v => ({ ...v, episodes_count: event.target.value }))} /></label>
                         <label>Год выпуска<input type="number" min="1888" max="2200" value={partnerSeriesDraft.release_year} onChange={event => setPartnerSeriesDraft(v => ({ ...v, release_year: event.target.value }))} /></label>
                         <label>Страна<input value={partnerSeriesDraft.country} onChange={event => setPartnerSeriesDraft(v => ({ ...v, country: event.target.value }))} /></label>
@@ -5498,11 +5583,19 @@ export default function App() {
               />
             </div>
 
+            {tab === 'Catalog' && <div className="genres ak-browse-modes">
+              {(['newest', 'popular', 'rating', 'title'] as const).map(mode => <button
+                type="button" key={mode} className={catalogSort === mode ? 'active' : ''}
+                aria-pressed={catalogSort === mode} onClick={() => setCatalogSort(mode)}>
+                {{newest:catalogCopy.added,popular:catalogCopy.popular,rating:catalogCopy.rated,title:catalogCopy.alphabetical}[mode]}
+              </button>)}
+            </div>}
             <div className="genres">
               {genres.map(g => (
                 <button
                   key={g}
-                  className={genre === g ? 'active' : ''}
+                  className={catalogGenre === g ? 'active' : ''}
+                  aria-pressed={catalogGenre === g}
                   onClick={() => setGenre(g)}
                 >
                   {displayGenre(g)}
@@ -5543,7 +5636,8 @@ export default function App() {
                 <label className="catalog-sort">
                   <span>{t('sortBy')}</span>
                   <select value={catalogSort} onChange={event => setCatalogSort(event.target.value)}>
-                    <option value="newest">{t('sortNewest')}</option>
+                    <option value="newest">{catalogCopy.added}</option>
+                    <option value="popular">{catalogCopy.popular}</option>
                     <option value="rating">{t('sortRating')}</option>
                     <option value="title">{t('sortTitle')}</option>
                   </select>
@@ -5631,11 +5725,10 @@ export default function App() {
                     <div className="series-meta">
                       <b>{s.title}</b>
                       <span>
-                        {s.genre}
+                        {displayGenre(s.genre)}
                         {s.releaseYear ? ` · ${s.releaseYear}` : ''}
                         {s.country ? ` · ${s.country}` : ''}
-                        {' · ★ '}
-                        {s.rating}
+                        {Number(s.rating) > 0 ? ' · ★ ' + s.rating : ''}
                       </span>
                     </div>
                   </article>
@@ -5696,7 +5789,7 @@ export default function App() {
 
             <div className="detail-body">
               <span className="eyebrow">
-                {selected.genre.toUpperCase()}
+                {displayGenre(selected.genre).toUpperCase()}
                 {' · '}
                 {selected.episodes} {t('selectedEpisodes')}
               </span>
@@ -5714,10 +5807,7 @@ export default function App() {
               <div className="episode-row">
                 <div>
                   <b>{t('episode')} {episode}</b>
-                  <small>
-                    <Clock3 size={12} />
-                    {selected.minutes}
-                  </small>
+                  {selected.minutes && <small><Clock3 size={12} />{selected.minutes}</small>}
                 </div>
 
                 <span>

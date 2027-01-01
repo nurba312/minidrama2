@@ -2109,3 +2109,9 @@ header {
   .ak-section-heading h2{font-size:18px;}.anikyra-nav button{font-size:9px;}
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+
+/* Anime browse modes and multi-genre editor */
+.ak-browse-modes { margin:12px 0 0; padding:4px 0 11px; border-bottom:1px solid rgba(139,92,246,.16); }
+.ak-browse-modes button { flex:0 0 auto; min-height:40px; border-radius:11px; padding:9px 14px; font-size:12px; }
+.ak-admin-genres { flex-wrap:wrap; overflow:visible; padding:2px 0 12px; gap:7px; }
+.ak-admin-genres button { min-height:36px; padding:7px 12px; }
