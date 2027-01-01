@@ -16,7 +16,7 @@ from supabase import create_client, Client
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("minidrama")
 app = FastAPI(
-    title="MiniDrama API",
+    title="ANIKYRA API",
     version="0.7.0"
 )
 # CONFIGURATION
@@ -2818,7 +2818,7 @@ def admin_statistics(
 
 class MaintenanceSettingsRequest(BaseModel):
     enabled: bool
-    message: str = "MiniDrama временно на техобслуживании."
+    message: str = "ANIKYRA временно на техобслуживании."
     starts_at: str | None = None
     ends_at: str | None = None
 
@@ -2834,7 +2834,7 @@ def get_maintenance_settings(db):
     row = result.data[0] if result.data else {}
     return {
         "enabled": bool(row.get("maintenance_enabled", False)),
-        "message": row.get("maintenance_message") or "MiniDrama временно на техобслуживании.",
+        "message": row.get("maintenance_message") or "ANIKYRA временно на техобслуживании.",
         "starts_at": row.get("maintenance_start"),
         "ends_at": row.get("maintenance_end"),
         "updated_at": row.get("updated_at")
@@ -2886,7 +2886,7 @@ def admin_update_maintenance(
         db.table("platform_settings").upsert({
             "id": 1,
             "maintenance_enabled": payload.enabled,
-            "maintenance_message": payload.message.strip() or "MiniDrama временно на техобслуживании.",
+            "maintenance_message": payload.message.strip() or "ANIKYRA временно на техобслуживании.",
             "maintenance_start": payload.starts_at,
             "maintenance_end": payload.ends_at,
             "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -4431,9 +4431,9 @@ def create_premium_invoice(
         subscription_id = pending.data[0]["id"]
         invoice_payload = f"mdp:{subscription_id}:{user_id}:{plan_code}"
         titles = {
-            "month_1": ("MiniDrama Premium", "Premium access for 1 month"),
-            "month_3": ("MiniDrama Premium", "Premium access for 3 months"),
-            "year_1": ("MiniDrama Premium", "Premium access for 12 months")
+            "month_1": ("ANIKYRA Premium", "Premium access for 1 month"),
+            "month_3": ("ANIKYRA Premium", "Premium access for 3 months"),
+            "year_1": ("ANIKYRA Premium", "Premium access for 12 months")
         }
         title, description = titles[plan_code]
         invoice_link = telegram_bot_api("createInvoiceLink", {
@@ -4796,7 +4796,7 @@ def telegram_bot_webhook(
         if command == "/groupid":
             send_telegram_message(
                 chat_id,
-                f"MiniDrama admin group ID: {chat_id}"
+                f"ANIKYRA admin group ID: {chat_id}"
             )
         return {"ok": True}
 
