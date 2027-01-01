@@ -1149,6 +1149,13 @@ type Series = {
   createdAt: string;
 };
 
+type CatalogEpisode = {
+  id: number; episode_number: number; title: string | null; duration_seconds: number | null;
+};
+type EpisodeIndexState = {
+  seriesId: string; status: 'loading' | 'ready' | 'error'; items: CatalogEpisode[];
+};
+
 type SeriesForm = {
   title: string;
   description: string;
@@ -1382,6 +1389,9 @@ export default function App() {
   const [catalogSort, setCatalogSort] = useState('newest');
 
   const [selected, setSelected] = useState<Series | null>(null);
+  const [episodeIndex, setEpisodeIndex] = useState<EpisodeIndexState | null>(null);
+  const [episodeIndexRetry, setEpisodeIndexRetry] = useState(0);
+  const [episodeLoadError, setEpisodeLoadError] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favoriteBusy, setFavoriteBusy] = useState<string[]>([]);
   const [favoriteError, setFavoriteError] = useState('');
@@ -3511,6 +3521,49 @@ export default function App() {
     });
   }, [series, tab, catalogGenre, catalogAudience, query, favorites, countryFilter, yearFilter, audioFilter, subtitleFilter, catalogSort, popularSeriesCounts, appLanguage]);
 
+  const cardCopy = {
+    ru: { about: 'Об аниме', episodes: 'Эпизоды', next: 'Следующая серия', noEpisodes: 'Эпизоды ещё не добавлены.', listError: 'Не удалось загрузить список эпизодов.', videoError: 'Видео пока недоступно.', retry: 'Повторить', close: 'Закрыть', favorite: 'В избранное', saved: 'В избранном', minutes: 'мин' },
+    ky: { about: 'Аниме жөнүндө', episodes: 'Эпизоддор', next: 'Кийинки эпизод', noEpisodes: 'Эпизоддор азырынча кошула элек.', listError: 'Эпизоддордун тизмеси жүктөлгөн жок.', videoError: 'Видео азырынча жеткиликсиз.', retry: 'Кайталоо', close: 'Жабуу', favorite: 'Сүйүктүүлөргө', saved: 'Сүйүктүүлөрдө', minutes: 'мүн' },
+    en: { about: 'About the anime', episodes: 'Episodes', next: 'Next episode', noEpisodes: 'No episodes added yet.', listError: 'Could not load episodes.', videoError: 'This video is not available yet.', retry: 'Try again', close: 'Close', favorite: 'Add to favorites', saved: 'Saved', minutes: 'min' },
+    fr: { about: 'À propos de l’anime', episodes: 'Épisodes', next: 'Épisode suivant', noEpisodes: 'Aucun épisode ajouté.', listError: 'Impossible de charger les épisodes.', videoError: 'Cette vidéo n’est pas encore disponible.', retry: 'Réessayer', close: 'Fermer', favorite: 'Ajouter aux favoris', saved: 'Dans les favoris', minutes: 'min' },
+    es: { about: 'Sobre el anime', episodes: 'Episodios', next: 'Siguiente episodio', noEpisodes: 'Aún no hay episodios.', listError: 'No se pudieron cargar los episodios.', videoError: 'Este vídeo aún no está disponible.', retry: 'Reintentar', close: 'Cerrar', favorite: 'Añadir a favoritos', saved: 'En favoritos', minutes: 'min' }
+  }[appLanguage];
+
+  useEffect(() => {
+    const seriesId = selected?.id;
+    if (!seriesId) return;
+    let active = true;
+    setEpisodeIndex({ seriesId, status: 'loading', items: [] });
+    const fetchEpisodeIndex = async () => {
+      try {
+        const items: CatalogEpisode[] = [];
+        const pageSize = 200;
+        for (let offset = 0; offset < 10000; offset += pageSize) {
+          const { data, error } = await supabase.from('episodes')
+            .select('id, episode_number, title, duration_seconds')
+            .eq('series_id', seriesId).not('video_url', 'is', null).neq('video_url', '').order('episode_number', { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (!active) return;
+          if (error) throw error;
+          const rows = (data || []) as CatalogEpisode[];
+          items.push(...rows.filter(row => Number.isInteger(row.episode_number) && row.episode_number > 0));
+          if (rows.length < pageSize) break;
+        }
+        if (active) setEpisodeIndex({ seriesId, status: 'ready', items });
+      } catch (error) {
+        console.warn('Episode index unavailable:', error);
+        if (active) setEpisodeIndex({ seriesId, status: 'error', items: [] });
+      }
+    };
+    void fetchEpisodeIndex();
+    return () => { active = false; };
+  }, [selected?.id, episodeIndexRetry]);
+
+  const currentIndex = episodeIndex?.seriesId === selected?.id ? episodeIndex : null;
+  const availableEpisodes = currentIndex?.items || [];
+  const currentEpisodeMeta = availableEpisodes.find(item => item.episode_number === episode);
+  const followingEpisode = availableEpisodes.find(item => item.episode_number > episode);
+
   // LOAD EPISODE
 
   const loadEpisode = async (
@@ -3518,6 +3571,8 @@ export default function App() {
     episodeNumber: number
   ) => {
     completedEpisodeForAd.current = false;
+    setEpisodeLoadError(false);
+    setCurrentEpisodeId(null);
     setEpisodeLoading(true);
     setVideoUrl('');
     setSubtitleUrl('');
@@ -3534,6 +3589,7 @@ export default function App() {
 
     if (error) {
       console.error('Episode loading error:', error);
+      setEpisodeLoadError(true);
       setEpisodeLoading(false);
       setResumeReady(true);
       return;
@@ -3571,6 +3627,8 @@ export default function App() {
 
   const open = async (s: Series, episodeNumber = 1) => {
     completedEpisodeForAd.current = false;
+    setEpisodeLoadError(false);
+    setCurrentEpisodeId(null);
     setSelected(s);
     setEpisode(episodeNumber);
     setVideoUrl('');
@@ -3589,6 +3647,7 @@ export default function App() {
 
     if (error) {
       console.error('Episode loading error:', error);
+      setEpisodeLoadError(true);
       setEpisodeLoading(false);
       setResumeReady(true);
       return;
@@ -3621,6 +3680,54 @@ export default function App() {
     setEpisodeLoading(false);
   };
 
+  const changeEpisode = async (nextEpisode: number) => {
+    if (!selected || (nextEpisode === episode && !episodeLoadError) || episodeAdTransitionBusy.current || episodeLoading) return;
+    episodeAdTransitionBusy.current = true;
+    try {
+      if (
+        nextEpisode !== episode &&
+        completedEpisodeForAd.current &&
+        authStatus === 'verified'
+      ) {
+        try {
+            if (!adsgramController.current && window.Adsgram?.init) {
+              adsgramController.current = window.Adsgram.init({ blockId: 'int-67242' });
+            }
+            if (adsgramController.current) {
+              const controller = adsgramController.current;
+              let impressionRequestStarted = false;
+              const handleAdStart = () => {
+                if (impressionRequestStarted) return;
+                impressionRequestStarted = true;
+                void apiRequest('/adsgram/impressions', {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    series_id: selected.id,
+                    episode_number: episode
+                  })
+                }).catch(impressionError => {
+                  console.warn('AdsGram impression could not be recorded:', impressionError);
+                });
+              };
+              controller.addEventListener('onStart', handleAdStart);
+              try {
+                await controller.show();
+              } catch (adError) {
+                console.warn('AdsGram interstitial unavailable:', adError);
+              } finally {
+                controller.removeEventListener('onStart', handleAdStart);
+              }
+            }
+        } catch (adError) {
+          console.warn('Ad transition failed; continuing playback:', adError);
+        }
+      }
+      await loadEpisode(selected.id, nextEpisode);
+    } finally {
+      episodeAdTransitionBusy.current = false;
+    }
+  };
+
   // CLOSE SERIES
 
   const closeSeries = () => {
@@ -3633,6 +3740,8 @@ export default function App() {
     }
 
     setSelected(null);
+    setEpisodeIndex(null);
+    setEpisodeLoadError(false);
     setCurrentEpisodeId(null);
     setComments([]);
     setCommentDraft('');
@@ -5841,51 +5950,55 @@ export default function App() {
 
       {selected && (
         <div className="modal" onClick={closeSeries}>
-          <div className="sheet" onClick={event => event.stopPropagation()}>
-            <button className="close" onClick={closeSeries}>
-              <X />
-            </button>
-
-            {selected.poster ? (
-              <img
-                className="detail-poster"
-                src={selected.poster}
-                alt={selected.title}
-              />
-            ) : (
-              <div className="detail-poster empty-poster">
-                <Play size={32} />
-                <span>ANIKYRA</span>
+          <div className="sheet ak-series-sheet" role="dialog" aria-modal="true" aria-label={selected.title} onClick={event => event.stopPropagation()}>
+            <button className="close" onClick={closeSeries} aria-label={cardCopy.close}><X /></button>
+            <section className="ak-series-hero">
+              {selected.poster && <img className="ak-series-backdrop" src={selected.poster} alt="" aria-hidden="true" />}
+              <div className="ak-series-hero-content">
+                {selected.poster ? (
+                  <img className="ak-series-poster" src={selected.poster} alt={selected.title} />
+                ) : (
+                  <div className="ak-series-poster ak-series-poster-empty"><Film size={32}/><span>ANIKYRA</span></div>
+                )}
+                <div className="ak-series-title">
+                  <span className="ak-kicker">ANIKYRA</span>
+                  <h2>{selected.title}</h2>
+                  <div className="ak-series-badges">
+                    {Number(selected.rating) > 0 && <span className="ak-series-rating">★ {selected.rating}</span>}
+                    {selected.releaseYear && <span>{selected.releaseYear}</span>}
+                    {selected.ageRating && <span>{selected.ageRating}</span>}
+                    {selected.country && <span>{selected.country}</span>}
+                    {currentIndex?.status === 'ready' && <span>{availableEpisodes.length} {t('selectedEpisodes')}</span>}
+                  </div>
+                  <p>{displayGenre(selected.genre)}</p>
+                  <button type="button" className="secondary ak-series-favorite"
+                    disabled={favoriteBusy.includes(selected.id)} aria-pressed={favorites.includes(selected.id)}
+                    onClick={() => void toggleFav(selected.id)}>
+                    <Bookmark size={17} fill={favorites.includes(selected.id) ? 'currentColor' : 'none'} />
+                    {favorites.includes(selected.id) ? cardCopy.saved : cardCopy.favorite}
+                  </button>
+                  {favoriteError && <small className="ak-series-favorite-error">{favoriteError}</small>}
+                </div>
               </div>
-            )}
+            </section>
 
             <div className="detail-body">
-              <span className="eyebrow">
-                {displayGenre(selected.genre).toUpperCase()}
-                {' · '}
-                {selected.episodes} {t('selectedEpisodes')}
-              </span>
-
-              <h2>{selected.title}</h2>
-              <p>{selected.description}</p>
+              {selected.description && <section className="ak-series-about"><h3>{cardCopy.about}</h3><p>{selected.description}</p></section>}
 
               <div className="series-info">
                 <span>{t('audio')}: {selected.audioLanguage}</span>
                 <span>{t('subtitles')}: {selected.subtitleLanguage}</span>
-                {selected.ageRating && <span>{selected.ageRating}</span>}
                 {selected.status && <span>{selected.status}</span>}
               </div>
 
               <div className="episode-row">
                 <div>
                   <b>{t('episode')} {episode}</b>
-                  {selected.minutes && <small><Clock3 size={12} />{selected.minutes}</small>}
+                  {currentEpisodeMeta?.title && <small>{currentEpisodeMeta.title}</small>}
+                  {(currentEpisodeMeta?.duration_seconds || 0) > 0 && <small><Clock3 size={12} />{Math.max(1, Math.round((currentEpisodeMeta?.duration_seconds || 0) / 60))} {cardCopy.minutes}</small>}
                 </div>
-
-                <span>
-                  {t('freePreview')}
-                </span>
               </div>
+              {episodeLoadError && <div className="empty">{cardCopy.videoError}</div>}
 
               {episodeLoading && (
                 <div className="empty">{t('loadingEpisode')}</div>
@@ -5982,6 +6095,7 @@ export default function App() {
 
               <button
                 className="primary wide"
+                disabled={episodeLoading || !videoUrl}
                 onClick={() => {
 
                   const video = videoRef.current;
@@ -6005,65 +6119,37 @@ export default function App() {
                 {resumePosition > 0 ? t('continueWatching') : t('playEpisode')}
               </button>
 
-              <div className="episode-list">
-                {Array.from({ length: selected.episodes }, (_, index) => (
-                  <button
-                    className={episode === index + 1 ? 'ep-active' : ''}
-                    key={index}
-                    disabled={episodeLoading}
-                    onClick={async () => {
-                      const nextEpisode = index + 1;
-                      if (episodeAdTransitionBusy.current || episodeLoading) return;
-                      episodeAdTransitionBusy.current = true;
-                      try {
-                        if (
-                          nextEpisode !== episode &&
-                          completedEpisodeForAd.current &&
-                          authStatus === 'verified'
-                        ) {
-                          try {
-                              if (!adsgramController.current && window.Adsgram?.init) {
-                                adsgramController.current = window.Adsgram.init({ blockId: 'int-67242' });
-                              }
-                              if (adsgramController.current) {
-                                const controller = adsgramController.current;
-                                let impressionRequestStarted = false;
-                                const handleAdStart = () => {
-                                  if (impressionRequestStarted) return;
-                                  impressionRequestStarted = true;
-                                  void apiRequest('/adsgram/impressions', {
-                                    method: 'POST',
-                                    body: JSON.stringify({
-                                      series_id: selected.id,
-                                      episode_number: episode
-                                    })
-                                  }).catch(impressionError => {
-                                    console.warn('AdsGram impression could not be recorded:', impressionError);
-                                  });
-                                };
-                                controller.addEventListener('onStart', handleAdStart);
-                                try {
-                                  await controller.show();
-                                } catch (adError) {
-                                  console.warn('AdsGram interstitial unavailable:', adError);
-                                } finally {
-                                  controller.removeEventListener('onStart', handleAdStart);
-                                }
-                              }
-                          } catch (adError) {
-                            console.warn('Ad transition failed; continuing playback:', adError);
-                          }
-                        }
-                        await loadEpisode(selected.id, nextEpisode);
-                      } finally {
-                        episodeAdTransitionBusy.current = false;
-                      }
-                    }}
-                  >
-                    EP {index + 1}
-                  </button>
-                ))}
-              </div>
+              {followingEpisode && (
+                <button type="button" className="secondary wide ak-next-episode" disabled={episodeLoading}
+                  onClick={() => void changeEpisode(followingEpisode.episode_number)}>
+                  {cardCopy.next} <span aria-hidden="true">›</span>
+                </button>
+              )}
+
+              <section className="ak-episode-browser">
+                <div className="ak-section-heading"><h3>{cardCopy.episodes}</h3>
+                  {currentIndex?.status === 'ready' && <span className="count">{availableEpisodes.length}</span>}
+                </div>
+                {(!currentIndex || currentIndex.status === 'loading') && <div className="empty">{t('loadingEpisode')}</div>}
+                {currentIndex?.status === 'error' && <div className="empty">{cardCopy.listError}<button type="button" className="secondary" onClick={() => setEpisodeIndexRetry(value => value + 1)}>{cardCopy.retry}</button></div>}
+                {currentIndex?.status === 'ready' && availableEpisodes.length === 0 && <div className="empty">{cardCopy.noEpisodes}</div>}
+                <div className="ak-episode-items">
+                  {availableEpisodes.map(item => {
+                    const watched = watchHistoryItems.find(history => history.series_id === selected.id && history.episode_number === item.episode_number && (history.progress_seconds || 0) > 0);
+                    const isCurrent = item.episode_number === episode;
+                    return <button type="button" key={item.id} className={isCurrent ? 'ak-episode-item active' : 'ak-episode-item'}
+                      aria-pressed={isCurrent} disabled={episodeLoading || (isCurrent && !episodeLoadError)}
+                      onClick={() => void changeEpisode(item.episode_number)}>
+                      <span className="ak-episode-icon"><Play size={16} fill={isCurrent ? 'currentColor' : 'none'} /></span>
+                      <span className="ak-episode-copy"><b>{t('episode')} {item.episode_number}</b>
+                        {item.title && <small>{item.title}</small>}
+                        {(item.duration_seconds || 0) > 0 && <small>{Math.max(1, Math.round((item.duration_seconds || 0)/60))} {cardCopy.minutes}</small>}
+                      </span>
+                      {watched && <span className="ak-episode-resume"><Clock3 size={13}/>{Math.floor((watched.progress_seconds || 0)/60)}:{String(Math.floor((watched.progress_seconds || 0)%60)).padStart(2,'0')}</span>}
+                    </button>;
+                  })}
+                </div>
+              </section>
 
               <section className="comments-section">
                 <div className="comments-heading">

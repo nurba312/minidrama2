@@ -2115,3 +2115,43 @@ header {
 .ak-browse-modes button { flex:0 0 auto; min-height:40px; border-radius:11px; padding:9px 14px; font-size:12px; }
 .ak-admin-genres { flex-wrap:wrap; overflow:visible; padding:2px 0 12px; gap:7px; }
 .ak-admin-genres button { min-height:36px; padding:7px 12px; }
+
+/* ANIKYRA — anime title detail */
+.ak-series-sheet { background:#151219; color:#f6f3ff; }
+.ak-series-sheet .close { margin-left:auto; margin-right:14px; }
+.ak-series-hero { overflow:hidden; position:relative; isolation:isolate; background:linear-gradient(125deg,#1b1529,#100f17); padding:56px 18px 22px; border-bottom:1px solid rgba(166,124,255,.17); }
+.ak-series-backdrop { position:absolute; z-index:-2; inset:-14px; width:calc(100% + 28px); height:calc(100% + 28px); object-fit:cover; filter:blur(18px); opacity:.30; }
+.ak-series-hero::after { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(100deg,rgba(17,13,25,.45),rgba(18,15,24,.84) 70%),linear-gradient(0deg,#151219 0%,transparent 65%); pointer-events:none; }
+.ak-series-hero-content { display:grid; grid-template-columns:minmax(90px,33%) minmax(0,1fr); align-items:center; gap:16px; }
+.ak-series-poster { display:block; width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:13px; border:1px solid rgba(255,255,255,.14); box-shadow:0 12px 28px #0007; }
+.ak-series-poster-empty { display:grid; align-content:center; justify-items:center; gap:8px; background:linear-gradient(170deg,#352354,#21162e); color:#cdbaff; font-size:10px; letter-spacing:.12em; }
+.ak-series-title { min-width:0; }
+.ak-series-title h2 { font-size:clamp(20px,5.5vw,30px); line-height:1.12; margin:7px 0 10px; overflow-wrap:anywhere; }
+.ak-series-title p { font-size:12px; margin:9px 0 12px; line-height:1.5; color:#c7bdd7; overflow-wrap:anywhere; }
+.ak-series-badges { display:flex; flex-wrap:wrap; gap:5px; font-size:11px; }
+.ak-series-badges > span { background:#ffffff12; border:1px solid #ffffff12; padding:4px 7px; border-radius:6px; color:#e0d9e9; }
+.ak-series-badges .ak-series-rating { color:#fdd27b; }
+.ak-series-favorite { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:8px 11px; min-height:39px; font-size:12px; white-space:normal; }
+.ak-series-favorite[aria-pressed="true"] { color:#d0b7ff; border-color:#7c4ac5; }
+.ak-series-favorite-error { display:block; margin-top:7px; color:#fcb4b4; }
+.ak-series-sheet .detail-body { padding:18px; }
+.ak-series-about h3,.ak-episode-browser h3 { font-size:17px; margin:0 0 9px; color:#fff; }
+.ak-series-about p { font-size:14px; color:#ded7e7; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; margin:0; }
+.ak-next-episode { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+.ak-episode-browser { margin-top:24px; }
+.ak-episode-browser .ak-section-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.ak-episode-browser .ak-section-heading h3 { margin:0; }
+.ak-episode-items { display:grid; gap:8px; max-height:440px; overflow:auto; padding:1px 1px 6px; overscroll-behavior:contain; }
+.ak-episode-item { display:flex; gap:11px; align-items:center; width:100%; text-align:left; padding:12px; min-height:64px; background:#201a2a; border:1px solid #33283e; border-radius:12px; color:#f5f1ff; }
+.ak-episode-item.active { background:#2b1d40; border-color:#a082ea; color:#e5d8ff; opacity:1; }
+.ak-episode-item:disabled:not(.active) { opacity:.55; }
+.ak-episode-icon { display:grid; place-items:center; flex:0 0 38px; height:38px; background:#8b5cf629; color:#c6a9ff; border-radius:10px; }
+.ak-episode-copy { display:grid; gap:3px; flex:1; min-width:0; }
+.ak-episode-copy b { font-size:14px; }
+.ak-episode-copy small { color:#c1b5cf; font-size:12px; overflow-wrap:anywhere; }
+.ak-episode-resume { display:flex; align-items:center; gap:4px; flex-shrink:0; font-size:11px; color:#c4a8ff; }
+@media(max-width:360px) {
+  .ak-series-hero { padding-left:12px; padding-right:12px; }
+  .ak-series-hero-content { grid-template-columns:minmax(82px,31%) minmax(0,1fr); gap:12px; }
+  .ak-series-sheet .detail-body { padding:14px; }
+}
