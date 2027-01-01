@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   ArrowLeft,
@@ -10,6 +10,7 @@ import {
   Trash2,
   RefreshCw,
   Upload,
+  X,
   Video,
   Volume2,
   ShieldCheck
@@ -47,6 +48,38 @@ type Props = {
   t: (key: string) => string;
 };
 
+const videoMimeTypes: Record<string, string> = {
+  mp4: 'video/mp4', mov: 'video/quicktime',
+  m4v: 'video/x-m4v', webm: 'video/webm'
+};
+
+function readVideoDuration(file: File): Promise<number | null> {
+  return new Promise(resolve => {
+    const video = document.createElement('video');
+    const url = URL.createObjectURL(file);
+    let finished = false;
+    const finish = (duration: number | null) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      video.onloadedmetadata = null;
+      video.onerror = null;
+      video.removeAttribute('src');
+      video.load();
+      URL.revokeObjectURL(url);
+      resolve(duration);
+    };
+    const timer = window.setTimeout(() => finish(null), 4000);
+    video.preload = 'metadata';
+    video.onloadedmetadata = () => {
+      const duration = Math.round(video.duration);
+      finish(Number.isFinite(duration) && duration > 0 && duration <= 86400 ? duration : null);
+    };
+    video.onerror = () => finish(null);
+    video.src = url;
+  });
+}
+
 const emptyForm: EpisodeForm = {
   episode_number: '1',
   title: '',
@@ -76,6 +109,8 @@ export default function AdminEpisodes({
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [videoFile, setVideoFile] = useState<File | null>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const saveInFlight = useRef(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [trackEpisodeId, setTrackEpisodeId] = useState<number | null>(null);
   const [trackLanguage, setTrackLanguage] = useState('en');
@@ -90,6 +125,11 @@ export default function AdminEpisodes({
 
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const busy = loading || uploading || episodesLoading || deletingId !== null || trackSaving || trackUploading || trackLoading;
+  const clearVideoFile = () => {
+    setVideoFile(null);
+    if (videoInputRef.current) videoInputRef.current.value = '';
+  };
 
   const getNextEpisodeNumber = (items: Episode[] = episodes) => {
     const usedNumbers = new Set(
@@ -146,7 +186,7 @@ export default function AdminEpisodes({
   const loadEpisodes = async (seriesId: string) => {
     if (!seriesId) {
       setEpisodes([]);
-      return;
+      return [] as Episode[];
     }
 
     setEpisodesLoading(true);
@@ -169,6 +209,7 @@ export default function AdminEpisodes({
             }
           : current
       );
+      return items;
     } catch (err) {
       setError(
         err instanceof Error
@@ -177,6 +218,7 @@ export default function AdminEpisodes({
       );
 
       setEpisodes([]);
+      return null;
     } finally {
       setEpisodesLoading(false);
     }
@@ -208,7 +250,7 @@ export default function AdminEpisodes({
       episode_number: String(getNextEpisodeNumber())
     });
 
-    setVideoFile(null);
+    clearVideoFile();
     setError('');
     setMessage('');
   };
@@ -227,7 +269,7 @@ export default function AdminEpisodes({
           : ''
     });
 
-    setVideoFile(null);
+    clearVideoFile();
     setError('');
     setMessage('');
 
@@ -237,103 +279,36 @@ export default function AdminEpisodes({
     });
   };
 
-  const uploadVideo = async () => {
-    if (!videoFile || !selectedSeriesId) {
-      setError('Choose a video file first.');
-      return;
+  const uploadVideo = async (file: File, seriesId: string, episodeNumber: number): Promise<string> => {
+    const extension = file.name.split('.').pop()?.toLowerCase() || '';
+    const contentType = videoMimeTypes[extension];
+    if (!contentType || file.size === 0) {
+      throw new Error('Supported video formats: MP4, MOV, M4V and WEBM. The file must not be empty.');
     }
 
-    const extension =
-      videoFile.name.split('.').pop()?.toLowerCase() || '';
+    const signed = await apiRequest('/admin/uploads/sign', {
+      method: 'POST',
+      body: JSON.stringify({
+        series_id: seriesId,
+        episode_number: episodeNumber,
+        file_name: file.name,
+        content_type: contentType
+      })
+    });
 
-    const mimeByExtension: Record<string, string> = {
-      mp4: 'video/mp4',
-      mov: 'video/quicktime',
-      m4v: 'video/x-m4v',
-      webm: 'video/webm'
-    };
-
-    const contentType = mimeByExtension[extension];
-
-    if (!contentType) {
-      setError(
-        'Supported video formats: MP4, MOV, M4V and WEBM.'
-      );
-      return;
+    if (!signed.path || !signed.token || !signed.bucket) {
+      throw new Error('The server did not return upload details.');
     }
 
-    const episodeNumber = Number(form.episode_number);
+    const { error: uploadError } = await supabase.storage
+      .from(signed.bucket)
+      .uploadToSignedUrl(signed.path, signed.token, file, { contentType, upsert: true });
 
-    if (
-      !Number.isInteger(episodeNumber) ||
-      episodeNumber < 1
-    ) {
-      setError('Enter a valid episode number before uploading.');
-      return;
-    }
+    if (uploadError) throw new Error(uploadError.message || 'Video upload failed.');
 
-    setUploading(true);
-    setError('');
-    setMessage('');
-
-    try {
-      const signed = await apiRequest('/admin/uploads/sign', {
-        method: 'POST',
-        body: JSON.stringify({
-          series_id: selectedSeriesId,
-          episode_number: episodeNumber,
-          file_name: videoFile.name,
-          content_type: contentType
-        })
-      });
-
-      if (!signed.path || !signed.token || !signed.bucket) {
-        throw new Error(
-          'The server did not return upload details.'
-        );
-      }
-
-      const { error: uploadError } = await supabase.storage
-        .from(signed.bucket)
-        .uploadToSignedUrl(
-          signed.path,
-          signed.token,
-          videoFile,
-          {
-            contentType,
-            upsert: true
-          }
-        );
-
-      if (uploadError) {
-        throw uploadError;
-      }
-
-      const { data } = supabase.storage
-        .from(signed.bucket)
-        .getPublicUrl(signed.path);
-
-      if (!data?.publicUrl) {
-        throw new Error(
-          'Video uploaded, but its public URL could not be created.'
-        );
-      }
-
-      updateField('video_url', data.publicUrl);
-      setVideoFile(null);
-
-      setMessage(
-        'Video uploaded. Save the episode to apply the video URL.'
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Video upload failed.'
-      );
-    } finally {
-      setUploading(false);
-    }
+    const { data } = supabase.storage.from(signed.bucket).getPublicUrl(signed.path);
+    if (!data?.publicUrl) throw new Error('Video uploaded, but its public URL could not be created.');
+    return data.publicUrl;
   };
 
   const loadAudioTracks = async (episodeId: number) => {
@@ -442,10 +417,9 @@ export default function AdminEpisodes({
     }
   };
 
-  const saveEpisode = async (
-    event: FormEvent<HTMLFormElement>
-  ) => {
+  const saveEpisode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saveInFlight.current || busy) return;
 
     if (!selectedSeriesId) {
       setError('Select a series first.');
@@ -453,94 +427,79 @@ export default function AdminEpisodes({
     }
 
     const episodeNumber = Number(form.episode_number);
+    let duration = form.duration_seconds.trim() ? Number(form.duration_seconds) : null;
+    const title = form.title.trim() || `${t('episodeLabel')} ${episodeNumber}`;
+    let videoUrl = form.video_url.trim();
 
-    const duration = form.duration_seconds.trim()
-      ? Number(form.duration_seconds)
-      : null;
-
-    if (
-      !Number.isInteger(episodeNumber) ||
-      episodeNumber < 1 ||
-      episodeNumber > 10000
-    ) {
-      setError(
-        'Episode number must be between 1 and 10000.'
-      );
+    if (!Number.isInteger(episodeNumber) || episodeNumber < 1 || episodeNumber > 10000) {
+      setError('Episode number must be between 1 and 10000.');
+      return;
+    }
+    if (episodes.some(item => item.episode_number === episodeNumber && item.id !== editingId)) {
+      setError('This episode number already exists.');
+      return;
+    }
+    if (!videoFile && !videoUrl) {
+      setError('Add a video URL or choose a video file.');
+      return;
+    }
+    if (duration !== null && (!Number.isInteger(duration) || duration < 0 || duration > 86400)) {
+      setError('Duration must be between 0 and 86400 seconds.');
       return;
     }
 
-    if (!form.title.trim()) {
-      setError('Episode title is required.');
-      return;
-    }
-
-    if (!form.video_url.trim()) {
-      setError('Add a video URL or upload a video file.');
-      return;
-    }
-
-    if (
-      duration !== null &&
-      (
-        !Number.isInteger(duration) ||
-        duration < 0 ||
-        duration > 86400
-      )
-    ) {
-      setError(
-        'Duration must be between 0 and 86400 seconds.'
-      );
-      return;
-    }
-
-    const payload = {
-      episode_number: episodeNumber,
-      title: form.title.trim(),
-      video_url: form.video_url.trim(),
-      subtitle_url: form.subtitle_url.trim(),
-      duration_seconds: duration
-    };
-
+    saveInFlight.current = true;
     setLoading(true);
     setError('');
     setMessage('');
 
     try {
-      if (editingId !== null) {
-        await apiRequest(`/admin/episodes/${editingId}`, {
-          method: 'PUT',
-          body: JSON.stringify(payload)
-        });
-
-        setMessage('Episode updated successfully.');
-      } else {
-        await apiRequest('/admin/episodes', {
-          method: 'POST',
-          body: JSON.stringify({
-            ...payload,
-            series_id: selectedSeriesId
-          })
-        });
-
-        setMessage('Episode created successfully.');
+      if (videoFile) {
+        setUploading(true);
+        if (duration === null) {
+          duration = await readVideoDuration(videoFile);
+          if (duration !== null) updateField('duration_seconds', String(duration));
+        }
+        videoUrl = await uploadVideo(videoFile, selectedSeriesId, episodeNumber);
+        // Keep the uploaded URL if saving the episode fails, so retry does not upload twice.
+        updateField('video_url', videoUrl);
+        clearVideoFile();
+        setUploading(false);
       }
 
+      const payload = {
+        episode_number: episodeNumber,
+        title,
+        video_url: videoUrl,
+        subtitle_url: form.subtitle_url.trim(),
+        duration_seconds: duration
+      };
+
+      const result = editingId !== null
+        ? await apiRequest(`/admin/episodes/${editingId}`, {
+            method: 'PUT', body: JSON.stringify(payload)
+          })
+        : await apiRequest('/admin/episodes', {
+            method: 'POST', body: JSON.stringify({ ...payload, series_id: selectedSeriesId })
+          });
+
+      setMessage(editingId !== null ? 'Episode updated successfully.' : 'Episode created successfully.');
       setEditingId(null);
-      setVideoFile(null);
-
-      await loadEpisodes(selectedSeriesId);
-
-      setForm(current => ({
+      clearVideoFile();
+      const refreshed = await loadEpisodes(selectedSeriesId);
+      const fallback = episodes.filter(item => item.id !== editingId);
+      if (result?.episode) fallback.push(result.episode);
+      else fallback.push({id: editingId ?? -1, series_id: selectedSeriesId, ...payload});
+      if (!refreshed) setEpisodes(fallback);
+      setForm({
         ...emptyForm,
-        episode_number: current.episode_number
-      }));
+        episode_number: String(getNextEpisodeNumber(refreshed ?? fallback))
+      });
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to save episode.'
-      );
+      setError(err instanceof Error ? err.message : 'Unable to upload or save episode.');
     } finally {
+      saveInFlight.current = false;
+      setUploading(false);
       setLoading(false);
     }
   };
@@ -586,6 +545,7 @@ export default function AdminEpisodes({
       <button
         className="icon-btn"
         onClick={onBack}
+        disabled={busy}
       >
         <ArrowLeft size={18} />
         Back to Admin Panel
@@ -625,7 +585,15 @@ export default function AdminEpisodes({
           <select
             className="admin-select"
             value={selectedSeriesId}
+            disabled={busy}
             onChange={event => {
+              setTrackEpisodeId(null);
+              setTrackItems([]);
+              setTrackFile(null);
+              setTrackVideoUrl('');
+              setTrackSubtitleUrl('');
+              setTrackDefault(false);
+              setEpisodes([]);
               setSelectedSeriesId(event.target.value);
               resetForm();
             }}
@@ -661,135 +629,78 @@ export default function AdminEpisodes({
               className="admin-form"
               onSubmit={saveEpisode}
             >
-              <label>{t('episodeNumber')} *</label>
-
-              <input
-                type="number"
-                min="1"
-                max="10000"
-                value={form.episode_number}
-                onChange={event =>
-                  updateField(
-                    'episode_number',
-                    event.target.value
-                  )
-                }
-                required
-              />
-
-              <label>{t('episodeTitle')} *</label>
-
-              <input
-                value={form.title}
-                onChange={event =>
-                  updateField('title', event.target.value)
-                }
-                placeholder={t('episodeTitle')}
-                maxLength={200}
-                required
-              />
-
-              <label>
-                {t('videoFile')}
+              <label>{t('videoFile')}</label>
+              <label className="admin-upload-row" style={{cursor: busy ? 'default' : 'pointer', border: '1px dashed currentColor', borderRadius: 12, padding: 14}}>
+                <Upload size={20} />
+                <span>{videoFile ? videoFile.name : t('uploadVideoLabel')}</span>
+                <input
+                  ref={videoInputRef}
+                  type="file"
+                  accept="video/mp4,video/quicktime,video/x-m4v,video/webm,.mp4,.mov,.m4v,.webm"
+                  disabled={busy}
+                  aria-label={t('uploadVideoLabel')}
+                  style={{width: '1px', height: '1px', opacity: 0, position: 'absolute'}}
+                  onChange={event => {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+                    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+                    if (!videoMimeTypes[ext] || file.size === 0) {
+                      clearVideoFile();
+                      setError('Supported video formats: MP4, MOV, M4V and WEBM.');
+                      return;
+                    }
+                    setVideoFile(file);
+                    setError('');
+                    setMessage('');
+                    updateField('duration_seconds', '');
+                  }}
+                />
               </label>
-
-              <input
-                type="file"
-                accept="video/mp4,video/quicktime,video/x-m4v,video/webm,.mp4,.mov,.m4v,.webm"
-                onChange={event =>
-                  setVideoFile(
-                    event.target.files?.[0] || null
-                  )
-                }
-              />
-
               {videoFile && (
                 <div className="admin-upload-row">
-                  <span>{videoFile.name}</span>
-
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    onClick={() => void uploadVideo()}
-                    disabled={uploading}
-                  >
-                    {uploading
-                      ? <RefreshCw size={16} />
-                      : <Upload size={16} />}
-
-                    {uploading
-                      ? t('uploading')
-                      : t('uploadVideoLabel')}
-                  </button>
+                  <span>{(videoFile.size / 1024 / 1024).toFixed(1)} MB</span>
+                  <button type="button" className="icon-btn" disabled={busy} onClick={clearVideoFile} aria-label={t('remove')}><X size={16}/></button>
                 </div>
               )}
+              {!videoFile && form.video_url && <div className="admin-message success">{t('videoAdded')}</div>}
 
-              <label>{t('videoLink')} *</label>
+              <label>{t('episodeNumber')} *</label>
+              <input type="number" min="1" max="10000" value={form.episode_number}
+                disabled={busy} onChange={event => updateField('episode_number', event.target.value)} required />
 
-              <input
-                type="url"
-                value={form.video_url}
-                onChange={event =>
-                  updateField(
-                    'video_url',
-                    event.target.value
-                  )
-                }
-                placeholder="https://..."
-                required
-              />
+              <label>{t('episodeTitle')}</label>
+              <input value={form.title} disabled={busy}
+                onChange={event => updateField('title', event.target.value)}
+                placeholder={`${t('episodeLabel')} ${form.episode_number}`} maxLength={200} />
 
-              <label>
-                {t('subtitleLink')} (VTT)
-              </label>
+              <details>
+                <summary style={{cursor: 'pointer', marginBottom: 10}}>{t('videoLink')} / {t('subtitleLink')} / {t('durationSeconds')}</summary>
+                <div className="admin-form">
+                  <label>{t('videoLink')}</label>
+                  <input type="url" value={form.video_url} disabled={busy || !!videoFile}
+                    onChange={event => updateField('video_url', event.target.value)} placeholder="https://..." />
+                  <label>{t('subtitleLink')} (VTT)</label>
+                  <input type="url" value={form.subtitle_url} disabled={busy}
+                    onChange={event => updateField('subtitle_url', event.target.value)} placeholder="https://..." />
+                  <label>{t('durationSeconds')}</label>
+                  <input type="number" min="0" max="86400" value={form.duration_seconds} disabled={busy}
+                    onChange={event => updateField('duration_seconds', event.target.value)} placeholder="120" />
+                </div>
+              </details>
 
-              <input
-                type="url"
-                value={form.subtitle_url}
-                onChange={event =>
-                  updateField(
-                    'subtitle_url',
-                    event.target.value
-                  )
-                }
-                placeholder="https://..."
-              />
-
-              <label>{t('durationSeconds')}</label>
-
-              <input
-                type="number"
-                min="0"
-                max="86400"
-                value={form.duration_seconds}
-                onChange={event =>
-                  updateField(
-                    'duration_seconds',
-                    event.target.value
-                  )
-                }
-                placeholder="120"
-              />
-
-              <button
-                className="primary wide"
-                type="submit"
-                disabled={loading || uploading}
-              >
-                <Save size={17} />
-
-                {loading
-                  ? t('savingEpisode')
-                  : editingId !== null
-                    ? t('saveEpisodeChanges')
-                    : t('createEpisode')}
+              <button className="primary wide" type="submit" disabled={busy || (!videoFile && !form.video_url.trim())}>
+                {uploading ? <RefreshCw size={17} /> : <Save size={17} />}
+                {uploading ? t('uploading') : loading ? t('savingEpisode') :
+                  editingId !== null ? t('saveEpisodeChanges') : t('createEpisode')}
               </button>
+              {uploading && <progress aria-label={t('uploading')} style={{width: '100%'}} />}
 
               {editingId !== null && (
                 <button
                   className="icon-btn"
                   type="button"
                   onClick={resetForm}
+                  disabled={busy}
                 >
                   {t('cancelEditingEpisode')}
                 </button>
@@ -817,7 +728,7 @@ export default function AdminEpisodes({
               onClick={() =>
                 void loadEpisodes(selectedSeriesId)
               }
-              disabled={episodesLoading}
+              disabled={busy}
               aria-label={t('refresh')}
             >
               <RefreshCw size={17} />
@@ -855,29 +766,29 @@ export default function AdminEpisodes({
                               <small>{track.is_default ? 'Основная дорожка' : 'Дополнительная дорожка'}</small>
                             </div>
                           </div>
-                          <button type="button" className="admin-delete" onClick={() => void deleteAudioTrack(track.language_code)}><Trash2 size={16}/></button>
+                          <button type="button" className="admin-delete" disabled={busy} onClick={() => void deleteAudioTrack(track.language_code)}><Trash2 size={16}/></button>
                         </div>
                       ))}
                     </div>
                   )}
                   <div className="admin-form">
                     <label>Язык озвучки</label>
-                    <select className="admin-select" value={trackLanguage} onChange={event => setTrackLanguage(event.target.value)}>
+                    <select className="admin-select" value={trackLanguage} disabled={busy} onChange={event => setTrackLanguage(event.target.value)}>
                       <option value="ru">Русский</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option>
                     </select>
                     <label>Видеофайл озвучки</label>
-                    <input type="file" accept="video/mp4,video/quicktime,video/x-m4v,video/webm,.mp4,.mov,.m4v,.webm" onChange={event => setTrackFile(event.target.files?.[0] || null)} />
-                    {trackFile && <div className="admin-upload-row"><span>{trackFile.name}</span><button type="button" className="secondary-button" onClick={() => void uploadAudioTrack()} disabled={trackUploading}>{trackUploading ? <RefreshCw size={15}/> : <Upload size={15}/>} {trackUploading ? 'Загрузка...' : 'Загрузить видео'}</button></div>}
+                    <input type="file" accept="video/mp4,video/quicktime,video/x-m4v,video/webm,.mp4,.mov,.m4v,.webm" disabled={busy} onChange={event => setTrackFile(event.target.files?.[0] || null)} />
+                    {trackFile && <div className="admin-upload-row"><span>{trackFile.name}</span><button type="button" className="secondary-button" onClick={() => void uploadAudioTrack()} disabled={busy}>{trackUploading ? <RefreshCw size={15}/> : <Upload size={15}/>} {trackUploading ? 'Загрузка...' : 'Загрузить видео'}</button></div>}
                     <label>Или ссылка на видео</label>
-                    <input type="url" value={trackVideoUrl} onChange={event => setTrackVideoUrl(event.target.value)} placeholder="https://..." />
+                    <input type="url" value={trackVideoUrl} disabled={busy} onChange={event => setTrackVideoUrl(event.target.value)} placeholder="https://..." />
                     <label>Ссылка на субтитры (VTT), если есть</label>
-                    <input type="url" value={trackSubtitleUrl} onChange={event => setTrackSubtitleUrl(event.target.value)} placeholder="https://..." />
-                    <label className="audio-default-toggle"><input type="checkbox" checked={trackDefault} onChange={event => setTrackDefault(event.target.checked)}/> Использовать как основную озвучку</label>
-                    <button type="button" className="primary wide" onClick={() => void saveAudioTrack()} disabled={trackSaving || trackUploading || !trackVideoUrl.trim()}><Save size={16}/>{trackSaving ? 'Сохранение...' : 'Сохранить озвучку'}</button>
+                    <input type="url" value={trackSubtitleUrl} disabled={busy} onChange={event => setTrackSubtitleUrl(event.target.value)} placeholder="https://..." />
+                    <label className="audio-default-toggle"><input type="checkbox" checked={trackDefault} disabled={busy} onChange={event => setTrackDefault(event.target.checked)}/> Использовать как основную озвучку</label>
+                    <button type="button" className="primary wide" onClick={() => void saveAudioTrack()} disabled={busy || !trackVideoUrl.trim()}><Save size={16}/>{trackSaving ? 'Сохранение...' : 'Сохранить озвучку'}</button>
                   </div>
                 </>
               )}
-              <button type="button" className="icon-btn" onClick={() => {setTrackEpisodeId(null);setTrackItems([]);}}>Закрыть</button>
+              <button type="button" className="icon-btn" disabled={busy} onClick={() => {setTrackEpisodeId(null);setTrackItems([]);}}>Закрыть</button>
             </div>
           )}
 
@@ -920,6 +831,7 @@ export default function AdminEpisodes({
                     className="icon-btn"
                     title="Управление озвучками"
                     aria-label={`Audio languages for episode ${item.episode_number}`}
+                    disabled={busy}
                     onClick={() => void loadAudioTracks(item.id)}
                   >
                     <Volume2 size={17}/>
@@ -927,6 +839,7 @@ export default function AdminEpisodes({
                   <button
                     className="icon-btn"
                     aria-label={`${t('editEpisode')} ${item.episode_number}`}
+                    disabled={busy}
                     onClick={() => startEdit(item)}
                   >
                     <Edit3 size={17} />
@@ -936,7 +849,7 @@ export default function AdminEpisodes({
                     <button
                       className="admin-delete"
                       aria-label={`${t('deleteEpisode')} ${item.episode_number}`}
-                      disabled={deletingId === item.id}
+                      disabled={busy}
                       onClick={() =>
                         void deleteEpisode(item)
                       }
