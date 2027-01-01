@@ -6068,8 +6068,8 @@ export default function App() {
       </nav>
 
       {selected && (
-        <div className="modal" onClick={closeSeries}>
-          <div className="sheet ak-series-sheet" role="dialog" aria-modal="true" aria-label={selected.title} onClick={event => event.stopPropagation()}>
+        <div className="modal ak-series-modal" onClick={closeSeries}>
+          <div key={selected.id} className="sheet ak-series-sheet" role="dialog" aria-modal="true" aria-label={selected.title} onClick={event => event.stopPropagation()}>
             <button className="close" onClick={closeSeries} aria-label={cardCopy.close}><X /></button>
             <section className="ak-series-hero">
               {selected.poster && <img className="ak-series-backdrop" src={selected.poster} alt="" aria-hidden="true" />}

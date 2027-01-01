@@ -2181,3 +2181,31 @@ header {
   .ak-player-speed { padding:6px; }
   .ak-player-speed > span { font-size:10px; }
 }
+
+/* Series details use the entire available Telegram WebView, not a bottom sheet. */
+.modal.ak-series-modal {
+  display:block;
+  padding:0;
+  inset:0;
+}
+.ak-series-modal > .sheet.ak-series-sheet {
+  position:absolute;
+  inset:0;
+  width:100%;
+  min-height:0;
+  height:auto;
+  max-height:none;
+  max-width:760px;
+  margin:0 auto;
+  border-radius:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.ak-series-modal .ak-series-sheet .close {
+  top:max(12px, env(safe-area-inset-top, 0px));
+}
+.ak-series-modal .ak-series-sheet .detail-body {
+  padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px));
+}
