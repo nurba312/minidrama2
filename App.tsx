@@ -8,7 +8,7 @@ import {
 import type { SyntheticEvent } from 'react';
 import { supabase } from './supabase';
 import AdminEpisodes from './AdminEpisodes';
-import { parseIntroTiming, getIntroSkipTarget } from './introTiming';
+import { parseIntroTiming, getIntroSkipTarget, getAutomaticIntroTarget } from './introTiming';
 import type { IntroTiming } from './introTiming';
 import {
   Home,
@@ -1380,11 +1380,11 @@ function mapSeries(item: any): Series {
 }
 
 const introTranslations: Record<AppLanguage, Record<string,string>> = {
-  ru:{"skipIntro":"Пропустить опенинг","introStart":"Начало опенинга (сек.)","introEnd":"Конец опенинга (сек.)","introHint":"Необязательно. Оставьте оба поля пустыми, если опенинга нет.","introError":"Укажите начало и конец опенинга в секундах: конец должен быть позже начала и раньше конца видео."},
-  ky:{"skipIntro":"Опенингди өткөрүп жиберүү","introStart":"Опенингдин башы (сек.)","introEnd":"Опенингдин аягы (сек.)","introHint":"Милдеттүү эмес. Опенинг жок болсо, талааларды бош калтырыңыз.","introError":"Опенингдин башын жана аягын туура көрсөтүңүз."},
-  en:{"skipIntro":"Skip intro","introStart":"Intro start (seconds)","introEnd":"Intro end (seconds)","introHint":"Optional. Leave both fields empty if there is no intro.","introError":"Enter a valid intro start and end before the end of the video."},
-  fr:{"skipIntro":"Passer le générique","introStart":"Début du générique (s)","introEnd":"Fin du générique (s)","introHint":"Facultatif. Laissez les deux champs vides sans générique.","introError":"Indiquez un début et une fin valides avant la fin de la vidéo."},
-  es:{"skipIntro":"Saltar introducción","introStart":"Inicio de intro (seg.)","introEnd":"Fin de intro (seg.)","introHint":"Opcional. Deja ambos campos vacíos si no hay introducción.","introError":"Indica un inicio y un fin válidos antes del final del vídeo."}
+  ru:{"autoSkipIntro":"Автопропуск опенинга","autoSkipIntroHint":"Пропускать заставку автоматически, если для серии указано время опенинга.","skipIntro":"Пропустить опенинг","introStart":"Начало опенинга (сек.)","introEnd":"Конец опенинга (сек.)","introHint":"Необязательно. Оставьте оба поля пустыми, если опенинга нет.","introError":"Укажите начало и конец опенинга в секундах: конец должен быть позже начала и раньше конца видео."},
+  ky:{"autoSkipIntro":"Опенингди автоматтык өткөрүү","autoSkipIntroHint":"Эпизоддун опенинг убактысы көрсөтүлсө, аны автоматтык өткөрүп жиберүү.","skipIntro":"Опенингди өткөрүп жиберүү","introStart":"Опенингдин башы (сек.)","introEnd":"Опенингдин аягы (сек.)","introHint":"Милдеттүү эмес. Опенинг жок болсо, талааларды бош калтырыңыз.","introError":"Опенингдин башын жана аягын туура көрсөтүңүз."},
+  en:{"autoSkipIntro":"Auto-skip intro","autoSkipIntroHint":"Automatically skip the intro when the episode has intro timing.","skipIntro":"Skip intro","introStart":"Intro start (seconds)","introEnd":"Intro end (seconds)","introHint":"Optional. Leave both fields empty if there is no intro.","introError":"Enter a valid intro start and end before the end of the video."},
+  fr:{"autoSkipIntro":"Passer automatiquement le générique","autoSkipIntroHint":"Passe automatiquement le générique si ses horaires sont renseignés.","skipIntro":"Passer le générique","introStart":"Début du générique (s)","introEnd":"Fin du générique (s)","introHint":"Facultatif. Laissez les deux champs vides sans générique.","introError":"Indiquez un début et une fin valides avant la fin de la vidéo."},
+  es:{"autoSkipIntro":"Saltar intro automáticamente","autoSkipIntroHint":"Omite automáticamente la intro cuando se ha definido su duración.","skipIntro":"Saltar introducción","introStart":"Inicio de intro (seg.)","introEnd":"Fin de intro (seg.)","introHint":"Opcional. Deja ambos campos vacíos si no hay introducción.","introError":"Indica un inicio y un fin válidos antes del final del vídeo."}
 };
 
 const seasonTranslations: Record<AppLanguage, Record<string,string>> = {
@@ -1397,6 +1397,11 @@ const seasonTranslations: Record<AppLanguage, Record<string,string>> = {
 
 const playerSpeeds = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const PLAYER_SPEED_STORAGE = 'anikyra_playback_speed';
+const AUTO_SKIP_INTRO_STORAGE = 'anikyra_auto_skip_intro';
+function getPreferredAutoSkipIntro(): boolean {
+  try { return localStorage.getItem(AUTO_SKIP_INTRO_STORAGE) === 'true'; }
+  catch { return false; }
+}
 function getPreferredPlaybackSpeed(): number {
   try {
     const saved = Number(localStorage.getItem(PLAYER_SPEED_STORAGE));
@@ -1473,6 +1478,12 @@ export default function App() {
   const [playbackSpeed, setPlaybackSpeed] = useState(getPreferredPlaybackSpeed);
   const [playerReady, setPlayerReady] = useState(false);
   const [introVisible, setIntroVisible] = useState(false);
+  const [autoSkipIntro, setAutoSkipIntro] = useState(getPreferredAutoSkipIntro);
+  const introSkippedThisSession = useRef(false);
+  const changeAutoSkipIntro = (enabled: boolean) => {
+    setAutoSkipIntro(enabled);
+    try { localStorage.setItem(AUTO_SKIP_INTRO_STORAGE, String(enabled)); } catch {}
+  };
   const [playbackError, setPlaybackError] = useState(false);
   const [episodeEnded, setEpisodeEnded] = useState(false);
   const [playerNotice, setPlayerNotice] = useState('');
@@ -3694,7 +3705,33 @@ export default function App() {
     if (!video || !playerReady || transitionPending || episodeLoading) return;
     const target = getCurrentIntroTarget(video);
     if (target === null) return;
-    try { video.currentTime = target; setIntroVisible(false); } catch {}
+    try {
+      video.currentTime = target;
+      introSkippedThisSession.current = true;
+      setIntroVisible(false);
+    } catch {}
+  };
+  const maybeAutoSkipIntro = (video: HTMLVideoElement) => {
+    const target = getAutomaticIntroTarget(
+      currentEpisodeMeta?.id === currentEpisodeId ? currentEpisodeMeta : undefined,
+      video.currentTime,
+      video.duration,
+      {
+        enabled: autoSkipIntro,
+        alreadySkipped: introSkippedThisSession.current,
+        ready: videoRef.current === video && playerReady && resumeReady &&
+          !episodeLoading && !transitionPending && !playbackError && pendingAudioSeek.current === null,
+        playing: !video.paused && !video.ended,
+        seeking: video.seeking
+      }
+    );
+    if (target === null) return false;
+    try {
+      video.currentTime = target;
+      introSkippedThisSession.current = true;
+      setIntroVisible(false);
+      return true;
+    } catch { return false; }
   };
   const activeSeasonOptions = [...new Set(availableEpisodes.map(episodeSeason))];
   const activeSeason = activeSeasonOptions.includes(displayedSeason) ? displayedSeason : activeSeasonOptions[0] || 1;
@@ -3715,6 +3752,7 @@ export default function App() {
     seriesId: string,
     episodeNumber: number
   ) => {
+    introSkippedThisSession.current = false;
     completedEpisodeForAd.current = false;
     setPlayerReady(false);
     setPlaybackError(false);
@@ -3775,6 +3813,7 @@ export default function App() {
   // OPEN SERIES
 
   const open = async (s: Series, episodeNumber = 1) => {
+    introSkippedThisSession.current = false;
     setLanguageMenuOpen(false);
     completedEpisodeForAd.current = false;
     setPlayerReady(false);
@@ -5669,6 +5708,18 @@ export default function App() {
             </p>
           )}
 
+          <section className="profile-playback-settings">
+            <button type="button" role="switch" aria-checked={autoSkipIntro}
+              aria-label={t('autoSkipIntro')} aria-describedby="ak-auto-intro-hint"
+              className="ak-auto-intro-toggle" onClick={() => changeAutoSkipIntro(!autoSkipIntro)}>
+              <span className="ak-auto-intro-copy">
+                <b>{t('autoSkipIntro')}</b>
+                <small id="ak-auto-intro-hint">{t('autoSkipIntroHint')}</small>
+              </span>
+              <span className="ak-auto-intro-track" aria-hidden="true"><span /></span>
+            </button>
+          </section>
+
           <div className="admin-card profile-country-card">
             <div className="admin-card-head"><Globe2 size={20} /><b>Страна и регион</b></div>
             <p className="muted">Регион используется для настройки и статистики рекламы.</p>
@@ -6255,7 +6306,9 @@ export default function App() {
                   if (event.currentTarget.currentTime < event.currentTarget.duration - 1) setEpisodeEnded(false);
                 }}
                 onTimeUpdate={event => {
-                  updateIntroVisibility(event.currentTarget);
+                  if (!maybeAutoSkipIntro(event.currentTarget)) {
+                    updateIntroVisibility(event.currentTarget);
+                  }
                   handleVideoProgress(event);
                 }}
                 onPlay={() => {
@@ -6270,6 +6323,7 @@ export default function App() {
                   );
                 }}
                 onEnded={event => {
+                  introSkippedThisSession.current = false;
                   setEpisodeEnded(true);
                   completedEpisodeForAd.current = true;
                   void saveWatchHistory(

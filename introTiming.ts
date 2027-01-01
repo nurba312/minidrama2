@@ -24,3 +24,12 @@ export function getIntroSkipTarget(
       !Number.isFinite(position) || position < a || position >= b) return null;
   return b;
 }
+
+// Auto-skip only during active playback, once per session; manual rewinds remain possible.
+export function getAutomaticIntroTarget(
+  timing: Partial<IntroTiming> | undefined, position: number, duration: number,
+  options: {enabled: boolean; alreadySkipped: boolean; ready: boolean; playing: boolean; seeking: boolean}
+): number | null {
+  if (!options.enabled || options.alreadySkipped || !options.ready || !options.playing || options.seeking) return null;
+  return getIntroSkipTarget(timing, position, duration);
+}
