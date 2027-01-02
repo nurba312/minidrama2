@@ -43,7 +43,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 # SUPABASE
@@ -276,6 +276,51 @@ class AdsgramImpressionRequest(BaseModel):
     episode_number: int
 
 
+@app.get("/adsgram/eligibility")
+def adsgram_eligibility(series_id: UUID, episode_number: int, user: dict = Depends(get_telegram_user)):
+    """Read-only gate before requesting an interstitial. Recording still uses the atomic RPC."""
+    db = get_supabase()
+    user_id = str(user["id"])
+    sid = str(series_id)
+    if episode_number < 1:
+        raise HTTPException(status_code=422, detail="Invalid episode")
+    try:
+        settings = db.table("ad_settings").select("enabled,frequency_episodes,daily_limit_per_user").eq("id", 1).limit(1).execute().data or []
+        if not settings or not settings[0].get("enabled"):
+            return {"eligible": False, "reason": "ads_disabled"}
+        frequency = int(settings[0]["frequency_episodes"])
+        daily_cap = int(settings[0]["daily_limit_per_user"])
+        if not 1 <= frequency <= 20 or not 1 <= daily_cap <= 100:
+            return {"eligible": False, "reason": "invalid_settings"}
+        if not (db.table("episodes").select("id").eq("series_id", sid).eq("episode_number", episode_number).limit(1).execute().data or []):
+            return {"eligible": False, "reason": "episode_not_found"}
+        if db.table("ad_impressions").select("id").eq("telegram_user_id", user_id).eq("series_id", sid).eq("episode_number", episode_number).limit(1).execute().data:
+            return {"eligible": False, "reason": "already_shown"}
+        today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        daily = db.table("ad_impressions").select("id").eq("telegram_user_id", user_id).gte("shown_at", today.isoformat()).lt("shown_at", (today + timedelta(days=1)).isoformat()).limit(daily_cap).execute().data or []
+        if len(daily) >= daily_cap:
+            return {"eligible": False, "reason": "daily_cap"}
+        if frequency > 1:
+            recent = db.table("ad_impressions").select("shown_at").eq("telegram_user_id", user_id).order("shown_at", desc=True).limit(1).execute().data or []
+            plays = {(sid, episode_number)}
+            offset = 0
+            while len(plays) < frequency:
+                query = db.table("video_play_events").select("series_id,episode_number").eq("user_id", user_id)
+                if recent:
+                    query = query.gt("started_at", recent[0]["shown_at"])
+                rows = query.order("id").range(offset, offset + 499).execute().data or []
+                plays.update((str(row["series_id"]), int(row["episode_number"])) for row in rows)
+                if len(rows) < 500:
+                    break
+                offset += 500
+            if len(plays) < frequency:
+                return {"eligible": False, "reason": "frequency_cap"}
+        return {"eligible": True, "reason": "eligible"}
+    except Exception:
+        logger.exception("AdsGram eligibility lookup failed")
+        raise HTTPException(status_code=500, detail="Unable to check ad eligibility")
+
+
 @app.post("/adsgram/impressions")
 def record_adsgram_impression(
     payload: AdsgramImpressionRequest,
@@ -453,9 +498,24 @@ def admin_ad_analytics(admin: dict = Depends(get_admin_user)):
     try:
         result = db.table("ad_impressions").select("*").order("shown_at", desc=True).limit(500).execute()
         impressions = result.data or []
+        by_day = {}
+        by_campaign = {}
+        for impression in impressions:
+            date = str(impression.get("shown_at") or "")[:10]
+            if date:
+                by_day[date] = by_day.get(date, 0) + 1
+            name = "AdsGram" if impression.get("ad_id") is None else f"Кампания #{impression['ad_id']}"
+            by_campaign[name] = by_campaign.get(name, 0) + 1
         return {
             "ok": True, "impressions": impressions,
-            "summary": {"total_impressions": len(impressions), "note": "Showing the latest 500 recorded impressions."}
+            "summary": {
+                "sample_size": len(impressions), "total_impressions": len(impressions),
+                "unique_users": len({str(row["telegram_user_id"]) for row in impressions if row.get("telegram_user_id")}),
+                "by_day": [{"date": day, "impressions": count} for day, count in sorted(by_day.items(), reverse=True)],
+                "by_campaign": [{"name": name, "impressions": count} for name, count in sorted(by_campaign.items())],
+                "by_country": [], "estimated_cpm_revenue": [], "fixed_campaign_rates_reference": [],
+                "note": "Latest 500 recorded impressions; confirmed earnings are in AdsGram."
+            }
         }
     except Exception:
         logger.exception("Ad analytics lookup failed")
