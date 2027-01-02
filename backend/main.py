@@ -3313,6 +3313,38 @@ def delete_episode_audio_track(
 
 # LARGE VIDEO UPLOAD
 STORAGE_BUCKET = "minidrama-content"
+
+class PosterSignRequest(BaseModel):
+    size_bytes: int
+
+@app.post("/admin/posters/sign")
+def create_poster_upload_signature(
+    request: PosterSignRequest,
+    admin: dict = Depends(get_admin_user)
+):
+    # Authorization is identical to series create/edit. No existing series ID
+    # is needed, so the photo can be selected before creating the series.
+    if not 1 <= request.size_bytes <= 2 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Invalid poster size (max 2 MB)")
+    object_name = f"posters/{uuid4().hex}.jpg"
+    db = get_supabase()
+    try:
+        signed = db.storage.from_(STORAGE_BUCKET).create_signed_upload_url(object_name)
+        token = signed.get("token") if isinstance(signed, dict) else getattr(signed, "token", None)
+        if not token:
+            raise HTTPException(status_code=502, detail="Unable to prepare poster upload")
+        db.table("admin_audit_logs").insert({
+            "actor_telegram_id": admin["id"],
+            "action": "poster_upload_token_created",
+            "details": {"storage_path": object_name, "size_bytes": request.size_bytes}
+        }).execute()
+        return {"ok": True, "bucket": STORAGE_BUCKET, "path": object_name, "token": token, "content_type": "image/jpeg"}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Poster signed upload URL creation failed")
+        raise HTTPException(status_code=500, detail="Unable to prepare poster upload")
+
 class UploadSignRequest(BaseModel):
     series_id: UUID
     episode_number: int

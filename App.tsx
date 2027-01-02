@@ -8,6 +8,7 @@ import {
 import type { SyntheticEvent } from 'react';
 import { supabase } from './supabase';
 import AdminEpisodes from './AdminEpisodes';
+import PosterPicker, { preparePosterFile, posterCopy } from './PosterPicker';
 import { parseIntroTiming, getIntroSkipTarget, getAutomaticIntroTarget } from './introTiming';
 import type { IntroTiming } from './introTiming';
 import {
@@ -1719,6 +1720,7 @@ export default function App() {
   const [seriesError, setSeriesError] = useState('');
   const [seriesMessage, setSeriesMessage] = useState('');
   const [seriesSaving, setSeriesSaving] = useState(false);
+  const [seriesPosterFile, setSeriesPosterFile] = useState<File | null>(null);
   const [deletingSeriesId, setDeletingSeriesId] = useState('');
   const [editingSeriesId, setEditingSeriesId] = useState('');
   const [seriesForm, setSeriesForm] =
@@ -3206,6 +3208,7 @@ export default function App() {
     if (!adminInfo) return;
 
     setAdminSection('series');
+    setSeriesPosterFile(null);
     setSeriesForm({ ...emptySeriesForm });
     setEditingSeriesId('');
     setSeriesMessage('');
@@ -3227,6 +3230,7 @@ export default function App() {
   const startEditSeries = (item: any) => {
     setEditingSeriesId(item.id);
 
+    setSeriesPosterFile(null);
     setSeriesForm({
       title: item.title || '',
       description: item.description || '',
@@ -3250,6 +3254,7 @@ export default function App() {
 
   const resetSeriesForm = () => {
     setEditingSeriesId('');
+    setSeriesPosterFile(null);
     setSeriesForm({ ...emptySeriesForm });
     setSeriesMessage('');
     setSeriesError('');
@@ -3293,6 +3298,22 @@ export default function App() {
     setSeriesMessage('');
 
     try {
+      if (seriesPosterFile) {
+        const file = await preparePosterFile(seriesPosterFile, posterCopy[appLanguage]);
+        const signed = await apiRequest('/admin/posters/sign', {
+          method: 'POST',
+          body: JSON.stringify({size_bytes: file.size})
+        });
+        if (signed.bucket !== 'minidrama-content' || !/^posters\/[a-f0-9]{32}\.jpg$/.test(signed.path) || !signed.token) {
+          throw new Error(posterCopy[appLanguage].uploadError);
+        }
+        const storage = supabase.storage.from(signed.bucket);
+        const { error } = await storage.uploadToSignedUrl(signed.path, signed.token, file, { contentType: 'image/jpeg', upsert: false });
+        if (error) throw new Error(posterCopy[appLanguage].uploadError);
+        payload.poster_url = storage.getPublicUrl(signed.path).data.publicUrl;
+        updateSeriesField('poster_url', payload.poster_url);
+        setSeriesPosterFile(null);
+      }
       if (editingSeriesId) {
         await apiRequest(`/admin/series/${encodeURIComponent(editingSeriesId)}`, {
           method: 'PUT',
@@ -4231,12 +4252,13 @@ export default function App() {
             rows={4}
           />
 
-          <label>{t('posterLink')}</label>
-          <input
-            type="url"
-            value={seriesForm.poster_url}
-            onChange={event => updateSeriesField('poster_url', event.target.value)}
-            placeholder="https://..."
+          <PosterPicker
+            language={appLanguage}
+            url={seriesForm.poster_url}
+            file={seriesPosterFile}
+            disabled={seriesSaving}
+            onFile={setSeriesPosterFile}
+            onUrl={value => updateSeriesField('poster_url', value)}
           />
 
           <label>{t('episodeCount')} *</label>
@@ -4357,6 +4379,7 @@ export default function App() {
             <button
               className="icon-btn"
               type="button"
+              disabled={seriesSaving}
               onClick={resetSeriesForm}
             >
               Cancel editing
@@ -4413,6 +4436,7 @@ export default function App() {
               <button
                 className="icon-btn"
                 aria-label={`Edit ${item.title}`}
+                disabled={seriesSaving}
                 onClick={() => startEditSeries(item)}
               >
                 <Edit3 size={17} />
@@ -4422,7 +4446,7 @@ export default function App() {
                 <button
                   className="admin-delete"
                   aria-label={`Delete ${item.title}`}
-                  disabled={deletingSeriesId === item.id}
+                  disabled={seriesSaving || deletingSeriesId === item.id}
                   onClick={() => void deleteManagedSeries(item)}
                 >
                   {deletingSeriesId === item.id
