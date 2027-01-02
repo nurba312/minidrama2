@@ -8,7 +8,7 @@ import urllib.request
 import urllib.error
 from datetime import datetime, timezone, timedelta
 from uuid import UUID, uuid4
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlsplit
 from fastapi import FastAPI, Header, HTTPException, Depends, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -260,7 +260,8 @@ class AdSettingsUpdate(BaseModel):
 
 class AdCreativeCreate(BaseModel):
     title: str
-    video_url: str
+    video_url: str | None = None
+    poster_url: str | None = None
     click_url: str | None = None
     priority: int = 0
     target_region_codes: list[str] = []
@@ -431,14 +432,23 @@ def admin_create_ad_creative(payload: AdCreativeCreate, admin: dict = Depends(ge
     if admin["role"] != "owner":
         raise HTTPException(status_code=403, detail="Owner access required")
     title = payload.title.strip()
-    video_url = payload.video_url.strip()
-    if not title or len(title) > 200 or not video_url.startswith(("https://", "http://")):
-        raise HTTPException(status_code=422, detail="Enter a title and a valid video URL")
-    if payload.click_url and not payload.click_url.startswith(("https://", "http://")):
-        raise HTTPException(status_code=422, detail="Click URL must use HTTP or HTTPS")
+    video_url = (payload.video_url or "").strip() or None
+    poster_url = (payload.poster_url or "").strip() or None
+    click_url = (payload.click_url or "").strip() or None
+    if not title or len(title) > 160 or not (video_url or poster_url):
+        raise HTTPException(status_code=422, detail="Enter a title and video or poster")
+    for media_url in (video_url, poster_url, click_url):
+        if media_url:
+            try:
+                parsed = urlsplit(media_url)
+                valid = len(media_url) <= 4096 and parsed.scheme in ("https", "http") and bool(parsed.hostname) and not parsed.username and not parsed.password and not any(ch.isspace() or ord(ch) < 32 for ch in media_url)
+            except ValueError:
+                valid = False
+            if not valid:
+                raise HTTPException(status_code=422, detail="Media and click URLs must be valid HTTP or HTTPS addresses")
     db = get_supabase()
     row = {
-        "title": title, "video_url": video_url, "click_url": payload.click_url,
+        "title": title, "video_url": video_url, "poster_url": poster_url, "click_url": click_url,
         "status": "draft", "priority": max(-1000, min(1000, payload.priority)),
         "target_region_codes": [v.strip() for v in payload.target_region_codes if v.strip()],
         "target_country_codes": [v.strip().upper() for v in payload.target_country_codes if v.strip()],
@@ -3373,6 +3383,35 @@ def delete_episode_audio_track(
 
 # LARGE VIDEO UPLOAD
 STORAGE_BUCKET = "minidrama-content"
+
+class AdMediaSignRequest(BaseModel):
+    kind: str
+    size_bytes: int
+    content_type: str
+
+
+@app.post("/admin/ads/media/sign")
+def create_ad_media_signature(payload: AdMediaSignRequest, admin: dict = Depends(get_admin_user)):
+    if admin["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required")
+    allowed = {"video": ("video/mp4", 50 * 1024 * 1024, "videos", "mp4"), "poster": ("image/jpeg", 2 * 1024 * 1024, "posters", "jpg")}
+    spec = allowed.get(payload.kind)
+    if not spec or payload.content_type != spec[0] or not 1 <= payload.size_bytes <= spec[1]:
+        raise HTTPException(status_code=400, detail="Unsupported media type or file size")
+    object_name = f"ads/{spec[2]}/{uuid4().hex}.{spec[3]}"
+    db = get_supabase()
+    try:
+        signed = db.storage.from_(STORAGE_BUCKET).create_signed_upload_url(object_name)
+        token = signed.get("token") if isinstance(signed, dict) else getattr(signed, "token", None)
+        if not token:
+            raise HTTPException(status_code=502, detail="Unable to prepare ad media upload")
+        return {"ok": True, "bucket": STORAGE_BUCKET, "path": object_name, "token": token, "content_type": spec[0]}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Ad media signed upload URL creation failed")
+        raise HTTPException(status_code=500, detail="Unable to prepare ad media upload")
+
 
 class PosterSignRequest(BaseModel):
     size_bytes: int

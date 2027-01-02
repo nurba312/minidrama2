@@ -1690,8 +1690,20 @@ export default function App() {
   const [adFrequency, setAdFrequency] = useState('1');
   const [adDailyLimit, setAdDailyLimit] = useState('100');
   const [adSettingsSaving, setAdSettingsSaving] = useState(false);
-  const [adCreativeForm, setAdCreativeForm] = useState({ title: '', video_url: '', click_url: '', priority: '0', target_region_codes: '', target_country_codes: '' });
+  const [adCreativeForm, setAdCreativeForm] = useState({ title: '', video_url: '', poster_url: '', click_url: '', priority: '0', target_region_codes: '', target_country_codes: '' });
   const [adCreativeSaving, setAdCreativeSaving] = useState(false);
+  const [adVideoMode, setAdVideoMode] = useState<'gallery' | 'url'>('gallery');
+  const [adVideoFile, setAdVideoFile] = useState<File | null>(null);
+  const [adPosterFile, setAdPosterFile] = useState<File | null>(null);
+  const [adVideoPreview, setAdVideoPreview] = useState('');
+  const [adUploadStage, setAdUploadStage] = useState('');
+  const adCreativeLock = useRef(false);
+  useEffect(() => {
+    if (!adVideoFile) { setAdVideoPreview(''); return; }
+    const url = URL.createObjectURL(adVideoFile);
+    setAdVideoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [adVideoFile]);
   const [adCreativeMessage, setAdCreativeMessage] = useState('');
   const [adTestBusy, setAdTestBusy] = useState(false);
   const [adTestMessage, setAdTestMessage] = useState('');
@@ -2636,25 +2648,68 @@ export default function App() {
     } finally { setAdSettingsSaving(false); }
   };
 
+  const uploadAdMedia = async (file: Blob, kind: 'video' | 'poster') => {
+    const signed = await apiRequest('/admin/ads/media/sign', {
+      method: 'POST',
+      body: JSON.stringify({ kind, size_bytes: file.size, content_type: kind === 'poster' ? 'image/jpeg' : 'video/mp4' })
+    });
+    const expectedPath = kind === 'poster' ? /^ads\/posters\/[a-f0-9]{32}\.jpg$/ : /^ads\/videos\/[a-f0-9]{32}\.mp4$/;
+    const contentType = kind === 'poster' ? 'image/jpeg' : 'video/mp4';
+    if (signed.bucket !== 'minidrama-content' || !expectedPath.test(signed.path) || signed.content_type !== contentType || !signed.token) throw new Error('Не удалось подготовить загрузку.');
+    const storage = supabase.storage.from(signed.bucket);
+    const { error } = await storage.uploadToSignedUrl(signed.path, signed.token, file, { contentType, upsert: false });
+    if (error) throw new Error('Не удалось загрузить ' + (kind === 'video' ? 'видео' : 'постер') + '. Проверь размер файла и соединение.');
+    return storage.getPublicUrl(signed.path).data.publicUrl;
+  };
+
   const createAdCreative = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setAdCreativeSaving(true); setAdCreativeMessage('');
+    if (adCreativeLock.current || adminInfo?.role !== 'owner') return;
+    if (!adVideoFile && !adPosterFile && !adCreativeForm.video_url.trim() && !adCreativeForm.poster_url.trim()) {
+      setAdCreativeMessage('Выбери видео или постер, либо укажи ссылку.'); return;
+    }
+    if (!adCreativeForm.title.trim()) { setAdCreativeMessage('Введи название кампании.'); return; }
+    adCreativeLock.current = true; setAdCreativeSaving(true); setAdCreativeMessage('');
+    let videoUrl = adCreativeForm.video_url.trim();
+    let posterUrl = adCreativeForm.poster_url.trim();
     try {
+      if (adVideoFile) {
+        if (!adVideoFile.size || adVideoFile.size > 50 * 1024 * 1024 || !/\.mp4$/i.test(adVideoFile.name) || (adVideoFile.type && adVideoFile.type !== 'video/mp4')) {
+          throw new Error('Выбери видео MP4 размером до 50 МБ.');
+        }
+        setAdUploadStage('Загружаю видео…');
+        videoUrl = await uploadAdMedia(adVideoFile, 'video');
+        setAdCreativeForm(v => ({ ...v, video_url: videoUrl }));
+        setAdVideoFile(null);
+      }
+      if (adPosterFile) {
+        setAdUploadStage('Подготавливаю постер…');
+        const prepared = await preparePosterFile(adPosterFile, posterCopy[appLanguage]);
+        setAdUploadStage('Загружаю постер…');
+        posterUrl = await uploadAdMedia(prepared, 'poster');
+        setAdCreativeForm(v => ({ ...v, poster_url: posterUrl }));
+        setAdPosterFile(null);
+      }
+      setAdUploadStage('Сохраняю черновик…');
       await apiRequest('/admin/ads/creatives', {
         method: 'POST',
         body: JSON.stringify({
           ...adCreativeForm,
+          video_url: videoUrl || null,
+          poster_url: posterUrl || null,
+          click_url: adCreativeForm.click_url.trim() || null,
           priority: Number(adCreativeForm.priority) || 0,
           target_region_codes: adCreativeForm.target_region_codes.split(',').map(code => code.trim()).filter(Boolean),
           target_country_codes: adCreativeForm.target_country_codes.split(',').map(code => code.trim().toUpperCase()).filter(Boolean)
         })
       });
-      setAdCreativeForm({ title: '', video_url: '', click_url: '', priority: '0', target_region_codes: '', target_country_codes: '' });
-      setAdCreativeMessage('Рекламный ролик добавлен как черновик.');
+      setAdCreativeForm({ title: '', video_url: '', poster_url: '', click_url: '', priority: '0', target_region_codes: '', target_country_codes: '' });
+      setAdVideoFile(null); setAdPosterFile(null); setAdVideoMode('gallery');
+      setAdCreativeMessage('Рекламная кампания добавлена как черновик.');
       await openAdManagement();
     } catch (error: any) {
-      setAdCreativeMessage(error.message || 'Не удалось добавить ролик.');
-    } finally { setAdCreativeSaving(false); }
+      setAdCreativeMessage(error.message || 'Не удалось добавить рекламную кампанию.');
+    } finally { adCreativeLock.current = false; setAdCreativeSaving(false); setAdUploadStage(''); }
   };
 
   const updateAdCreativeStatus = async (id: number, status: 'draft' | 'active' | 'paused') => {
@@ -5152,18 +5207,33 @@ export default function App() {
               {regionalAdMessage && <div className="admin-message">{regionalAdMessage}</div>}
             </div>
             <form className="admin-card admin-form" onSubmit={createAdCreative}>
-              <div className="admin-card-head"><Plus size={20} /><b>{t('addAdVideo')}</b></div><p className="muted">Собственные ролики хранятся как кампании. В плеере сейчас показывается только AdsGram; статус кампании не запускает ролик у зрителей.</p>
-              <label>{t('campaignTitle')}<input required maxLength={160} value={adCreativeForm.title} onChange={e => setAdCreativeForm(v => ({ ...v, title: e.target.value }))} placeholder="Например, Реклама партнёра" /></label>
-              <label>Ссылка на видео<input required type="url" value={adCreativeForm.video_url} onChange={e => setAdCreativeForm(v => ({ ...v, video_url: e.target.value }))} placeholder="https://..." /></label>
-              <label>Ссылка при нажатии (необязательно)<input type="url" value={adCreativeForm.click_url} onChange={e => setAdCreativeForm(v => ({ ...v, click_url: e.target.value }))} placeholder="https://..." /></label>
-              <label>{t('priorityLabel')}<input type="number" min="0" max="1000" value={adCreativeForm.priority} onChange={e => setAdCreativeForm(v => ({ ...v, priority: e.target.value }))} /></label>
+              <div className="admin-card-head"><Plus size={20} /><b>Добавить свою рекламу</b></div><p className="muted">Загрузи видео, постер или оба. Кампания сохраняется как черновик. Пока в плеере показывается только AdsGram.</p>
+              <label>{t('campaignTitle')}<input disabled={adCreativeSaving} required maxLength={160} value={adCreativeForm.title} onChange={e => setAdCreativeForm(v => ({ ...v, title: e.target.value }))} placeholder="Например, Реклама партнёра" /></label>
+              <div className="admin-form" style={{gap:8}}>
+                <b>Видео (необязательно, если есть постер)</b>
+                <div className="admin-actions" role="group" aria-label="Источник видео">
+                  <button type="button" className={adVideoMode === 'gallery' ? 'primary' : 'secondary'} aria-pressed={adVideoMode === 'gallery'} disabled={adCreativeSaving} onClick={() => { if (adVideoMode !== 'gallery') { setAdVideoMode('gallery'); setAdVideoFile(null); setAdCreativeForm(v => ({...v, video_url:''})); } }}>Из галереи</button>
+                  <button type="button" className={adVideoMode === 'url' ? 'primary' : 'secondary'} aria-pressed={adVideoMode === 'url'} disabled={adCreativeSaving} onClick={() => { if (adVideoMode !== 'url') { setAdVideoMode('url'); setAdVideoFile(null); setAdCreativeForm(v => ({...v, video_url:''})); } }}>По ссылке</button>
+                </div>
+                {adVideoMode === 'gallery' ? <label>Выбрать видео MP4<input type="file" accept="video/mp4,.mp4" disabled={adCreativeSaving} onChange={e => {
+                  const file = e.currentTarget.files?.[0]; e.currentTarget.value = '';
+                  if (!file) return;
+                  if (!file.size || file.size > 50 * 1024 * 1024 || !/\.mp4$/i.test(file.name) || (file.type && file.type !== 'video/mp4')) { setAdCreativeMessage('Выбери видео MP4 до 50 МБ.'); return; }
+                  setAdCreativeMessage(''); setAdVideoFile(file); setAdCreativeForm(v => ({...v, video_url:''}));
+                }} /><small className="muted">{adVideoFile ? adVideoFile.name + ' · ' + (adVideoFile.size / 1048576).toFixed(1) + ' МБ' : adCreativeForm.video_url ? 'Видео уже загружено.' : 'До 50 МБ на текущем хранилище.'}</small></label> : <label>Ссылка на видео<input type="url" disabled={adCreativeSaving} value={adCreativeForm.video_url} onChange={e => setAdCreativeForm(v => ({ ...v, video_url: e.target.value }))} placeholder="https://..." /></label>}
+                {(adVideoPreview || /^https?:\/\//i.test(adCreativeForm.video_url)) && <video src={adVideoFile ? adVideoPreview : adCreativeForm.video_url} controls playsInline preload="metadata" style={{width:'100%', maxHeight:240, borderRadius:10}} />}
+                {(adVideoFile || adCreativeForm.video_url) && <button type="button" className="secondary" disabled={adCreativeSaving} onClick={() => {setAdVideoFile(null); setAdCreativeForm(v=>({...v,video_url:''}));}}>Убрать видео</button>}
+              </div>
+              <PosterPicker language={appLanguage} url={adCreativeForm.poster_url} file={adPosterFile} disabled={adCreativeSaving} onFile={setAdPosterFile} onUrl={url => setAdCreativeForm(v => ({...v, poster_url:url}))} />
+              <label>Ссылка при нажатии (необязательно)<input disabled={adCreativeSaving} type="url" value={adCreativeForm.click_url} onChange={e => setAdCreativeForm(v => ({ ...v, click_url: e.target.value }))} placeholder="https://..." /></label>
+              <label>{t('priorityLabel')}<input disabled={adCreativeSaving} type="number" min="0" max="1000" value={adCreativeForm.priority} onChange={e => setAdCreativeForm(v => ({ ...v, priority: e.target.value }))} /></label>
               <label>Целевые регионы (коды через запятую, пусто = все регионы)
-                <input value={adCreativeForm.target_region_codes} onChange={e => setAdCreativeForm(v => ({ ...v, target_region_codes: e.target.value }))} placeholder="cis_ex_ru, russia, europe" />
+                <input disabled={adCreativeSaving} value={adCreativeForm.target_region_codes} onChange={e => setAdCreativeForm(v => ({ ...v, target_region_codes: e.target.value }))} placeholder="cis_ex_ru, russia, europe" />
               </label>
               <label>Целевые страны (ISO-коды через запятую, пусто = все страны)
-                <input value={adCreativeForm.target_country_codes} onChange={e => setAdCreativeForm(v => ({ ...v, target_country_codes: e.target.value }))} placeholder="KG, KZ, US, GB" />
+                <input disabled={adCreativeSaving} value={adCreativeForm.target_country_codes} onChange={e => setAdCreativeForm(v => ({ ...v, target_country_codes: e.target.value }))} placeholder="KG, KZ, US, GB" />
               </label>
-              <button className="primary" type="submit" disabled={adCreativeSaving || adAdminLoading || adAdminData.creatives === null}>{adCreativeSaving ? t('adding') : t('addDraft')}</button>
+              <button className="primary" type="submit" disabled={adCreativeSaving || adAdminLoading || adAdminData.creatives === null}>{adCreativeSaving ? (adUploadStage || t('adding')) : t('addDraft')}</button>
             </form>
             {adCreativeMessage && <div className="admin-message">{adCreativeMessage}</div>}
             <div className="admin-grid"><div className="admin-feature"><Megaphone size={24} /><b>{!adAdminData.settings ? '—' : adAdminData.settings.enabled ? t('enabled') : t('disabled')}</b><span>{t('adServing')}</span></div><div className="admin-feature"><Play size={24} /><b>{adAdminData.settings?.frequency_episodes ?? '—'}</b><span>{t('episodesBetween')}</span></div><div className="admin-feature"><Megaphone size={24} /><b>{adAdminData.settings?.daily_limit_per_user ?? '—'}</b><span>{t('maxDaily')}</span></div><div className="admin-feature"><Users size={24} /><b>{adAdminData.impressions?.length ?? '—'}</b><span>{t('latestImpressions')}</span></div></div>
@@ -5189,7 +5259,7 @@ export default function App() {
               {(adAdminData.summary.by_day || []).length ? adAdminData.summary.by_day.map((item: any) => <div className="admin-list-row" key={item.date}><b>{item.date}</b><span>{item.impressions} показов</span></div>) : <p className="muted">Пока нет показов.</p>}
             </div>}
             <div className="admin-list-heading"><h3>{t('adVideos')}</h3><button className="icon-btn" onClick={() => void openAdManagement()}><RefreshCw size={16} /> Обновить</button></div>
-            {adAdminData.creatives === null ? <div className="empty">Не удалось загрузить ролики. Нажми «Обновить».</div> : (adAdminData.creatives || []).length === 0 ? <div className="empty">{t('noAdCreatives')}</div> : adAdminData.creatives.map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status}</span></div><small className="muted">Приоритет: {item.priority} · Регионы: {(item.target_region_codes || []).length ? item.target_region_codes.join(', ') : 'Все регионы'} · Страны: {(item.target_country_codes || []).length ? item.target_country_codes.join(', ') : 'Все страны'} · {item.video_url}</small><div className="admin-actions"><button className="icon-btn" type="button" disabled={adCreativeAction !== null || adAdminLoading} onClick={() => void updateAdCreativeStatus(item.id, item.status === 'active' ? 'paused' : 'active')}>{item.status === 'active' ? t('pauseAd') : t('activateAd')}</button><button className="icon-btn danger" type="button" disabled={adCreativeAction !== null || adAdminLoading} onClick={() => void deleteAdCreative(item.id, item.title)}><Trash2 size={15} /> {t('deleteAd')}</button></div></div>)}
+            {adAdminData.creatives === null ? <div className="empty">Не удалось загрузить ролики. Нажми «Обновить».</div> : (adAdminData.creatives || []).length === 0 ? <div className="empty">{t('noAdCreatives')}</div> : adAdminData.creatives.map((item: any) => <div className="admin-card" key={item.id}><div className="admin-card-head"><Megaphone size={18} /><b>{item.title}</b><span className="admin-role">{item.status}</span></div><small className="muted">Приоритет: {item.priority} · Регионы: {(item.target_region_codes || []).length ? item.target_region_codes.join(', ') : 'Все регионы'} · Страны: {(item.target_country_codes || []).length ? item.target_country_codes.join(', ') : 'Все страны'} </small>{item.video_url ? <video src={item.video_url} poster={item.poster_url || undefined} controls playsInline preload="none" style={{width:'100%',maxHeight:220,borderRadius:10}} /> : item.poster_url ? <img src={item.poster_url} alt={item.title} style={{width:'100%',maxHeight:220,objectFit:'contain',borderRadius:10}} /> : null}<div className="admin-actions"><button className="icon-btn" type="button" disabled={adCreativeAction !== null || adAdminLoading} onClick={() => void updateAdCreativeStatus(item.id, item.status === 'active' ? 'paused' : 'active')}>{item.status === 'active' ? t('pauseAd') : t('activateAd')}</button><button className="icon-btn danger" type="button" disabled={adCreativeAction !== null || adAdminLoading} onClick={() => void deleteAdCreative(item.id, item.title)}><Trash2 size={15} /> {t('deleteAd')}</button></div></div>)}
           </>}
           <div className="admin-note"><ShieldCheck size={18} />{t('campaignsOwnerOnly')}</div>
         </section>
